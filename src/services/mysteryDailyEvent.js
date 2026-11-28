@@ -90,7 +90,7 @@ const ANSWER_BUTTON_PREFIX = "mysteryevent_answer";
 // QUESTION POOL RESTOCK
 // ============================================================
 
-const MYSTERY_POOL_RESTOCK_THRESHOLD = 5;
+const MYSTERY_POOL_RESTOCK_THRESHOLD = 10;
 
 let mysteryPoolRestockInProgress = false;
 
