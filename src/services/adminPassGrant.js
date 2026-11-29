@@ -7,11 +7,11 @@ const ADMIN_USER_ID = "759810328791482428";
 
 async function setMyPasses() {
     const passes = {
-        explorer: 100,
-        voyager: 100,
-        pathfinder: 100,
-        discoverer: 100,
-        celestial: 100,
+        explorer: 6,
+        voyager: 2,
+        pathfinder: 0,
+        discoverer: 1,
+        celestial: 0,
     };
 
     const updated = await setPassInventory(
