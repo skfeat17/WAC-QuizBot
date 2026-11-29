@@ -179,7 +179,7 @@ const {
     startWorldPassPoolManager,
 } = require("./services/worldPass/worldPassPool");
 // 30 seconds
-const QUIZ_DURATION = 20_000;
+const QUIZ_DURATION = 60_000;
 
 const MAX_WINNERS = 5;
 
@@ -1679,7 +1679,7 @@ ${line}`
 
                 await interaction.reply({
                     content:
-                        "⏱️ **The 20-second timer has ended!**\n\n" +
+                        "⏱️ **The 1-minute timer has ended!**\n\n" +
                         "Please wait for the **rankings and answer reveal**.",
 
                     flags:
