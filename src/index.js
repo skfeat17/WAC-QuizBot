@@ -36,6 +36,7 @@ const {
 const {
     handlePaymentButton,
 } = require("./services/paymentService");
+const analyticsStore = require("./services/analyticsStore");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -214,6 +215,11 @@ client.once(Events.ClientReady, async (client) => {
 // ==============================
 
 client.on(Events.InteractionCreate, async (interaction) => {
+
+    if (interaction.user) {
+        analyticsStore.upsertPlayer(interaction.user, interaction.member)
+            .catch(error => console.error("[Analytics] Player profile write failed:", error.message));
+    }
 
     // ==========================================
     // WORLD PASS COMPONENTS

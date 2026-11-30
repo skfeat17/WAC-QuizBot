@@ -28,6 +28,8 @@ const {
     renderWorldPassLeaderboard,
 } = require("./worldPassLeaderboardImage");
 
+const analyticsStore = require("../analyticsStore");
+
 const {
     startWorldPassChallenge,
     answerWorldPassChallenge,
@@ -445,6 +447,19 @@ function logWorldPassActivity(interaction, activity, details = {}) {
             detailText,
         ].filter(Boolean).join(" | ")
     );
+
+    analyticsStore.recordActivity({
+        eventType: "world_pass",
+        activity,
+        user,
+        member: interaction?.member,
+        details,
+        sourceKey: details?.attemptId && activity === "CHALLENGE ENTRY CREATED"
+            ? `redis-backfill:world_pass:${details.attemptId}:started`
+            : details?.attemptId && ["CORRECT ANSWER", "INCORRECT ANSWER"].includes(activity)
+                ? `redis-backfill:world_pass:${details.attemptId}:answered`
+                : null,
+    }).catch(error => console.error("[Analytics] World Pass activity write failed:", error.message));
 }
 
 // ============================================================
@@ -1015,6 +1030,20 @@ async function handleWorldPassTierSelect(interaction) {
             }
         );
 
+        analyticsStore.saveEventAttempt({
+            eventType: "world_pass",
+            eventName: "World Pass Challenge",
+            attempt: {
+                ...result.attempt,
+                userId: interaction.user.id,
+                tier,
+                passCost: result.passCost,
+                reward: 0,
+            },
+            user: interaction.user,
+            member: interaction.member,
+        }).catch(error => console.error("[Analytics] World Pass attempt write failed:", error.message));
+
         await interaction.editReply({
             embeds: [
                 buildChallengeQuestionEmbed(result.attempt),
@@ -1213,6 +1242,27 @@ async function handleWorldPassAnswer(interaction) {
         }
 
         const config = WORLD_PASS_CONFIG.CHALLENGES[result.tier];
+
+        analyticsStore.saveEventAttempt({
+            eventType: "world_pass",
+            eventName: "World Pass Challenge",
+            attempt: {
+                ...storedAttempt,
+                attemptId,
+                selectedAnswer: selectedOption,
+                correct: result.correct,
+                reward: result.reward || 0,
+                answered: true,
+                answeredAt: Date.now(),
+            },
+            user: interaction.user,
+            member: interaction.member,
+        }).catch(error => console.error("[Analytics] World Pass answer write failed:", error.message));
+
+        if (result.correct) {
+            analyticsStore.recordWorldPassWin(interaction.user)
+                .catch(error => console.error("[Analytics] World Pass win write failed:", error.message));
+        }
 
         logWorldPassActivity(
             interaction,

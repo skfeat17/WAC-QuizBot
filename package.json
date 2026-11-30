@@ -5,7 +5,9 @@
   "main": "src/index.js",
   "scripts": {
     "dev": "nodemon src/index.js",
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "analytics": "node analytics-dashboard/server.js",
+    "analytics-backfill": "node analytics-dashboard/backfill.js"
   },
   "keywords": [],
   "author": "",

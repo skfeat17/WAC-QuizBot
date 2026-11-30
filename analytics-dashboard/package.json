@@ -1,0 +1,16 @@
+{
+  "name": "wac-analytics-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Standalone Supabase analytics dashboard for WAC-QuizBot",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "backfill": "node backfill.js"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.38.4",
+    "dotenv": "^18.0.1",
+    "pg": "^8.23.1"
+  }
+}
