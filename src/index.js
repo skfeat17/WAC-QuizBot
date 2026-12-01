@@ -149,6 +149,7 @@ const {
     killMysteryEvent,
     handleMysteryReveal,
     handleMysteryAnswer,
+    handleMysteryNewQuestion,
 
     listAllMysteryUserCooldowns,
     listMysteryCooldown,
@@ -1542,6 +1543,22 @@ ${line}`
             }
 
             await handleMysteryReveal(interaction);
+            return;
+        }
+
+        if (
+            interaction.customId.startsWith("mysteryevent_new_question:")
+        ) {
+            const ban = await isQuizBanned(redis, interaction.user.id);
+            if (ban.banned) {
+                await interaction.reply({
+                    embeds: [createQuizBanNoticeEmbed(ban, "Mystery Event")],
+                    flags: MessageFlags.Ephemeral,
+                });
+                return;
+            }
+
+            await handleMysteryNewQuestion(interaction);
             return;
         }
 

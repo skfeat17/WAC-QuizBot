@@ -87,6 +87,8 @@ const PAYMENT_STAFF_ID = "1295671787375296542";
 const REVEAL_BUTTON_ID = "mysteryevent_reveal";
 
 const ANSWER_BUTTON_PREFIX = "mysteryevent_answer";
+const NEW_QUESTION_BUTTON_PREFIX = "mysteryevent_new_question";
+const MAX_NEW_QUESTION_REQUESTS = 3;
 
 // ============================================================
 // QUESTION POOL RESTOCK
@@ -278,7 +280,7 @@ function buildRevealButton() {
 // EPHEMERAL QUESTION
 // ============================================================
 
-function buildQuestionEmbed(question, attemptId) {
+function buildQuestionEmbed(question, attemptId, newQuestionRequests = 0) {
     return new EmbedBuilder()
         .setColor(0x5865f2)
         .setTitle("🌍 YOUR DAILY QUESTION")
@@ -287,6 +289,7 @@ function buildQuestionEmbed(question, attemptId) {
                 `**${question.question}**`,
                 "",
                 "Choose the correct answer below.",
+                "",
             ].join("\n")
         )
         .setFooter({
@@ -296,7 +299,7 @@ function buildQuestionEmbed(question, attemptId) {
         });
 }
 
-function buildAnswerButtons(question, attemptId) {
+function buildAnswerButtons(question, attemptId, newQuestionRequests = 0) {
     const row = new ActionRowBuilder();
 
     question.answers.forEach((answer, index) => {
@@ -312,7 +315,90 @@ function buildAnswerButtons(question, attemptId) {
         );
     });
 
-    return [row];
+    const requestRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+            .setCustomId(`${NEW_QUESTION_BUTTON_PREFIX}:${attemptId}`)
+            .setLabel(`Request New Question (${Math.max(0, MAX_NEW_QUESTION_REQUESTS - newQuestionRequests)} left)`)
+            .setEmoji("🔄")
+            .setStyle(ButtonStyle.Primary)
+            .setDisabled(newQuestionRequests >= MAX_NEW_QUESTION_REQUESTS)
+    );
+
+    return [row, requestRow];
+}
+
+function buildAttemptQuestion(attempt, question) {
+    return {
+        ...attempt,
+        questionId: question.id,
+        category: question.category,
+        subject: question.subject,
+        question: question.question,
+        answers: question.answers,
+        correctAnswer: question.correctAnswer,
+        explanation: question.explanation,
+        selectedAnswer: null,
+        correct: null,
+        reward: null,
+        cooldownSeconds: null,
+        answered: false,
+
+        newQuestionRequests: 0,
+        answeredAt: null,
+        updatedAt: Date.now(),
+    };
+}
+
+async function handleMysteryNewQuestion(interaction) {
+    const attemptId = interaction.customId.split(":")[1];
+    const userId = interaction.user.id;
+    await interaction.deferUpdate();
+
+    const attempt = await getMysteryAttempt(attemptId);
+    if (!attempt || attempt.userId !== userId) {
+        await interaction.followUp({
+            content: attempt ? "❌ This question belongs to another player." : "❌ This daily question attempt could not be found.",
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
+    if (attempt.answered) return true;
+
+    const requestCount = Number(attempt.newQuestionRequests) || 0;
+    if (requestCount >= MAX_NEW_QUESTION_REQUESTS) {
+        await interaction.editReply({
+            embeds: [buildQuestionEmbed(attempt, attemptId, requestCount)],
+            components: buildAnswerButtons(attempt, attemptId, requestCount),
+        });
+        return true;
+    }
+
+    startMysteryPoolRestockInBackground("new question request");
+    const question = await claimMysteryQuestion();
+    if (!question) {
+        await interaction.followUp({
+            embeds: [buildNoQuestionEmbed()],
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
+
+    const updatedAttempt = buildAttemptQuestion(attempt, question);
+    updatedAttempt.newQuestionRequests = requestCount + 1;
+    await saveMysteryAttempt(attemptId, updatedAttempt);
+    analyticsStore.recordActivity({
+        eventType: "mystery",
+        activity: "NEW QUESTION REQUESTED",
+        user: interaction.user,
+        member: interaction.member,
+        details: { attemptId, requestCount: updatedAttempt.newQuestionRequests, question: question.question },
+    }).catch(error => console.error("[Analytics] Mystery replacement question log failed:", error.message));
+
+    await interaction.editReply({
+        embeds: [buildQuestionEmbed(question, attemptId, updatedAttempt.newQuestionRequests)],
+        components: buildAnswerButtons(question, attemptId, updatedAttempt.newQuestionRequests),
+    });
+    return true;
 }
 
 // ============================================================
@@ -744,6 +830,8 @@ async function handleMysteryReveal(interaction) {
 
         answered: false,
 
+        newQuestionRequests: 0,
+
         createdAt: Date.now(),
 
         answeredAt: null,
@@ -813,12 +901,14 @@ async function handleMysteryReveal(interaction) {
         embeds: [
             buildQuestionEmbed(
                 question,
-                attemptId
+                attemptId,
+                0
             ),
         ],
         components: buildAnswerButtons(
             question,
-            attemptId
+            attemptId,
+            0
         ),
     });
 
@@ -1520,6 +1610,7 @@ module.exports = {
 
     handleMysteryReveal,
     handleMysteryAnswer,
+    handleMysteryNewQuestion,
 
     listAllMysteryUserCooldowns,
     listMysteryCooldown,
