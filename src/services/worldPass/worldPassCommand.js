@@ -56,7 +56,7 @@ const worldPassCommand = new SlashCommandBuilder()
             .setRequired(true)
             .addChoices(
                 { name: "Start", value: "start" },
-                // { name: "End", value: "end" },
+                { name: "End", value: "end" },
                 { name: "Statistics", value: "statistics" },
                 { name: "Search", value: "search" },
             )
@@ -466,7 +466,7 @@ function formatNumber(value) {
 
 async function recordWorldPassStat(field, amount = 1) {
     try {
-        await incrementWorldPassStat(field, amount);
+        return await incrementWorldPassStat(field, amount);
     } catch (error) {
         console.error(
             `[World Pass] Could not record statistic ${field}:`,
@@ -1264,11 +1264,18 @@ async function handleWorldPassAnswer(interaction) {
         });
 
         if (result.correct) {
+            const totalWinners = Number(
+                await recordWorldPassStat("correct")
+            ) || 0;
+            const suffix = totalWinners % 100 >= 11 && totalWinners % 100 <= 13
+                ? "th"
+                : ({ 1: "st", 2: "nd", 3: "rd" }[totalWinners % 10] || "th");
             const winnerEmbed = new EmbedBuilder()
                 .setColor(0xF1C40F)
                 .setTitle(`🏆 World Pass Event Winner`)
                 .setDescription(
                     `🎉 <@${interaction.user.id}> answered the bonus question\n` +
+                    `🏆 **Winning Position:** ${formatNumber(totalWinners)}${suffix} Winner\n ` +
                     `🎯**Event:** ${getTierEmoji(result.tier)} ${config?.name || result.tier} Challenge\n` +
                     `🧠 **Difficulty:** ${config?.difficulty || "unknown"}\n` +
                     `🏅 **Win Streak:** ${formatNumber(result.wins)}${Number(result.wins) === 1 ? "st" : Number(result.wins) === 2 ? "nd" : Number(result.wins) === 3 ? "rd" : "th"} win\n` +
@@ -1281,9 +1288,9 @@ async function handleWorldPassAnswer(interaction) {
             });
         }
 
-        await recordWorldPassStat(
-            result.correct ? "correct" : "incorrect"
-        );
+        if (!result.correct) {
+            await recordWorldPassStat("incorrect");
+        }
 
         if (result.correct) {
             await recordWorldPassStat(
