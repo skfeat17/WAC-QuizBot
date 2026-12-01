@@ -63,7 +63,6 @@ const {
     recordMora,
 } = require("./statsService");
 
-const analyticsStore = require("./analyticsStore");
 
 // ============================================================
 // CONFIG
@@ -386,13 +385,6 @@ async function handleMysteryNewQuestion(interaction) {
     const updatedAttempt = buildAttemptQuestion(attempt, question);
     updatedAttempt.newQuestionRequests = requestCount + 1;
     await saveMysteryAttempt(attemptId, updatedAttempt);
-    analyticsStore.recordActivity({
-        eventType: "mystery",
-        activity: "NEW QUESTION REQUESTED",
-        user: interaction.user,
-        member: interaction.member,
-        details: { attemptId, requestCount: updatedAttempt.newQuestionRequests, question: question.question },
-    }).catch(error => console.error("[Analytics] Mystery replacement question log failed:", error.message));
 
     await interaction.editReply({
         embeds: [buildQuestionEmbed(question, attemptId, updatedAttempt.newQuestionRequests)],
@@ -654,14 +646,6 @@ async function handleMysteryReveal(interaction) {
     );
     console.log("========================================");
 
-    analyticsStore.recordActivity({
-        eventType: "mystery",
-        activity: "QUESTION REVEAL REQUESTED",
-        user: interaction.user,
-        member: interaction.member,
-        details: { username: interaction.user.username },
-    }).catch(error => console.error("[Analytics] Mystery reveal log write failed:", error.message));
-
     await interaction.deferReply({
         flags: MessageFlags.Ephemeral,
     });
@@ -844,28 +828,6 @@ async function handleMysteryReveal(interaction) {
         attempt
     );
 
-    analyticsStore.saveEventAttempt({
-        eventType: "mystery",
-        eventName: "Mystery Event",
-        attempt,
-        user: interaction.user,
-        member: interaction.member,
-    }).catch(error => console.error("[Analytics] Mystery attempt write failed:", error.message));
-
-    analyticsStore.recordActivity({
-        eventType: "mystery",
-        activity: "QUESTION REVEALED",
-        user: interaction.user,
-        member: interaction.member,
-        details: {
-            attemptId,
-            category: question.category,
-            question: question.question,
-        },
-        occurredAt: attempt.createdAt,
-        sourceKey: `redis-backfill:mystery:${attemptId}:started`,
-    }).catch(error => console.error("[Analytics] Mystery activity write failed:", error.message));
-
     // --------------------------------------------------------
     // LOG QUESTION
     // --------------------------------------------------------
@@ -943,14 +905,6 @@ async function handleMysteryAnswer(interaction) {
     );
     console.log(`🔢 Selected: ${selectedAnswer}`);
     console.log("========================================");
-
-    analyticsStore.recordActivity({
-        eventType: "mystery",
-        activity: "ANSWER SUBMITTED",
-        user: interaction.user,
-        member: interaction.member,
-        details: { attemptId, selectedAnswer },
-    }).catch(error => console.error("[Analytics] Mystery answer log write failed:", error.message));
 
     // Acknowledge the button immediately.
     await interaction.deferUpdate();
@@ -1178,31 +1132,6 @@ async function handleMysteryAnswer(interaction) {
         answeredAttempt
     );
 
-    analyticsStore.saveEventAttempt({
-        eventType: "mystery",
-        eventName: "Mystery Event",
-        attempt: answeredAttempt,
-        user: interaction.user,
-        member: interaction.member,
-    }).catch(error => console.error("[Analytics] Mystery answer write failed:", error.message));
-
-    analyticsStore.recordActivity({
-        eventType: "mystery",
-        activity: isCorrect ? "CORRECT ANSWER" : "INCORRECT ANSWER",
-        user: interaction.user,
-        member: interaction.member,
-        details: {
-            attemptId,
-            category: attempt.category,
-            question: attempt.question,
-            selected: attempt.answers[selectedAnswer],
-            correctAnswer: attempt.answers[attempt.correctAnswer],
-            reward,
-        },
-        occurredAt: answeredAttempt.answeredAt,
-        sourceKey: `redis-backfill:mystery:${attemptId}:answered`,
-    }).catch(error => console.error("[Analytics] Mystery answer activity write failed:", error.message));
-
     const disabledButtons =
         buildDisabledAnswerButtons(answeredAttempt);
 
@@ -1362,11 +1291,6 @@ async function processMysteryAnswerAfterResponse({
                 if (awarded) {
                     attempt.worldPassTier = passTier;
 
-                    analyticsStore.recordPassAward(
-                        interaction.user,
-                        passTier
-                    ).catch(error => console.error("[Analytics] Pass inventory write failed:", error.message));
-
                     await saveMysteryAttempt(
                         attemptId,
                         attempt
@@ -1468,14 +1392,6 @@ async function processMysteryAnswerAfterResponse({
                     attemptId,
                     attempt
                 );
-
-                analyticsStore.saveEventAttempt({
-                    eventType: "mystery",
-                    eventName: "Mystery Event",
-                    attempt,
-                    user: interaction.user,
-                    member: interaction.member,
-                }).catch(error => console.error("[Analytics] Mystery payment link write failed:", error.message));
 
                 console.log(
                     `💳 PAYMENT CREATED | ${transaction.transactionId}`

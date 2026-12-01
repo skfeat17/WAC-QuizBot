@@ -14,7 +14,6 @@ const {
     updatePaymentTransaction,
 } = require("./paymentRedis");
 
-const analyticsStore = require("./analyticsStore");
 
 // ==========================================
 // PAYMENT STAFF
@@ -243,9 +242,6 @@ async function createPaymentTransaction({
             );
         }
 
-        analyticsStore.upsertPayment(transaction)
-            .catch(error => console.error("[Analytics] Existing payment write failed:", error.message));
-
         // Recover any staff notifications not yet delivered.
         await sendPaymentNotifications(client, transaction);
 
@@ -280,9 +276,6 @@ async function createPaymentTransaction({
 
     // Save before sending staff DMs.
     await savePaymentTransaction(transaction);
-
-    analyticsStore.upsertPayment(transaction)
-        .catch(error => console.error("[Analytics] Payment write failed:", error.message));
 
     await sendPaymentNotifications(client, transaction);
 
@@ -381,9 +374,6 @@ async function handlePaymentButton(interaction) {
                     paidBy: interaction.user.id,
                     paidAt,
                 });
-
-                analyticsStore.upsertPayment(updatedTransaction)
-                    .catch(error => console.error("[Analytics] Payment status write failed:", error.message));
 
                 await updateAllPaymentMessages(
                     interaction.client,
