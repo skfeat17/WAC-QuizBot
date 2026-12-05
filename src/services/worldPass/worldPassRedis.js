@@ -29,6 +29,11 @@ const TIERS = Object.keys(WORLD_PASS_CONFIG.CHALLENGES);
 // Global index: tracks active attempts across every player.
 const GLOBAL_ACTIVE_KEY = `${PREFIX}active:all`;
 const WINNER_RANKINGS_KEY = `${PREFIX}rankings:winners`;
+const WINNER_COOLDOWN_SECONDS =
+    WORLD_PASS_CONFIG.REDIS.winnerCooldownSeconds;
+const WINNER_COOLDOWN_IMMUNE_USER_IDS = new Set(
+    WORLD_PASS_CONFIG.WINNER_COOLDOWN_IMMUNE_USER_IDS.map(String)
+);
 
 // ==========================================
 // REDIS KEYS
@@ -48,6 +53,10 @@ function attemptKey(attemptId) {
 
 function activeKey(userId) {
     return `${PREFIX}active:${userId}`;
+}
+
+function winnerCooldownKey(userId) {
+    return `${PREFIX}cooldown:winner:${userId}`;
 }
 
 function poolKey(tier) {
@@ -359,12 +368,19 @@ local reservedKey = KEYS[2]
 local attemptKey = KEYS[3]
 local activeKey = KEYS[4]
 local globalActiveKey = KEYS[5]
+local winnerCooldownKey = KEYS[6]
 
 local tier = ARGV[1]
 local cost = tonumber(ARGV[2])
 local attemptJson = ARGV[3]
 local ttl = tonumber(ARGV[4])
 local attemptId = ARGV[5]
+local cooldownSeconds = tonumber(ARGV[6])
+
+local cooldownTtl = redis.call("TTL", winnerCooldownKey)
+if cooldownTtl > 0 then
+    return -2
+end
 
 local owned = tonumber(
     redis.call("HGET", inventoryKey, tier) or "0"
@@ -459,6 +475,9 @@ async function createChallengeAttempt(userId, tier, question) {
                 attemptKey(attemptId),
                 activeKey(userId),
                 GLOBAL_ACTIVE_KEY,
+                WINNER_COOLDOWN_IMMUNE_USER_IDS.has(userId)
+                    ? `${PREFIX}cooldown:immune`
+                    : winnerCooldownKey(userId),
             ],
             [
                 tier,
@@ -466,6 +485,7 @@ async function createChallengeAttempt(userId, tier, question) {
                 JSON.stringify(attempt),
                 ATTEMPT_TTL,
                 attemptId,
+                WINNER_COOLDOWN_SECONDS,
             ]
         );
 
@@ -475,7 +495,12 @@ async function createChallengeAttempt(userId, tier, question) {
                 reason:
                     Number(result) === 0
                         ? "INSUFFICIENT_PASSES"
-                        : "ATTEMPT_EXISTS",
+                        : Number(result) === -2
+                            ? "WINNER_COOLDOWN"
+                            : "ATTEMPT_EXISTS",
+                cooldownEndsAt: Number(result) === -2
+                    ? Date.now() + WINNER_COOLDOWN_SECONDS * 1000
+                    : undefined,
             };
         }
 
@@ -579,6 +604,7 @@ local rewardKey = KEYS[5]
 local pendingRewardsKey = KEYS[6]
 local globalActiveKey = KEYS[7]
 local winnerRankingsKey = KEYS[8]
+local winnerCooldownKey = KEYS[9]
 
 local attemptId = ARGV[1]
 local userId = ARGV[2]
@@ -586,6 +612,7 @@ local selectedAnswer = ARGV[3]
 local now = tonumber(ARGV[4])
 local inventoryTtl = tonumber(ARGV[5])
 local rewardTtl = tonumber(ARGV[6])
+local cooldownSeconds = tonumber(ARGV[7])
 
 local raw = redis.call("GET", attemptKey)
 
@@ -716,6 +743,14 @@ if correct then
     redis.call("SREM", activeKey, attemptId)
     redis.call("SREM", globalActiveKey, attemptId)
 
+    redis.call(
+        "SET",
+        winnerCooldownKey,
+        tostring(now + cooldownSeconds * 1000),
+        "EX",
+        cooldownSeconds
+    )
+
     local wins = redis.call("ZINCRBY", winnerRankingsKey, 1, userId)
     local rank = redis.call("ZREVRANK", winnerRankingsKey, userId) + 1
 
@@ -773,6 +808,7 @@ async function processChallengeAnswer(
                 pendingRewardsKey(),
                 GLOBAL_ACTIVE_KEY,
                 WINNER_RANKINGS_KEY,
+                winnerCooldownKey(userId),
             ],
             [
                 attemptId,
@@ -781,6 +817,7 @@ async function processChallengeAnswer(
                 Date.now(),
                 INVENTORY_TTL,
                 REWARD_TTL,
+                WINNER_COOLDOWN_SECONDS,
             ]
         );
 

@@ -682,12 +682,11 @@ function buildWorldPassGuideEmbed() {
             ...tierLines,
             "",
             "**How challenges work**",
-            "• Select a tier and spend the required passes.",
+            "• Select a tier and spend 10 passes.",
             "• Each entry gives you one bonus question.",
             "• You have 10 minutes to answer.",
             "• Correct answer: passes are spent and the Mora reward is queued.",
             "• Incorrect answer: reserved passes are returned immediately, so you can retry.",
-            "• You can have multiple active entries at the same time.",
         ].join("\n"))
         .setFooter({
             text: "Choose a tier from the main panel to begin",
@@ -1044,6 +1043,9 @@ async function handleWorldPassTierSelect(interaction) {
 
                 QUESTION_POOL_EMPTY:
                     "⏳ Questions for this tier are being restocked. Please try again shortly.",
+
+                WINNER_COOLDOWN:
+                    `⏳ You recently won a World Pass event. You can try again on <t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + 3 * 24 * 60 * 60 * 1000) / 1000)}:F> (<t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + 3 * 24 * 60 * 60 * 1000) / 1000)}:R>).`,
 
                 ENTRY_CREATION_FAILED:
                     "❌ Could not create your challenge entry. Please try again.",

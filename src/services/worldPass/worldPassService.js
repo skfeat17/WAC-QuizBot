@@ -108,7 +108,10 @@ async function startWorldPassChallenge(userId, tier) {
             code:
                 result?.reason === "INSUFFICIENT_PASSES"
                     ? "NOT_ENOUGH_PASSES"
+                    : result?.reason === "WINNER_COOLDOWN"
+                        ? "WINNER_COOLDOWN"
                     : "ENTRY_CREATION_FAILED",
+            cooldownEndsAt: result?.cooldownEndsAt,
         };
     }
 
