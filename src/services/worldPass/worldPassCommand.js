@@ -104,7 +104,7 @@ function buildPassHolderList(inventories, page = 0) {
     const sorted = [...inventories]
         .filter(player => Number(player.total) > 0)
         .map(player => ({ ...player, passValue: getAvailableValue(player) }))
-        .sort((a, b) => Number(b.total || 0) - Number(a.total || 0) || String(a.userId).localeCompare(String(b.userId)));
+        .sort((a, b) => b.passValue - a.passValue || Number(b.total || 0) - Number(a.total || 0) || String(a.userId).localeCompare(String(b.userId)));
     const totalPages = Math.max(1, Math.ceil(sorted.length / STATS_PAGE_SIZE));
     page = Math.max(0, Math.min(page, totalPages - 1));
     const start = page * STATS_PAGE_SIZE;
@@ -122,7 +122,7 @@ function buildPassHolderList(inventories, page = 0) {
                 }).filter(Boolean);
             return `**${start + index + 1}.** <@${player.userId}> — ${formatNumber(player.total)} 🎟️ · ${formatNumber(player.passValue)} ${MORA_EMOJI}\n${tierLines.join(" ")}`;
         }).join("\n\n") : "No players currently have World Passes.")
-        .setFooter({ text: `Page ${page + 1} of ${totalPages} · Ranked by total passes` });
+        .setFooter({ text: `Page ${page + 1} of ${totalPages} · Ranked by estimated Mora value` });
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(`${LIST_PAGE_PREFIX}${page - 1}`).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
         new ButtonBuilder().setCustomId(`${LIST_PAGE_PREFIX}${page + 1}`).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page >= totalPages - 1)

@@ -3,14 +3,14 @@ const {
     setPassInventory,
 } = require("./worldPass/worldPassRedis");
 
-const ADMIN_USER_ID = "759810328791482428";
+const ADMIN_USER_ID = "1242132608574292118";
 
 async function setMyPasses() {
     const passes = {
-        explorer: 6,
-        voyager: 2,
+        explorer: 1,
+        voyager: 0,
         pathfinder: 0,
-        discoverer: 1,
+        discoverer: 0,
         celestial: 0,
     };
 
