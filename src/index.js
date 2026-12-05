@@ -52,7 +52,11 @@ const {
 // QUIZ BAN RESPONSE EMBED
 // ==========================================
 function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
-    const totalSeconds = Math.max(0, Number(ban.ttl) || 0);
+    // Redis TTL is returned as whole seconds and starts counting immediately.
+    // Round up to the next minute so a newly applied 10-year ban still reads
+    // as 10 years instead of 9 years, 364 days, 23 hours, 59 minutes.
+    const ttlSeconds = Math.max(0, Number(ban.ttl) || 0);
+    const totalSeconds = Math.ceil(ttlSeconds / 60) * 60;
     const units = [
         ["year", 365 * 24 * 60 * 60],
         ["month", 30 * 24 * 60 * 60],
