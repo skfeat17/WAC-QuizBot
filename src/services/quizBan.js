@@ -51,7 +51,6 @@ async function isQuizBanned(redis, userId) {
         return { banned: false, ttl: 0 };
     }
 
-    const ttl = Number(await redis.ttl(key));
     let banData = {};
 
     try {
@@ -59,6 +58,30 @@ async function isQuizBanned(redis, userId) {
     } catch {
         banData = {};
     }
+
+    const createdAt = Number(banData.createdAt);
+    const durationMinutes = Number(banData.durationMinutes);
+    if (Number.isFinite(createdAt) && Number.isFinite(durationMinutes) && durationMinutes > 0) {
+        const expiresAt = createdAt + durationMinutes * 60_000;
+        const ttl = Math.ceil((expiresAt - Date.now()) / 1000);
+
+        if (ttl <= 0) {
+            await redis.del(key);
+            return { banned: false, ttl: 0 };
+        }
+
+        return {
+            banned: true,
+            ttl,
+            reason: banData.reason || "No reason provided.",
+            bannedBy: banData.bannedBy || null,
+            createdAt,
+            durationMinutes,
+        };
+    }
+
+    // Keep compatibility with older ban entries that lack expiry metadata.
+    const ttl = Number(await redis.ttl(key));
 
     return {
         banned: true,
@@ -149,8 +172,7 @@ async function handleBanCommand(interaction, redis) {
                     createdAt,
                     durationMinutes,
                     reason,
-                }),
-                { ex: durationSeconds }
+                })
             );
 
             const embed = createBanEmbed({
