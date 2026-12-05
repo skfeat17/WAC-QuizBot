@@ -294,6 +294,8 @@ async function renderWorldPassProfileCard({
     inventory = {},
     challenges = {},
     tierEmojis = {},
+    rank = null,
+    rankedPlayers = 0,
 }) {
     const canvas = createCanvas(WIDTH, HEIGHT);
     const ctx = canvas.getContext("2d");
@@ -414,12 +416,20 @@ async function renderWorldPassProfileCard({
     });
 
     // --------------------------------------------------
-    // TOP THREE SUMMARY CARDS
+    // PROFILE SUMMARY CARDS
     // --------------------------------------------------
 
     const summaryCards = [
         {
             x: 48,
+            label: "YOUR RANK",
+            value: rank ? `#${formatNumber(rank)}` : "UNRANKED",
+            subtitle: rank ? `of ${formatNumber(rankedPlayers)} holders` : "No available passes yet",
+            color: COLORS.gold,
+            icon: "trophy",
+        },
+        {
+            x: 275,
             label: "AVAILABLE PASSES",
             value: formatNumber(totalAvailable),
             subtitle: "Across all collections",
@@ -427,15 +437,15 @@ async function renderWorldPassProfileCard({
             icon: "ticket",
         },
         {
-            x: 355,
-            label: "ESTIMATED MORA VALUE",
+            x: 502,
+            label: "ESTIMATED EARNING",
             value: formatNumber(estimatedMora),
             subtitle: "Based on configured pass value",
             color: COLORS.gold,
             icon: "trophy",
         },
         {
-            x: 662,
+            x: 729,
             label: "NEXT REDEEM",
             value: nextRedeem?.tier.name || "No passes",
             subtitle: nextRedeem
@@ -449,7 +459,7 @@ async function renderWorldPassProfileCard({
     ];
 
     for (const card of summaryCards) {
-        fillPanel(ctx, card.x, 280, 290, 96, "#1a293d");
+        fillPanel(ctx, card.x, 280, 213, 96, "#1a293d");
 
         await drawIcon(ctx, card.icon, card.x + 16, 298, 29);
 
@@ -463,14 +473,14 @@ async function renderWorldPassProfileCard({
             color: card.color,
             size: card.value.length > 15 ? 17 : 23,
             weight: 800,
-            maxWidth: 215,
+            maxWidth: 145,
         });
 
         drawText(ctx, card.subtitle, card.x + 18, 362, {
             color: COLORS.muted,
             size: 11,
             weight: 500,
-            maxWidth: 255,
+            maxWidth: 180,
         });
     }
 

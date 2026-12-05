@@ -56,8 +56,9 @@ const worldPassCommand = new SlashCommandBuilder()
             .setRequired(true)
             .addChoices(
                 { name: "Start", value: "start" },
-                { name: "End", value: "end" },
+                // { name: "End", value: "end" },
                 { name: "Statistics", value: "statistics" },
+                { name: "List Pass Holders", value: "list" },
                 { name: "Search", value: "search" },
             )
     ).addUserOption(option =>
@@ -74,6 +75,7 @@ const worldPassCommand = new SlashCommandBuilder()
 const PANEL_COLOR = 0x5865f2;
 const STATS_PAGE_PREFIX = "worldpass:stats:";
 const STATS_PAGE_SIZE = 10;
+const LIST_PAGE_PREFIX = "worldpass:list:";
 const ANSWER_PREFIX = "worldpass:answer:";
 const TIER_SELECT_ID = "worldpass:tier";
 const INVENTORY_BUTTON_ID = "worldpass:inventory";
@@ -89,6 +91,44 @@ const WORLD_PASS_TIER_EMOJIS = {
 };
 
 const MORA_EMOJI = "<:mora:1503931162525962333>";
+
+function getAvailableValue(player) {
+    return Object.entries(WORLD_PASS_CONFIG.CHALLENGES).reduce((sum, [tier, config]) => {
+        const available = Number(player.inventory?.[tier]?.available || 0);
+        const valuePerPass = Number(config.reward || 0) / (Number(config.passCost) || 10);
+        return sum + available * valuePerPass;
+    }, 0);
+}
+
+function buildPassHolderList(inventories, page = 0) {
+    const sorted = [...inventories]
+        .filter(player => Number(player.total) > 0)
+        .map(player => ({ ...player, passValue: getAvailableValue(player) }))
+        .sort((a, b) => Number(b.total || 0) - Number(a.total || 0) || String(a.userId).localeCompare(String(b.userId)));
+    const totalPages = Math.max(1, Math.ceil(sorted.length / STATS_PAGE_SIZE));
+    page = Math.max(0, Math.min(page, totalPages - 1));
+    const start = page * STATS_PAGE_SIZE;
+    const shown = sorted.slice(start, start + STATS_PAGE_SIZE);
+    const embed = new EmbedBuilder()
+        .setColor(PANEL_COLOR)
+        .setTitle("WORLD PASS HOLDERS")
+        .setDescription(shown.length ? shown.map((player, index) => {
+            const tierLines = Object.entries(WORLD_PASS_CONFIG.CHALLENGES)
+                .map(([tier, config]) => {
+                    const item = player.inventory?.[tier] || {};
+                    const owned = Number(item.owned ?? (Number(item.available || 0) + Number(item.reserved || 0)));
+                    if (!owned) return null;
+                    return `${getTierEmoji(tier)} **${formatNumber(owned)}**`;
+                }).filter(Boolean);
+            return `**${start + index + 1}.** <@${player.userId}> — ${formatNumber(player.total)} 🎟️ · ${formatNumber(player.passValue)} ${MORA_EMOJI}\n${tierLines.join(" ")}`;
+        }).join("\n\n") : "No players currently have World Passes.")
+        .setFooter({ text: `Page ${page + 1} of ${totalPages} · Ranked by total passes` });
+    const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`${LIST_PAGE_PREFIX}${page - 1}`).setLabel("Previous").setStyle(ButtonStyle.Secondary).setDisabled(page <= 0),
+        new ButtonBuilder().setCustomId(`${LIST_PAGE_PREFIX}${page + 1}`).setLabel("Next").setStyle(ButtonStyle.Secondary).setDisabled(page >= totalPages - 1)
+    );
+    return { embeds: [embed], components: [row] };
+}
 
 function buildPassRankings(inventories, page = 0) {
     const sorted = [...inventories].sort((a, b) => {
@@ -525,12 +565,20 @@ async function buildPlayerWorldPassCard(user) {
 
     const lifetime = lifetimePlayer?.lifetime || {};
 
+    const inventories = await getAllPassInventories();
+    const rankedPlayers = inventories
+        .filter(player => getAvailableValue(player) > 0)
+        .sort((a, b) => getAvailableValue(b) - getAvailableValue(a) || String(a.userId).localeCompare(String(b.userId)));
+    const rankIndex = rankedPlayers.findIndex(player => String(player.userId) === String(user.id));
+
     const image = await renderWorldPassProfileCard({
         user,
         inventory,
         lifetime,
         challenges: WORLD_PASS_CONFIG.CHALLENGES,
         tierEmojis: WORLD_PASS_TIER_EMOJIS,
+        rank: rankIndex < 0 ? null : rankIndex + 1,
+        rankedPlayers: rankedPlayers.length,
     });
 
     const attachment = new AttachmentBuilder(image, {
@@ -802,6 +850,10 @@ async function handleWorldPassCommand(interaction) {
             return interaction.editReply(
                 await buildPlayerWorldPassCard(targetUser)
             );
+        }
+        if (action === "list") {
+            logWorldPassActivity(interaction, "PASS HOLDER LIST VIEWED");
+            return interaction.editReply(buildPassHolderList(await getAllPassInventories(), 0));
         }
         if (action === "leaderboard") {
             logWorldPassActivity(interaction, "LIFETIME LEADERBOARD VIEWED");
@@ -1339,6 +1391,22 @@ async function handleWorldPassComponent(interaction) {
     }
 
     if (interaction.isButton()) {
+
+        if (interaction.customId.startsWith(LIST_PAGE_PREFIX)) {
+            const page = Number(interaction.customId.slice(LIST_PAGE_PREFIX.length));
+            if (!Number.isInteger(page) || page < 0) {
+                await interaction.reply({ content: "Invalid list page.", flags: MessageFlags.Ephemeral });
+                return true;
+            }
+            try {
+                await interaction.deferUpdate();
+                await interaction.editReply(buildPassHolderList(await getAllPassInventories(), page));
+            } catch (error) {
+                console.error("WORLD PASS HOLDER LIST PAGE FAILED:", error);
+                await interaction.followUp({ content: "Could not load that list page. Please try again.", flags: MessageFlags.Ephemeral }).catch(() => { });
+            }
+            return true;
+        }
 
         if (interaction.customId.startsWith(STATS_PAGE_PREFIX)) {
             const page = Number(
