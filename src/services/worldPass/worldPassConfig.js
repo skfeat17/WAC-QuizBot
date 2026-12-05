@@ -9,6 +9,9 @@ const WORLD_PASS_CONFIG = {
     // These Discord user IDs bypass the winner cooldown.
     WINNER_COOLDOWN_IMMUNE_USER_IDS: [],
 
+    // Winner cooldown before a user can start another World Pass challenge.
+    WINNER_COOLDOWN_SECONDS: 1 * 24 * 60 * 60,
+
     // --------------------------------------
     // PASS DROP RATES
     // Awarded only after a CORRECT
@@ -113,7 +116,6 @@ const WORLD_PASS_CONFIG = {
         prefix: "wac:worldpass:",
         inventoryTtlSeconds: 365 * 24 * 60 * 60,
         attemptTtlSeconds: 24 * 60 * 60,
-        winnerCooldownSeconds: 3 * 24 * 60 * 60,
         rewardTtlSeconds: 30 * 24 * 60 * 60,
     },
 

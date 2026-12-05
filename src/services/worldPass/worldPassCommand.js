@@ -1045,7 +1045,7 @@ async function handleWorldPassTierSelect(interaction) {
                     "⏳ Questions for this tier are being restocked. Please try again shortly.",
 
                 WINNER_COOLDOWN:
-                    `⏳ You recently won a World Pass event. You can try again on <t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + 3 * 24 * 60 * 60 * 1000) / 1000)}:F> (<t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + 3 * 24 * 60 * 60 * 1000) / 1000)}:R>).`,
+                    `⏳ You recently won a World Pass event. You can try again on <t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + WORLD_PASS_CONFIG.WINNER_COOLDOWN_SECONDS * 1000) / 1000)}:F> (<t:${Math.floor((Number.isFinite(result.cooldownEndsAt) ? result.cooldownEndsAt : Date.now() + WORLD_PASS_CONFIG.WINNER_COOLDOWN_SECONDS * 1000) / 1000)}:R>).`,
 
                 ENTRY_CREATION_FAILED:
                     "❌ Could not create your challenge entry. Please try again.",
