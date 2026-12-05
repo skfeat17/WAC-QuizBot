@@ -6,6 +6,7 @@ const {
 
 const BAN_KEY_PREFIX = "wac:quiz:ban:";
 const DEFAULT_BAN_REASON = "Unknown";
+const MAX_BAN_MINUTES = 2_147_483_647;
 
 const banCommand = new SlashCommandBuilder()
     .setName("ban")
@@ -32,7 +33,7 @@ const banCommand = new SlashCommandBuilder()
             .setDescription("Ban duration in minutes (required when banning)")
             .setRequired(false)
             .setMinValue(1)
-            .setMaxValue(525600)
+            .setMaxValue(MAX_BAN_MINUTES)
     )
     .addStringOption(option =>
         option

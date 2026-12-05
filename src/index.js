@@ -52,9 +52,24 @@ const {
 // QUIZ BAN RESPONSE EMBED
 // ==========================================
 function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
-    const hours = Math.floor((ban.ttl || 0) / 3600);
-    const minutes = Math.floor(((ban.ttl || 0) % 3600) / 60);
-    const seconds = (ban.ttl || 0) % 60;
+    const totalSeconds = Math.max(0, Number(ban.ttl) || 0);
+    const units = [
+        ["year", 365 * 24 * 60 * 60],
+        ["month", 30 * 24 * 60 * 60],
+        ["day", 24 * 60 * 60],
+        ["hour", 60 * 60],
+        ["minute", 60],
+        ["second", 1],
+    ];
+    let remainder = totalSeconds;
+    const timeRemaining = units
+        .map(([unit, size]) => {
+            const amount = Math.floor(remainder / size);
+            remainder %= size;
+            return amount ? `${amount} ${unit}${amount === 1 ? "" : "s"}` : null;
+        })
+        .filter(Boolean)
+        .join(" ") || "0 seconds";
 
     return new EmbedBuilder()
         .setColor(0xE74C3C)
@@ -65,7 +80,7 @@ function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
         .addFields(
             {
                 name: "⏳ Time Remaining",
-                value: `**${hours}h ${minutes}m ${seconds}s**`,
+                value: `**${timeRemaining}**`,
                 inline: true,
             },
             {
