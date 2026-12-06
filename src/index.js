@@ -35,6 +35,7 @@ const {
 } = require("./services/kahoot/kahoot");
 const {
     handlePaymentButton,
+    createPaymentTransaction,
 } = require("./services/paymentService");
 
 require("dotenv").config();
@@ -194,6 +195,18 @@ const client = new Client({
 // ==============================
 
 const activeQuizzes = new Map();
+
+const QUIZ_RECORD_TZ = "Asia/Calcutta";
+const quizWinnersRedisKey = (date) => `wac:quiz:winners:${date}`;
+const quizRecordGenerationKey = (date) => `wac:quiz:winners:${date}:generation`;
+function getQuizRecordDate(date = new Date()) {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: QUIZ_RECORD_TZ,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(date);
+}
 const {
     initializeWorldPassPools,
     startWorldPassPoolManager,
@@ -261,6 +274,87 @@ client.on(Events.InteractionCreate, async (interaction) => {
     // ==========================================
 
     if (interaction.isChatInputCommand()) {
+
+        if (interaction.commandName === "record") {
+            const recordAdmins = (COMMAND_ACCESS.record || []).map(String);
+            if (!recordAdmins.includes(String(interaction.user.id))) {
+                await interaction.reply({
+                    content: "You are not authorized to view records or create payment transactions.",
+                    flags: MessageFlags.Ephemeral,
+                });
+                return;
+            }
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+            try {
+                const requestedDate = interaction.options.getString("date");
+                const date = requestedDate || getQuizRecordDate();
+                const sendPaymentDMs = interaction.options.getBoolean("dm") ?? false;
+                const multiplier = interaction.options.getNumber("multiplier") ?? 1;
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+                    new Date(`${date}T00:00:00Z`).toISOString().slice(0, 10) !== date) {
+                    await interaction.editReply("Use a valid date in YYYY-MM-DD format.");
+                    return;
+                }
+
+                const winners = await redis.get(quizWinnersRedisKey(date));
+                const list = Array.isArray(winners) ? winners : [];
+                const totals = new Map();
+                for (const entry of list) {
+                    const existing = totals.get(entry.userId) || {
+                        userId: entry.userId,
+                        username: entry.username,
+                        wins: 0,
+                    };
+                    existing.wins += 1;
+                    existing.username = entry.username || existing.username;
+                    totals.set(entry.userId, existing);
+                }
+                const ranking = [...totals.values()]
+                    .sort((a, b) => b.wins - a.wins || a.username.localeCompare(b.username));
+                const payoutResults = [];
+                if (sendPaymentDMs) {
+                    const payoutRunId = `${Date.now().toString(36)}-${interaction.id}`;
+                    for (const entry of ranking) {
+                        const reward = entry.wins * multiplier;
+                        const transactionId = `WQE-${date.replace(/-/g, "")}-${entry.userId}-${payoutRunId}`;
+                        try {
+                            const transaction = await createPaymentTransaction({
+                                client,
+                                winnerId: entry.userId,
+                                displayName: entry.username,
+                                username: entry.username,
+                                eventName: "World Quiz Event",
+                                eventType: "World Quiz Event",
+                                reward,
+                                sourceChannelId: interaction.channelId,
+                                transactionId,
+                            });
+                            payoutResults.push(`${entry.username}: ${transaction.reward} Mora queued`);
+                        } catch (error) {
+                            console.error(`[record] Payment transaction failed for ${entry.userId}:`, error);
+                            payoutResults.push(`${entry.username}: payment transaction failed`);
+                        }
+                    }
+                }
+                const description = ranking.length
+                    ? ranking.map((entry, index) => `${getMedal(index)} **${entry.username}** — ${entry.wins} ${entry.wins === 1 ? "win" : "wins"}`).join("\n")
+                    : `No winners have been recorded for **${date}**.`;
+                const payoutSummary = payoutResults.length
+                    ? `\n\n**Payment transactions**\n${payoutResults.join("\n")}`
+                    : "";
+                await interaction.editReply({
+                    embeds: [new EmbedBuilder()
+                        .setColor(0x5865F2)
+                        .setTitle(`World Quiz Event — ${date}`)
+                        .setDescription(`${description}${payoutSummary}`)
+                        .setFooter({ text: `${ranking.length} players · ${list.length} top-five finishes · multiplier ${multiplier}` })],
+                });
+            } catch (error) {
+                console.error("Could not retrieve quiz winner records:", error);
+                await interaction.editReply("I couldn't retrieve the recorded winners. Check Redis and try again.");
+            }
+            return;
+        }
 
         // ==========================================
         // WEEKLY WORLD QUIZ — ACKNOWLEDGE IMMEDIATELY
@@ -1199,10 +1293,20 @@ ${line}`
             );
         const reset =
             interaction.options.getBoolean("reset") || false;
+        const record =
+            interaction.options.getBoolean("record") || false;
 
         await interaction.deferReply();
 
         try {
+
+            const recordDate = getQuizRecordDate();
+            let recordGeneration = await redis.get(quizRecordGenerationKey(recordDate));
+            if (record) {
+                recordGeneration = Number(recordGeneration || 0) + 1;
+                await redis.set(quizRecordGenerationKey(recordDate), recordGeneration);
+                await redis.set(quizWinnersRedisKey(recordDate), []);
+            }
 
             // ==========================================
             // GENERATE QUESTION
@@ -1275,6 +1379,8 @@ ${line}`
                     endsAt,
 
                     interaction,
+                    recordDate,
+                    recordGeneration: Number(recordGeneration || 0),
                 }
             );
 
@@ -1993,6 +2099,30 @@ async function finishQuiz(
                     0,
                     MAX_WINNERS
                 );
+
+        if (winners.length > 0) {
+            const recordKey = quizWinnersRedisKey(quiz.recordDate || getQuizRecordDate());
+            const currentGeneration = Number(
+                await redis.get(quizRecordGenerationKey(quiz.recordDate || getQuizRecordDate())) || 0
+            );
+            if (currentGeneration !== Number(quiz.recordGeneration || 0)) {
+                // A later /quiz record:true started a fresh recording period.
+                // Do not allow this older quiz to restore cleared entries.
+            } else {
+            const recorded = await redis.get(recordKey);
+            const entries = Array.isArray(recorded) ? recorded : [];
+            const completedAt = new Date().toISOString();
+            for (const winner of winners) {
+                entries.push({
+                    userId: winner.userId,
+                    username: winner.username,
+                    date: completedAt,
+                    questionNumber: quiz.questionNumber,
+                });
+            }
+            await redis.set(recordKey, entries);
+            }
+        }
 
         // ==========================================
         // WINNER TEXT

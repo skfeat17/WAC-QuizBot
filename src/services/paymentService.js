@@ -203,7 +203,7 @@ async function createPaymentTransaction({
     sourceChannelId = null,
     sourceMessageId = null,
 
-    // Optional stable ID for idempotent event rewards.
+    // Optional transaction ID; reused IDs are made unique for a fresh payout.
     transactionId = null,
 }) {
     if (!client) {
@@ -220,36 +220,9 @@ async function createPaymentTransaction({
         throw new Error("Payment reward must be a positive number.");
     }
 
-    const finalTransactionId =
-        transactionId || createTransactionId();
-
-    // ======================================
-    // IDEMPOTENCY CHECK
-    // ======================================
-
-    let transaction = await getPaymentTransaction(
-        finalTransactionId
-    );
-
-    if (transaction) {
-        // Do not overwrite an existing transaction.
-        if (
-            transaction.winnerId !== winnerId ||
-            Number(transaction.reward) !== amount
-        ) {
-            throw new Error(
-                `Transaction ID collision: ${finalTransactionId}`
-            );
-        }
-
-        // Recover any staff notifications not yet delivered.
-        await sendPaymentNotifications(client, transaction);
-
-        console.log(
-            `♻️ PAYMENT REUSED | ${transaction.transactionId}`
-        );
-
-        return transaction;
+    let finalTransactionId = transactionId || createTransactionId();
+    if (await getPaymentTransaction(finalTransactionId)) {
+        finalTransactionId = `${finalTransactionId}-${createTransactionId().slice(-8)}`;
     }
 
     // ======================================

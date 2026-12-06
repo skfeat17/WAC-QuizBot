@@ -173,6 +173,37 @@ const commands = [
                 .setRequired(false)
         )
 
+        .addBooleanOption(option =>
+            option
+                .setName("record")
+                .setDescription("Start a fresh daily list of top-five quiz winners")
+                .setRequired(false)
+        )
+
+        .toJSON(),
+
+    new SlashCommandBuilder()
+        .setName("record")
+        .setDescription("View the top-five winners recorded for a date")
+        .addStringOption(option =>
+            option
+                .setName("date")
+                .setDescription("Date in YYYY-MM-DD format (defaults to today)")
+                .setRequired(false)
+        )
+        .addBooleanOption(option =>
+            option
+                .setName("dm")
+                .setDescription("Send payment transaction details to payment staff")
+                .setRequired(false)
+        )
+        .addNumberOption(option =>
+            option
+                .setName("multiplier")
+                .setDescription("Mora per top-five finish (defaults to 1)")
+                .setMinValue(0.01)
+                .setRequired(false)
+        )
         .toJSON(),
 
     // ==========================================
