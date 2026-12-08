@@ -10,3 +10,5 @@ src (3).zip
 src.zip
 testRNG.js
 testRNG.js
+
+# World Puzzle local deployment secrets are stored in .env

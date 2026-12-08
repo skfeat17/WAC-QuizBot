@@ -10,7 +10,7 @@ const MAX_BAN_MINUTES = 2_147_483_647;
 
 const banCommand = new SlashCommandBuilder()
     .setName("ban")
-    .setDescription("Ban or unban a user from quiz participation.")
+    .setDescription("Ban or unban a user from event participation.")
     .addStringOption(option =>
         option
             .setName("action")
@@ -93,6 +93,27 @@ async function isQuizBanned(redis, userId) {
     };
 }
 
+function createBanNoticeEmbed(ban, eventLabel = "events") {
+    const seconds = Math.max(0, Number(ban.ttl) || 0);
+    const units = [["day", 86400], ["hour", 3600], ["minute", 60], ["second", 1]];
+    let remaining = seconds;
+    const duration = units.map(([unit, size]) => {
+        const count = Math.floor(remaining / size);
+        remaining %= size;
+        return count ? `${count} ${unit}${count === 1 ? "" : "s"}` : null;
+    }).filter(Boolean).join(" ") || "less than a second";
+    return new EmbedBuilder()
+        .setColor(0xE74C3C)
+        .setTitle("🚫 Participation Restricted")
+        .setDescription(`You are temporarily blocked from participating in **${eventLabel}**.`)
+        .addFields(
+            { name: "⏳ Time Remaining", value: `**${duration}**`, inline: true },
+            { name: "📝 Reason", value: ban.reason || "No reason provided.", inline: false },
+        )
+        .setFooter({ text: "World Adventure Club • Event Moderation" })
+        .setTimestamp();
+}
+
 function formatDuration(durationMinutes) {
     const hours = Math.floor(durationMinutes / 60);
     const minutes = durationMinutes % 60;
@@ -146,7 +167,7 @@ async function handleBanCommand(interaction, redis) {
                     .setColor(0xE74C3C)
                     .setTitle("⚠️ Ban Duration Required")
                     .setDescription(
-                        "Please provide a ban duration in **minutes** when applying a quiz ban."
+                        "Please provide a ban duration in **minutes** when applying an event ban."
                     )
                     .addFields({
                         name: "Example",
@@ -176,8 +197,8 @@ async function handleBanCommand(interaction, redis) {
             );
 
             const embed = createBanEmbed({
-                title: "🚫 Quiz Ban Applied",
-                description: `**${user.username}** has been restricted from participating in quizzes.`,
+                title: "🚫 Event Ban Applied",
+                description: `**${user.username}** has been restricted from participating in events.`,
                 color: 0xE74C3C,
                 user,
                 reason,
@@ -209,11 +230,11 @@ async function handleBanCommand(interaction, redis) {
 
             const embed = removed
                 ? createBanEmbed({
-                    title: "✅ Quiz Ban Removed",
-                    description: `**${user.username}** can participate in quizzes again.`,
+                    title: "✅ Event Ban Removed",
+                    description: `**${user.username}** can participate in events again.`,
                     color: 0x2ECC71,
                     user,
-                    reason: "The active quiz ban was removed by a moderator.",
+                    reason: "The active event ban was removed by a moderator.",
                     fields: [
                         {
                             name: "🛡️ Moderator",
@@ -222,14 +243,14 @@ async function handleBanCommand(interaction, redis) {
                         },
                         {
                             name: "📌 Status",
-                            value: "Quiz participation restored",
+                            value: "Event participation restored",
                             inline: true,
                         },
                     ],
                 })
                 : createBanEmbed({
-                    title: "ℹ️ No Active Quiz Ban",
-                    description: `**${user.username}** does not currently have an active quiz ban.`,
+                    title: "ℹ️ No Active Event Ban",
+                    description: `**${user.username}** does not currently have an active event ban.`,
                     color: 0x3498DB,
                     user,
                     reason: "No active ban was found for this user.",
@@ -261,7 +282,7 @@ async function handleBanCommand(interaction, redis) {
             .setColor(0xE74C3C)
             .setTitle("❌ Ban Command Failed")
             .setDescription(
-                "I couldn't update the quiz ban. Please check the Redis configuration and bot logs."
+                "I couldn't update the event ban. Please check the Redis configuration and bot logs."
             )
             .setTimestamp()
             .setFooter({ text: "World Adventure Club • Quiz Moderation" });
@@ -274,4 +295,5 @@ module.exports = {
     banCommand,
     handleBanCommand,
     isQuizBanned,
+    createBanNoticeEmbed,
 };

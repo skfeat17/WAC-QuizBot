@@ -98,10 +98,40 @@ function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
         .setTimestamp();
 }
 const http = require("http");
+const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
 
 const PORT = process.env.PORT || 3000;
 
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
+    const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
+    const sendJson = (status, body) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" }); res.end(JSON.stringify(body)); };
+    if (req.method === "OPTIONS" && url.pathname.startsWith("/api/world-puzzle/")) {
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "GET" && url.pathname === "/puzzle") {
+        const session = url.searchParams.get("session") || "";
+        if (!worldPuzzle.isSessionValid(session)) { res.writeHead(401, { "content-type": "text/plain; charset=utf-8" }); res.end("Open this puzzle from the Discord Solve button."); return; }
+        worldPuzzle.logPageOpened(session);
+        const html = worldPuzzle.makePuzzleHtml(session, await worldPuzzle.getPuzzlePool());
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(html); return;
+    }
+    if (req.method === "POST" && ["/api/world-puzzle/start", "/api/world-puzzle/ready", "/api/world-puzzle/solve", "/api/world-puzzle/abandon"].includes(url.pathname)) {
+        let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 10000) req.destroy(); });
+        req.on("end", async () => {
+            try {
+                const body = JSON.parse(raw || "{}");
+                const result = url.pathname.endsWith("/start")
+                    ? await worldPuzzle.startAttempt(body, await worldPuzzle.getPuzzlePool())
+                    : url.pathname.endsWith("/ready")
+                        ? await worldPuzzle.markAttemptReady(body)
+                    : url.pathname.endsWith("/abandon")
+                        ? await worldPuzzle.abandonAttempt(body)
+                        : await worldPuzzle.completeAttempt(body);
+                sendJson(result.status, result.body);
+            }
+            catch (error) { console.error("🧩 [WORLD PUZZLE] HTTP request failed:", error); sendJson(500, { error: "Puzzle service is temporarily unavailable." }); }
+        }); return;
+    }
     res.writeHead(200);
     res.end("WAC-QuizBot is running");
 }).listen(PORT, () => {
@@ -189,6 +219,7 @@ const {
 const client = new Client({
     intents: [GatewayIntentBits.Guilds],
 });
+worldPuzzle.setDiscordClient(client);
 
 // ==============================
 // QUIZ SETTINGS
@@ -222,6 +253,7 @@ const MAX_WINNERS = 5;
 
 client.once(Events.ClientReady, async (client) => {
     console.log(`✅ ${client.user.tag} is online!`);
+    worldPuzzle.startPoolRefillWorker();
         try {
         const status = await getWorldPassChallengeStatus();
 
@@ -247,6 +279,15 @@ client.once(Events.ClientReady, async (client) => {
 // ==============================
 
 client.on(Events.InteractionCreate, async (interaction) => {
+
+    if (interaction.isButton()) {
+        try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
+        catch (error) { console.error("🧩 [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
+    }
+    if (interaction.isModalSubmit()) {
+        try { if (await worldPuzzle.handlePuzzleModal(interaction)) return; }
+        catch (error) { console.error("🧩 [WORLD PUZZLE] claim failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Could not process that reward claim.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
+    }
 
     // ==========================================
     // WORLD PASS COMPONENTS
@@ -442,8 +483,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
             }
         }
 
+        if (interaction.commandName === "puzzle") accessKey = "puzzle";
+
         const allowedUsers =
             COMMAND_ACCESS[accessKey] || [];
+
+        if (interaction.commandName === "puzzle" && !allowedUsers.includes(interaction.user.id)) {
+            await interaction.reply({ content: "You are not authorized to manage the World Puzzle event.", flags: MessageFlags.Ephemeral }); return;
+        }
 
         if (!allowedUsers.includes(interaction.user.id)) {
 
@@ -477,6 +524,16 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     }).catch(() => {});
                 }
             }
+            return;
+        }
+        if (interaction.commandName === "puzzle") {
+            try {
+                const action = interaction.options.getString("action");
+                if (action === "start" || action === "panel") await interaction.deferReply();
+                else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                await worldPuzzle.command(interaction);
+            }
+            catch (error) { console.error("🧩 [WORLD PUZZLE] Command failed:", error); await interaction.editReply("World Puzzle command failed. Please try again.").catch(() => {}); }
             return;
         }
         // ==========================================

@@ -1435,6 +1435,7 @@ async function setPassInventory(userId, passes) {
 
 module.exports = {
     PREFIX,
+    redis,
 
     awardPass,
    setPassInventory,

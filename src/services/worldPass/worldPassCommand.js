@@ -14,10 +14,12 @@ const {
 } = require("./worldPassProfileCard");
 
 const {
+    redis,
     getChallengeAttempt,
     getAllPassInventories,
     getAllLifetimePassInventories,
 } = require("./worldPassRedis");
+const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
 
 
 const {
@@ -1000,6 +1002,12 @@ async function handleWorldPassTierSelect(interaction) {
         flags: MessageFlags.Ephemeral,
     });
 
+    const ban = await isQuizBanned(redis, interaction.user.id);
+    if (ban.banned) {
+        await interaction.editReply({ embeds: [createBanNoticeEmbed(ban, "World Pass Challenge")] });
+        return true;
+    }
+
     try {
         if (!(await isWorldPassChallengeActive())) {
             logWorldPassActivity(
@@ -1168,6 +1176,15 @@ async function handleWorldPassAnswer(interaction) {
     );
 
     await interaction.deferUpdate();
+
+    const ban = await isQuizBanned(redis, interaction.user.id);
+    if (ban.banned) {
+        await interaction.followUp({
+            embeds: [createBanNoticeEmbed(ban, "World Pass Challenge")],
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
 
     try {
         if (

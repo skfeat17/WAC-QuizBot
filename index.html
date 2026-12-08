@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a24">
+<title>WAC · Country Jigsaw Quest</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d141c;
+  --panel: #17222e;
+  --panel2: #202e3b;
+  --line: #354657;
+  --text: #f5f0e6;
+  --muted: #aab6c3;
+  --gold: #e8bf78;
+  --green: #8cdbb5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% -18%, #34485a 0, #111a24 48%, #0b1118 100%);
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, "Segoe UI", sans-serif;
+}
+button, textarea { font: inherit; }
+header {
+  max-width: 1160px;
+  margin: auto;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ffffff12;
+}
+.brand { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 850; letter-spacing: .09em; }
+.logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #f4dba8, #b47d39);
+  color: #1b232b;
+  font-size: 24px;
+  box-shadow: 0 5px 22px #d5a35a30;
+}
+.tag { display: block; color: var(--gold); font-size: 10px; letter-spacing: .2em; }
+.topnote { color: var(--muted); font-size: 11px; letter-spacing: .1em; }
+main { max-width: 1160px; margin: auto; padding: 30px 24px 54px; }
+.hero { margin: 7px 0 27px; text-align: center; }
+.eyebrow { color: var(--gold); font-size: 10px; font-weight: 850; letter-spacing: .18em; }
+.hero h1 { margin: 8px 0 10px; font: 500 clamp(34px, 5vw, 53px)/1.08 Georgia, serif; }
+.hero h1 em { color: var(--gold); }
+.hero p { margin: 0; color: var(--muted); }
+.layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .75fr); gap: 19px; align-items: start; }
+.card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #1b2835, #141e28);
+  box-shadow: 0 18px 55px #0003;
+}
+.cardhead { padding: 18px 21px; display: flex; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #ffffff12; }
+.cardhead h2 { margin: 3px 0 0; font-size: 17px; }
+.pill { padding: 5px 10px; border: 1px solid #536477; border-radius: 30px; color: #dce4eb; font-size: 10px; white-space: nowrap; }
+.playarea { padding: 19px; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 13px; }
+.country { font: 27px Georgia, serif; }
+.category { color: var(--muted); font-size: 12px; }
+.stats { display: flex; gap: 7px; }
+.stat { min-width: 65px; padding: 6px 10px; border: 1px solid #2e3e4d; border-radius: 10px; background: #101923; text-align: center; }
+.stat b { display: block; font-size: 15px; }
+.stat small { color: var(--muted); font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 13px;
+  padding: 9px;
+  border: 1px solid #354657;
+  border-radius: 12px;
+  background: #101923;
+}
+.preview img { width: 112px; height: 72px; border-radius: 7px; object-fit: cover; background: #263646; }
+.preview img[hidden] { display: none; }
+.preview-copy { min-width: 0; }
+.preview-copy b, .preview-copy small { display: block; }
+.preview-copy b { font-size: 12px; }
+.preview-copy small { color: var(--muted); font-size: 10px; }
+.preview-copy a, .image-error a { color: var(--gold); font-size: 10px; }
+.image-status { color: var(--muted); font-size: 11px; }
+.image-error { margin: 0 0 12px; padding: 12px; border: 1px solid #8b5a48; border-radius: 10px; background: #38231f; color: #f1c7b5; font-size: 12px; }
+.board {
+  display: grid;
+  width: 100%;
+  max-height: 480px;
+  aspect-ratio: 1.55;
+  gap: 4px;
+  overflow: hidden;
+  border: 5px solid #0b1118;
+  border-radius: 14px;
+  background: #0b1118;
+  touch-action: pan-y;
+}
+.slot { position: relative; min-width: 0; min-height: 0; overflow: hidden; border: 1px dashed #718195; border-radius: 4px; background: #263646; }
+.slot.over { outline: 2px solid var(--gold); outline-offset: -2px; }
+.slot.selected { z-index: 2; outline: 3px solid var(--gold); outline-offset: -3px; }
+.tile { width: 100%; height: 100%; border: 1px solid #ffffff26; border-radius: 3px; background-repeat: no-repeat; cursor: grab; touch-action: manipulation; }
+.tile:active { cursor: grabbing; }
+.hint { display: flex; justify-content: space-between; gap: 8px; margin: 10px 2px 16px; color: var(--muted); font-size: 11px; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.btn {
+  padding: 11px 15px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--gold);
+  color: #1b2229;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn.secondary { border: 1px solid #43576a; background: #263747; color: #e8edf2; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.sidebody { padding: 19px; }
+.sidebody > p { margin: 7px 0 18px; color: var(--muted); font-size: 13px; }
+.steps { display: grid; gap: 15px; }
+.step { display: flex; align-items: flex-start; gap: 11px; }
+.num { width: 27px; height: 27px; flex: none; display: grid; place-items: center; border-radius: 9px; background: #2c3c4b; color: var(--gold); font-size: 12px; font-weight: 850; }
+.step b { display: block; font-size: 13px; }
+.step small { color: var(--muted); font-size: 11px; }
+.reward { margin-top: 20px; padding: 13px; border: 1px solid #344657; border-radius: 13px; background: #111a24; }
+.rewardline { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+.rewardline strong { color: var(--gold); text-align: right; }
+footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; text-align: center; }
+.overlay { position: fixed; z-index: 20; inset: 0; display: flex; justify-content: center; align-items: center; padding: 18px; background: #050a10d9; backdrop-filter: blur(9px); }
+.modal { position: relative; width: min(520px, 100%); max-height: 94vh; overflow-y: auto; padding: 25px; border: 1px solid #526274; border-radius: 23px; background: linear-gradient(145deg, #202e3b, #121c26); box-shadow: 0 25px 90px #0009; }
+.modal > .eyebrow, .modal h2, .modal .sub { text-align: center; }
+.modal h2 { margin: 7px 0; font: 32px Georgia, serif; }
+.modal .sub { margin: 0 0 20px; color: var(--muted); font-size: 13px; }
+.difficulty { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.diff { padding: 14px 8px; border: 1px solid #405263; border-radius: 15px; background: #111b25; color: var(--text); text-align: center; cursor: pointer; transition: .15s; }
+.diff:hover, .diff.active { transform: translateY(-2px); border-color: var(--gold); background: #3a3327; }
+.diff strong, .diff small, .diff .symbol { display: block; }
+.diff strong { font-size: 16px; }
+.diff small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+.diff .symbol { margin-bottom: 5px; font-size: 23px; }
+.modal .start { width: 100%; margin-top: 17px; padding: 13px; }
+.modalnote { margin-top: 12px; color: #8392a1; font-size: 10px; text-align: center; }
+#resultOverlay { display: none; z-index: 30; }
+#resultOverlay.show { display: flex; }
+.resultmodal { text-align: center; }
+.resultmodal h2 { font-size: 34px; }
+.fact { margin: 16px 0; padding: 15px; border: 1px solid #45635d; border-radius: 15px; background: linear-gradient(135deg, #243e3d, #192e33); text-align: left; }
+.fact label { color: var(--green); font-size: 9px; font-weight: 850; letter-spacing: .16em; }
+.fact h3 { margin: 5px 0; font: 23px Georgia, serif; }
+.fact p { margin: 0; color: #d7e4df; font-size: 13px; }
+.codebox { padding: 15px; border: 1px dashed #b18e58; border-radius: 15px; background: #101923; }
+.codebox > small { color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .16em; }
+.code { margin: 1px 0; color: var(--gold); font-size: 39px; font-weight: 900; letter-spacing: .25em; }
+.code-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 9px; }
+.expiry { color: #f0c77c; font-size: 11px; }
+.claim-instruction { margin: 12px 0 0; color: #e8edf2; font-size: 12px; }
+.claim-instruction strong { color: var(--gold); }
+.copy-status { min-height: 17px; margin: 6px 0 0; color: var(--green); font-size: 11px; }
+.copy-status.error { color: #ffad9e; }
+.share-card { margin-top: 15px; padding: 13px; border: 1px solid #344657; border-radius: 14px; background: #111a24; text-align: left; }
+.share-card h3 { margin: 0 0 4px; font-size: 14px; }
+.share-card > p { margin: 0 0 9px; color: var(--muted); font-size: 11px; }
+.share-card textarea { width: 100%; min-height: 100px; resize: vertical; padding: 10px; border: 1px solid #405263; border-radius: 9px; background: #0b1118; color: #e8edf2; font-size: 11px; line-height: 1.5; }
+.share-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.share-actions a { color: var(--gold); font-size: 11px; }
+.testnote { margin: 10px 0 0; color: #e3b96e; font-size: 10px; }
+.resultactions { display: flex; gap: 9px; margin-top: 14px; }
+.resultactions button { flex: 1; }
+#celebration { position: fixed; z-index: 25; inset: 0; display: none; pointer-events: none; }
+#celebration.show { display: block; }
+@media (max-width: 780px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebody { padding: 15px; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .step { gap: 7px; }
+  .step small, .reward { display: none; }
+  .topnote { display: none; }
+}
+@media (max-width: 480px) {
+  header { padding: 15px; }
+  .brand { font-size: 11px; }
+  main { padding: 24px 12px; }
+  .playarea { padding: 12px; }
+  .board { aspect-ratio: 1.15; }
+  .steps { grid-template-columns: 1fr; }
+  .step small { display: block; }
+  .meta { align-items: flex-start; }
+  .country { font-size: 23px; }
+  .stats { gap: 4px; }
+  .stat { min-width: 53px; padding: 5px; }
+  .difficulty { gap: 6px; }
+  .diff { padding: 11px 4px; }
+  .modal { padding: 20px 16px; }
+  .preview img { width: 90px; height: 65px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">✦</div><div>WORLD ADVENTURE<span class="tag">CLUB · JIGSAW QUEST</span></div></div>
+  <div class="topnote">EXPLORE THE WORLD, ONE PIECE AT A TIME</div>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">A LITTLE GEOGRAPHY ADVENTURE</div>
+    <h1>Piece together <em>the world.</em></h1>
+    <p>Solve a random country-themed puzzle and uncover a fascinating fact.</p>
+  </section>
+  <div class="layout">
+    <section class="card">
+      <div class="cardhead">
+        <div><div class="eyebrow">YOUR NEXT DISCOVERY</div><h2>Country Jigsaw Challenge</h2></div>
+        <span class="pill" id="levelPill">CHOOSE DIFFICULTY</span>
+      </div>
+      <div class="playarea">
+        <div class="meta">
+          <div><div class="country" id="country">Ready for an adventure?</div><div class="category" id="category">Choose a difficulty to begin</div></div>
+          <div class="stats">
+            <div class="stat"><b id="timer">00:00</b><small>Time</small></div>
+            <div class="stat"><b id="moves">0</b><small>Moves</small></div>
+          </div>
+        </div>
+        <div class="preview" id="preview" hidden>
+          <img id="previewImage" alt="Full reference picture for this puzzle">
+          <div class="preview-copy"><b>Picture reference</b><small>Keep this image in view as you solve.</small><a id="sourceLink" target="_blank" rel="noopener noreferrer">Open original image</a></div>
+        </div>
+        <p class="image-error" id="imageError" hidden></p>
+        <p class="image-status" id="imageStatus" role="status" hidden></p>
+        <div class="board" id="board" aria-label="Jigsaw puzzle board" style="display:none"></div>
+        <div class="hint" id="hint" style="display:none"><span>↔ Drag pieces or tap two pieces to swap</span><span id="progress">0 / 9 placed</span></div>
+        <div class="actions">
+          <button class="btn" id="newPuzzle">New random puzzle ↗</button>
+          <button class="btn secondary" id="changeDifficulty">Change difficulty</button>
+        </div>
+      </div>
+    </section>
+    <aside class="card">
+      <div class="cardhead">
+        <div><div class="eyebrow">HOW TO PLAY</div><h2>Your adventure</h2></div>
+        <span class="pill">RANDOM</span>
+      </div>
+      <div class="sidebody">
+        <p>Every challenge features a real place, dish or cultural treasure from a country around the world.</p>
+        <div class="steps">
+          <div class="step"><div class="num">1</div><div><b>Get a random picture</b><small>Monuments, food, palaces, maps, nature and culture.</small></div></div>
+          <div class="step"><div class="num">2</div><div><b>Complete the jigsaw</b><small>Put every piece in its correct position.</small></div></div>
+          <div class="step"><div class="num">3</div><div><b>Discover &amp; claim</b><small>Copy your code into Answer Code to Claim Reward.</small></div></div>
+        </div>
+        <div class="reward">
+          <div class="rewardline"><span>Answer code validity</span><strong>05:00 minutes</strong></div>
+          <div class="rewardline" style="margin-top:8px"><span>Claim cooldown</span><strong>Managed by Discord</strong></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+<footer>WORLD ADVENTURE CLUB · LEARN SOMETHING NEW WITH EVERY PUZZLE</footer>
+<canvas id="celebration"></canvas>
+<div class="overlay" id="difficultyOverlay">
+  <div class="modal">
+    <div class="eyebrow">WELCOME, EXPLORER</div>
+    <h2>Choose your challenge</h2>
+    <p class="sub">Pick a difficulty before your random country puzzle begins.</p>
+    <div class="difficulty">
+      <button class="diff active" data-size="3"><span class="symbol">🧩</span><strong>Easy</strong><small>3 × 3 · 9 pieces</small></button>
+      <button class="diff" data-size="4"><span class="symbol">🌍</span><strong>Medium</strong><small>4 × 4 · 16 pieces</small></button>
+      <button class="diff" data-size="5"><span class="symbol">🔥</span><strong>Hard</strong><small>5 × 5 · 25 pieces</small></button>
+    </div>
+    <button class="btn start" id="startGame">Start adventure</button>
+    <div class="modalnote">A new random country picture is selected for every challenge.</div>
+  </div>
+</div>
+<div class="overlay" id="resultOverlay">
+  <div class="modal resultmodal">
+    <div class="eyebrow">✦ CHALLENGE COMPLETED ✦</div>
+    <h2>Well done, explorer!</h2>
+    <p class="sub" id="completeSub">You pieced together a little part of the world.</p>
+    <div class="codebox">
+      <small>YOUR 4-DIGIT ANSWER CODE</small>
+      <div class="code" id="answerCode">----</div>
+      <div class="code-actions">
+        <button class="btn secondary" id="copyCode">Copy code</button>
+        <div class="expiry" id="expiry">Valid for 05:00</div>
+      </div>
+      <p class="claim-instruction">Copy this code, then paste it into <strong>Answer Code to Claim Reward</strong> in Discord.</p>
+      <p class="copy-status" id="codeStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="share-card">
+      <h3>Share this discovery on Discord</h3>
+      <p>Copy and paste this post. The image URL is on its own line so Discord can show the picture preview.</p>
+      <textarea id="shareText" readonly aria-label="Discord-ready country fact and image link"></textarea>
+      <div class="share-actions">
+        <button class="btn secondary" id="copyShare">Copy Discord post</button>
+        <a id="shareImageLink" target="_blank" rel="noopener noreferrer">Open image link</a>
+      </div>
+      <p class="copy-status" id="shareStatus" role="status" aria-live="polite"></p>
+    </div>
+    <div class="testnote">TEST PREVIEW ONLY · This demo code is not connected to Discord rewards.</div>
+    <div class="resultactions">
+      <button class="btn secondary" id="closeResult">Close</button>
+      <button class="btn" id="playAgain">Play another</button>
+    </div>
+  </div>
+</div>
+<script>
+const puzzles = [
+  { country: "India", category: "Famous monument · Taj Mahal", title: "A marble monument built for love", fact: "The Taj Mahal was commissioned by Mughal emperor Shah Jahan in memory of Mumtaz Mahal. Its white marble can appear to change colour with the light.", url: "https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=1400&q=85" },
+  { country: "Japan", category: "Nature · Mount Fuji", title: "Japan's iconic mountain", fact: "Mount Fuji is Japan's highest mountain at 3,776 metres. It is an active volcano and a deeply important symbol in Japanese art and culture.", url: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1400&q=85" },
+  { country: "France", category: "Famous landmark · Eiffel Tower", title: "A tower built for a world fair", fact: "The Eiffel Tower was completed in 1889 for the Exposition Universelle, held to celebrate the 100th anniversary of the French Revolution.", url: "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1400&q=85" },
+  { country: "Italy", category: "Historic architecture · Venice", title: "A city shaped by canals", fact: "Venice is built across more than 100 small islands in a lagoon. Its historic centre is famous for canals, bridges and distinctive architecture.", url: "https://images.unsplash.com/photo-1514890547357-a9ee288728e0?auto=format&fit=crop&w=1400&q=85" },
+  { country: "Thailand", category: "Food & culture · Thai cuisine", title: "A balance of flavours", fact: "Thai cuisine is known for balancing sweet, sour, salty, bitter and spicy flavours. Regional dishes vary widely across the country.", url: "https://images.unsplash.com/photo-1559314809-0d155014e29e?auto=format&fit=crop&w=1400&q=85" },
+  { country: "Egypt", category: "Ancient wonder · Pyramids of Giza", title: "A wonder from the ancient world", fact: "The Great Pyramid of Giza is the only surviving structure of the Seven Wonders of the Ancient World.", url: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1400&q=85" },
+  { country: "India", category: "Palace · Hawa Mahal", title: "The Palace of Winds", fact: "Jaipur's Hawa Mahal has a distinctive honeycomb-like facade with hundreds of small windows, traditionally designed to let royal women observe street life unseen.", url: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=1400&q=85" },
+  { country: "Mexico", category: "Food & tradition · Mexican cuisine", title: "A cuisine recognised worldwide", fact: "Traditional Mexican cuisine was added to UNESCO's list of Intangible Cultural Heritage in 2010, recognising its farming practices, cooking methods and community traditions.", url: "https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?auto=format&fit=crop&w=1400&q=85" }
+];
+
+let size = 3;
+let current = -1;
+let order = [];
+let moves = 0;
+let seconds = 0;
+let clock = null;
+let codeClock = null;
+let solved = false;
+let dragFrom = null;
+let tapFrom = null;
+let puzzleLoadId = 0;
+const $ = id => document.getElementById(id);
+
+function chooseSize(n) {
+  size = n;
+  document.querySelectorAll(".diff").forEach(button => button.classList.toggle("active", Number(button.dataset.size) === n));
+}
+
+document.querySelectorAll(".diff").forEach(button => button.addEventListener("click", () => chooseSize(Number(button.dataset.size))));
+
+function shuffled(n) {
+  const pieces = Array.from({ length: n * n }, (_, index) => index);
+  for (let i = pieces.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pieces[i], pieces[j]] = [pieces[j], pieces[i]];
+  }
+  if (pieces.every((piece, index) => piece === index)) [pieces[0], pieces[1]] = [pieces[1], pieces[0]];
+  return pieces;
+}
+
+function preloadImage(url) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    const timeout = setTimeout(() => {
+      image.src = "";
+      reject(new Error("Image request timed out."));
+    }, 15000);
+    image.onload = () => {
+      clearTimeout(timeout);
+      resolve();
+    };
+    image.onerror = () => {
+      clearTimeout(timeout);
+      reject(new Error("The image could not be loaded."));
+    };
+    image.src = url;
+  });
+}
+
+async function newPuzzle() {
+  const loadId = ++puzzleLoadId;
+  let next;
+  do {
+    next = Math.floor(Math.random() * puzzles.length);
+  } while (next === current && puzzles.length > 1);
+  current = next;
+  order = shuffled(size);
+  moves = 0;
+  seconds = 0;
+  solved = false;
+  tapFrom = null;
+  dragFrom = null;
+  clearInterval(clock);
+  clearInterval(codeClock);
+  $("country").textContent = puzzles[current].country;
+  $("category").textContent = puzzles[current].category + " · " + size + " × " + size + " puzzle";
+  $("levelPill").textContent = ({ 3: "EASY · 9 PIECES", 4: "MEDIUM · 16 PIECES", 5: "HARD · 25 PIECES" })[size];
+  $("moves").textContent = "0";
+  $("timer").textContent = "00:00";
+  $("progress").textContent = "0 / " + (size * size) + " placed";
+  $("board").style.display = "none";
+  $("board").innerHTML = "";
+  $("hint").style.display = "none";
+  $("preview").hidden = true;
+  $("imageError").hidden = true;
+  $("imageStatus").hidden = false;
+  $("imageStatus").textContent = "Loading the country picture…";
+
+  const puzzle = puzzles[current];
+  try {
+    await preloadImage(puzzle.url);
+  } catch (error) {
+    if (loadId !== puzzleLoadId) return;
+    $("imageStatus").hidden = true;
+    $("imageError").innerHTML = "This picture could not be loaded. Check your internet connection, then try another puzzle. <a href=\"" + puzzle.url + "\" target=\"_blank\" rel=\"noopener noreferrer\">Open image link</a>";
+    $("imageError").hidden = false;
+    return;
+  }
+  if (loadId !== puzzleLoadId) return;
+  $("previewImage").src = puzzle.url;
+  $("previewImage").alt = "Reference picture: " + puzzle.category;
+  $("sourceLink").href = puzzle.url;
+  $("preview").hidden = false;
+  $("imageStatus").hidden = true;
+  $("board").style.display = "grid";
+  $("hint").style.display = "flex";
+  drawBoard();
+  clock = setInterval(() => {
+    seconds++;
+    $("timer").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+  }, 1000);
+}
+
+function drawBoard() {
+  const board = $("board");
+  board.innerHTML = "";
+  board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+  order.forEach((piece, pos) => {
+    const slot = document.createElement("div");
+    slot.className = "slot";
+    slot.dataset.pos = pos;
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.draggable = true;
+    tile.style.backgroundImage = `url("${puzzles[current].url}")`;
+    tile.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+    const x = piece % size;
+    const y = Math.floor(piece / size);
+    tile.style.backgroundPosition = `${x / (size - 1) * 100}% ${y / (size - 1) * 100}%`;
+    tile.setAttribute("aria-label", "Puzzle piece " + (piece + 1));
+    tile.addEventListener("dragstart", () => { dragFrom = pos; });
+    tile.addEventListener("click", () => tapPiece(pos));
+    slot.addEventListener("dragover", event => {
+      event.preventDefault();
+      slot.classList.add("over");
+    });
+    slot.addEventListener("dragleave", () => slot.classList.remove("over"));
+    slot.addEventListener("drop", event => {
+      event.preventDefault();
+      slot.classList.remove("over");
+      if (dragFrom !== null) swap(dragFrom, pos);
+      dragFrom = null;
+    });
+    slot.appendChild(tile);
+    if (piece === pos) slot.style.borderColor = "#8cdbb555";
+    board.appendChild(slot);
+  });
+}
+
+function tapPiece(pos) {
+  if (solved) return;
+  if (tapFrom === null) {
+    tapFrom = pos;
+    $("board").children[pos].classList.add("selected");
+    return;
+  }
+  if (tapFrom === pos) {
+    $("board").children[pos].classList.remove("selected");
+    tapFrom = null;
+    return;
+  }
+  $("board").children[tapFrom].classList.remove("selected");
+  swap(tapFrom, pos);
+  tapFrom = null;
+}
+
+function swap(a, b) {
+  if (solved || a === b) return;
+  [order[a], order[b]] = [order[b], order[a]];
+  moves++;
+  $("moves").textContent = moves;
+  drawBoard();
+  checkSolved();
+}
+
+function checkSolved() {
+  const correct = order.filter((piece, index) => piece === index).length;
+  $("progress").textContent = correct + " / " + (size * size) + " placed";
+  if (correct === size * size) {
+    solved = true;
+    clearInterval(clock);
+    celebrate();
+    showResult();
+  }
+}
+
+function showResult() {
+  const puzzle = puzzles[current];
+  $("completeSub").textContent = `${puzzle.country} · ${size} × ${size} puzzle · ${$("timer").textContent} · ${moves} moves`;
+  $("answerCode").textContent = String(Math.floor(1000 + Math.random() * 9000));
+  $("codeStatus").textContent = "";
+  $("codeStatus").classList.remove("error");
+  $("shareStatus").textContent = "";
+  $("shareStatus").classList.remove("error");
+  $("shareText").value = `🌍 **${puzzle.country} — ${puzzle.title}**\n${puzzle.fact}\n\n${puzzle.url}`;
+  $("shareImageLink").href = puzzle.url;
+  $("resultOverlay").classList.add("show");
+  let left = 300;
+  updateExpiry(left);
+  clearInterval(codeClock);
+  codeClock = setInterval(() => {
+    left--;
+    updateExpiry(left);
+    if (left <= 0) {
+      clearInterval(codeClock);
+      $("expiry").textContent = "Demo code expired · start a new puzzle to generate another";
+    }
+  }, 1000);
+}
+
+function updateExpiry(left) {
+  $("expiry").textContent = "Valid for " + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch (error) {
+      // Fall back to the selection-based copy path for local files and restricted browsers.
+    }
+  }
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.appendChild(field);
+  field.select();
+  const copied = document.execCommand("copy");
+  field.remove();
+  if (!copied) throw new Error("Clipboard access was denied.");
+}
+
+async function copyWithFeedback(text, statusId, buttonId, successMessage) {
+  const status = $(statusId);
+  const button = $(buttonId);
+  try {
+    await copyToClipboard(text);
+    status.textContent = successMessage;
+    status.classList.remove("error");
+    button.focus();
+  } catch (error) {
+    status.textContent = "Copy failed. Select the text and copy it manually.";
+    status.classList.add("error");
+  }
+}
+
+function celebrate() {
+  const canvas = $("celebration");
+  const ctx = canvas.getContext("2d");
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = window.innerWidth * ratio;
+  canvas.height = window.innerHeight * ratio;
+  canvas.style.width = window.innerWidth + "px";
+  canvas.style.height = window.innerHeight + "px";
+  ctx.scale(ratio, ratio);
+  canvas.classList.add("show");
+  let particles = [];
+  for (let i = 0; i < 140; i++) {
+    particles.push({
+      x: Math.random() * window.innerWidth,
+      y: window.innerHeight * .35 + Math.random() * window.innerHeight * .25,
+      vx: (Math.random() - .5) * 8,
+      vy: -Math.random() * 8 - 2,
+      life: 70 + Math.random() * 50,
+      size: 2 + Math.random() * 4,
+      hue: Math.random() * 360
+    });
+  }
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    particles.forEach(particle => {
+      particle.x += particle.vx;
+      particle.y += particle.vy;
+      particle.vy += .12;
+      particle.life--;
+      ctx.fillStyle = `hsla(${particle.hue}, 90%, 68%, ${Math.max(0, particle.life / 100)})`;
+      ctx.fillRect(particle.x, particle.y, particle.size, particle.size * 1.8);
+    });
+    particles = particles.filter(particle => particle.life > 0);
+    frame++;
+    if (frame < 150 && particles.length) requestAnimationFrame(draw);
+    else {
+      canvas.classList.remove("show");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  draw();
+}
+
+$("startGame").onclick = () => {
+  $("difficultyOverlay").style.display = "none";
+  newPuzzle();
+};
+$("newPuzzle").onclick = () => {
+  if (current < 0) $("difficultyOverlay").style.display = "flex";
+  else newPuzzle();
+};
+$("changeDifficulty").onclick = () => { $("difficultyOverlay").style.display = "flex"; };
+$("copyCode").onclick = () => copyWithFeedback($("answerCode").textContent, "codeStatus", "copyCode", "Copied. Paste it into Answer Code to Claim Reward in Discord.");
+$("copyShare").onclick = () => copyWithFeedback($("shareText").value, "shareStatus", "copyShare", "Copied. Paste the post into Discord.");
+$("closeResult").onclick = () => $("resultOverlay").classList.remove("show");
+$("playAgain").onclick = () => {
+  $("resultOverlay").classList.remove("show");
+  newPuzzle();
+};
+window.addEventListener("resize", () => {
+  if ($("celebration").classList.contains("show")) {
+    $("celebration").width = window.innerWidth * (window.devicePixelRatio || 1);
+  }
+});
+</script>
+</body>
+</html>

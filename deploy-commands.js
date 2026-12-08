@@ -355,6 +355,34 @@ const commands = [
                 )
         )
         .toJSON(),
+
+    new SlashCommandBuilder()
+        .setName("puzzle")
+        .setDescription("Manage the World Jigsaw Puzzle event")
+        .addStringOption(option => option
+            .setName("action")
+            .setDescription("Choose what to do with the World Puzzle event")
+            .setRequired(true)
+            .addChoices(
+                { name: "Start", value: "start" },
+                { name: "End", value: "end" },
+                { name: "Post Panel", value: "panel" },
+                { name: "Clear Cooldown", value: "clearcooldown" },
+                { name: "Statistics", value: "statistics" },
+                { name: "Search", value: "search" },
+            )
+        )
+        .addStringOption(option => option
+            .setName("query")
+            .setDescription("Discord user ID or username (for Search)")
+            .setRequired(false)
+        )
+        .addUserOption(option => option
+            .setName("user")
+            .setDescription("User whose World Puzzle reward cooldown should be cleared")
+            .setRequired(false)
+        )
+        .toJSON(),
     // ==========================================
     // KAHOOT
     // ==========================================
