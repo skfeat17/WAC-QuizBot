@@ -194,6 +194,25 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
 .testnote { margin: 10px 0 0; color: #e3b96e; font-size: 10px; }
 .resultactions { display: flex; gap: 9px; margin-top: 14px; }
 .resultactions button { flex: 1; }
+.history-body { padding: 15px 18px 18px; }
+.history-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.history-tabs { display: flex; min-width: 0; gap: 7px; overflow-x: auto; scrollbar-width: thin; }
+.history-tab { flex: none; padding: 8px 11px; border: 1px solid #43576a; border-radius: 9px; background: #111a24; color: #c8d2de; font-size: 11px; font-weight: 750; cursor: pointer; }
+.history-tab.active { border-color: #c59c5c; background: #3a3327; color: #f5d69e; }
+.history-filter { display: flex; flex: none; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+.history-filter select { padding: 8px 10px; border: 1px solid #43576a; border-radius: 9px; background: #111a24; color: var(--text); }
+.history-list { display: grid; gap: 8px; }
+.history-row { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 13px; border: 1px solid #2e3e4d; border-radius: 11px; background: #101923; }
+.history-main { display: grid; min-width: 0; gap: 2px; }
+.history-main strong { overflow: hidden; color: #f2d18e; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.history-main span { overflow: hidden; color: #e8edf2; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.history-main small, .history-side small { color: var(--muted); font-size: 10px; }
+.history-side { display: grid; flex: none; justify-items: end; gap: 2px; text-align: right; }
+.history-side strong { color: var(--green); font-size: 12px; }
+.history-empty { padding: 22px 10px; color: var(--muted); font-size: 12px; text-align: center; }
+.history-card { max-width: 760px; margin: 22px auto 0; }
+.history-body { padding: 15px 18px 18px; }
+@media (max-width: 640px) { .history-controls { align-items: flex-start; flex-direction: column; } .history-tabs { width: 100%; } .history-filter { align-self: flex-end; } }
 #celebration { position: fixed; z-index: 25; inset: 0; display: none; pointer-events: none; }
 #celebration.show { display: block; }
 @media (max-width: 780px) {
@@ -263,6 +282,30 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
       </div>
     </section>
   </div>
+  <section class="card history-card" aria-labelledby="historyTitle">
+    <div class="cardhead">
+      <div><div class="eyebrow">PUZZLE RECORDS</div><h2 id="historyTitle">Attempt History by Time</h2></div>
+    </div>
+    <div class="history-body">
+      <div class="history-controls">
+        <div class="history-tabs" role="tablist" aria-label="Attempt history views">
+          <button class="history-tab active" type="button" data-history-view="my-recent" role="tab" aria-selected="true">My Recent Attempts</button>
+          <button class="history-tab" type="button" data-history-view="global-recent" role="tab" aria-selected="false">Global Recent Attempts</button>
+          <button class="history-tab" type="button" data-history-view="global-best" role="tab" aria-selected="false">Global Best</button>
+          <button class="history-tab" type="button" data-history-view="my-best" role="tab" aria-selected="false">My Best Attempt</button>
+        </div>
+        <label class="history-filter" for="historyDifficulty">Difficulty
+          <select id="historyDifficulty">
+            <option value="all">All</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </label>
+      </div>
+      <div class="history-list" id="historyList" aria-live="polite"><div class="history-empty">Loading your attempt history…</div></div>
+    </div>
+  </section>
 </main>
 <footer>WORLD ADVENTURE CLUB · LEARN SOMETHING NEW WITH EVERY PUZZLE</footer>
 <canvas id="celebration"></canvas>
@@ -295,8 +338,10 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
   <div class="modal resultmodal">
     <div class="eyebrow">✦ CHALLENGE COMPLETED ✦</div>
     <h2>Well done, explorer!</h2>
+    <p class="testnote" id="sharePrompt">Copy the fact and paste it in the club to share your discovery.</p>
+    <p class="testnote" id="practiceCompleteNote" hidden>Practice Mode complete. No fact or reward is provided for practice puzzles.</p>
     <p class="sub" id="completeSub">You pieced together a little part of the world.</p>
-    <div class="share-card">
+    <div class="share-card" id="shareCard">
       <h3 id="factTitle">A world discovery</h3>
       <p id="factText"></p>
       <div class="share-actions">
@@ -305,7 +350,7 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
       </div>
       <p class="copy-status" id="copyFactStatus" role="status" aria-live="polite"></p>
     </div>
-    <div class="testnote">Return to Discord and select Claim Reward to collect your reward.</div>
+    <div class="testnote" id="rewardReturnNote">Return to Discord to collect your reward.</div>
     <div class="resultactions">
       <button class="btn secondary" id="closeResult">Close</button>
     </div>
@@ -545,7 +590,68 @@ function showResult() {
   $("factTitle").textContent = puzzle.title;
   $("factText").textContent = puzzle.fact;
   $("shareImageLink").href = puzzle.url;
+  $("shareCard").style.display = practiceMode ? "none" : "";
+  $("practiceCompleteNote").hidden = !practiceMode;
+  $("sharePrompt").hidden = practiceMode;
+  $("rewardReturnNote").hidden = practiceMode;
   $("resultOverlay").classList.add("show");
+  if (!practiceMode) autoCopyFactForSharing(puzzle);
+}
+
+function makeShareText(puzzle) {
+  const safeTitle = String(puzzle.title).replace(/\\/g, "\\\\").replace(/\]/g, "\\]");
+  const imageUrl = String(puzzle.url).replace(/\)/g, "%29").replace(/ /g, "%20");
+  return `**[${safeTitle}](${imageUrl})**\n\`\`\`${puzzle.fact}\`\`\``;
+}
+
+let activeHistoryView = "my-recent";
+function escapeHistoryText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
+}
+async function loadAttemptHistory() {
+  const list = $("historyList");
+  list.innerHTML = '<div class="history-empty">Loading attempts…</div>';
+  const params = new URLSearchParams({ session, view: activeHistoryView, difficulty: $("historyDifficulty").value });
+  try {
+    const response = await fetch(`/api/world-puzzle/history?${params}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "History is unavailable.");
+    const items = Array.isArray(data.items) ? data.items : [];
+    if (!items.length) {
+      list.innerHTML = '<div class="history-empty">No attempts match this view and difficulty yet.</div>';
+      return;
+    }
+    list.innerHTML = items.map((item, index) => {
+      const owner = activeHistoryView.startsWith("my-") ? "You" : item.username;
+      const when = new Date(Number(item.solvedAt)).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+      const mode = item.mode === "practice" ? "Practice" : "Play";
+      const reward = item.mode === "practice" ? "Practice" : `${Number(item.reward) || 0} Mora`;
+      return `<article class="history-row"><div class="history-main"><strong>${activeHistoryView.endsWith("best") ? `#${index + 1} · ` : ""}${escapeHistoryText(owner)}</strong><span>${escapeHistoryText(item.country)} — ${escapeHistoryText(item.title)}</span><small>${escapeHistoryText(String(item.difficulty || "").toUpperCase())} · ${Number(item.moves)} moves · ${Number(item.timeSeconds)}s · ${mode}</small></div><div class="history-side"><strong>${escapeHistoryText(reward)}</strong><small>${escapeHistoryText(when)}</small></div></article>`;
+    }).join("");
+  } catch (error) {
+    list.innerHTML = `<div class="history-empty">${escapeHistoryText(error.message || "Could not load attempt history.")}</div>`;
+  }
+}
+document.querySelectorAll("[data-history-view]").forEach(button => button.addEventListener("click", () => {
+  activeHistoryView = button.dataset.historyView;
+  document.querySelectorAll("[data-history-view]").forEach(tab => {
+    const active = tab === button;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-selected", String(active));
+  });
+  loadAttemptHistory();
+}));
+$("historyDifficulty").addEventListener("change", loadAttemptHistory);
+
+async function autoCopyFactForSharing(puzzle) {
+  try {
+    if (!navigator.clipboard || !window.isSecureContext) throw new Error("Clipboard permission is unavailable");
+    await navigator.clipboard.writeText(makeShareText(puzzle));
+    $("copyFactStatus").textContent = "Copied! Paste it into the club to share the fact and picture.";
+    $("copyFactStatus").classList.remove("error");
+  } catch {
+    $("copyFactStatus").textContent = "Tap Copy fact and image, then paste it into the club.";
+  }
 }
 
 async function copyToClipboard(text) {
@@ -652,10 +758,8 @@ $("closeImageViewer").onclick = () => imageViewer.close();
 imageViewer.addEventListener("click", event => { if (event.target === imageViewer) imageViewer.close(); });
 $("copyFact").onclick = async () => {
   const puzzle = puzzles[current];
-  const safeTitle = String(puzzle.title).replace(/\\/g, "\\\\").replace(/\]/g, "\\]");
-  const imageUrl = String(puzzle.url).replace(/\)/g, "%29").replace(/ /g, "%20");
+  const plainText = makeShareText(puzzle);
   const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[character]);
-  const plainText = `**[${safeTitle}](${imageUrl})**\n\`\`\`${puzzle.fact}\`\`\``;
   const richText = `<div><p><strong><a href="${escapeHtml(puzzle.url)}">${escapeHtml(puzzle.title)}</a></strong></p><pre><code>${escapeHtml(puzzle.fact)}</code></pre><img src="${escapeHtml(puzzle.url)}" alt="${escapeHtml(puzzle.title)}" style="max-width:100%;height:auto"></div>`;
   try {
     if (navigator.clipboard && window.isSecureContext && window.ClipboardItem) {

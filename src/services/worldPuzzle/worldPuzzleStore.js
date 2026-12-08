@@ -175,6 +175,103 @@ async function markPuzzleSeen(userId, keys) {
     if (!values.length) return 0;
     return redis.sadd(key(`seen-puzzle-images:${userId}`), ...values);
 }
+function reservationKey(uniqueKey) {
+    return `puzzle-reservation:${crypto.createHash("sha256").update(String(uniqueKey)).digest("hex")}`;
+}
+async function getGloballyUsedPuzzleKeys() {
+    return redis.smembers(key("puzzles:solved"));
+}
+function historyRetentionSeconds() { return 315360000; }
+function bestScore(attempt, includeDifficulty = false) {
+    const difficultyRank = { easy: 0, medium: 1, hard: 2 }[attempt.difficulty] || 0;
+    const quality = -(Number(attempt.moves) * 1000000) - Number(attempt.timeSeconds);
+    return (includeDifficulty ? difficultyRank * 1000000000000 : 0) + quality;
+}
+async function saveAttemptHistory(attempt) {
+    const record = {
+        id: String(attempt.id),
+        userId: String(attempt.userId),
+        username: String(attempt.discordUsername || attempt.username || "Player"),
+        difficulty: String(attempt.difficulty),
+        moves: Number(attempt.moves) || 0,
+        timeSeconds: Number(attempt.timeSeconds) || 0,
+        reward: attempt.mode === "practice" ? 0 : Number(attempt.reward) || 0,
+        mode: attempt.mode === "practice" ? "practice" : "play",
+        solvedAt: Number(attempt.solvedAt) || Date.now(),
+        country: String(attempt.puzzle?.country || "World"),
+        title: String(attempt.puzzle?.title || "Picture puzzle"),
+    };
+    const retention = historyRetentionSeconds();
+    await Promise.all([
+        redis.set(key(`attempt-history:record:${record.id}`), record, { ex: retention }),
+        redis.zadd(key("attempt-history:recent"), { score: record.solvedAt, member: record.id }),
+        redis.zadd(key(`attempt-history:user-recent:${record.userId}`), { score: record.solvedAt, member: record.id }),
+    ]);
+    await Promise.all([
+        redis.expire(key("attempt-history:recent"), retention),
+        redis.expire(key(`attempt-history:user-recent:${record.userId}`), retention),
+    ]);
+    if (record.mode !== "practice") {
+        const difficulty = record.difficulty;
+        const bestKey = key(`attempt-history:best-record:${record.userId}:${difficulty}`);
+        const allBestIndex = key("attempt-history:best-all");
+        const difficultyBestIndex = key(`attempt-history:best:${difficulty}`);
+        const member = `${record.userId}:${difficulty}`;
+        const scoreAll = String(bestScore(record, true));
+        const scoreDifficulty = String(bestScore(record));
+        const script = "local current = redis.call('GET', KEYS[1]); local next = cjson.decode(ARGV[1]); local better = true; if current then local old = cjson.decode(current); better = next.moves < old.moves or (next.moves == old.moves and next.timeSeconds < old.timeSeconds) end; if better then redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[2]); redis.call('ZADD', KEYS[2], ARGV[3], ARGV[4]); redis.call('ZADD', KEYS[3], ARGV[5], ARGV[4]); redis.call('EXPIRE', KEYS[2], ARGV[2]); redis.call('EXPIRE', KEYS[3], ARGV[2]); return 1 end; return 0";
+        await redis.eval(script, [bestKey, allBestIndex, difficultyBestIndex], [JSON.stringify(record), String(retention), scoreAll, member, scoreDifficulty]);
+    }
+    return record;
+}
+async function readAttemptHistoryRecord(id) { return redis.get(key(`attempt-history:record:${id}`)); }
+async function getAttemptHistory({ view, userId, difficulty = "all", limit = 25 }) {
+    const safeLimit = Math.max(1, Math.min(50, Number(limit) || 25));
+    let members = [];
+    let records = [];
+    if (view === "my-recent" || view === "global-recent") {
+        const index = view === "my-recent" ? key(`attempt-history:user-recent:${userId}`) : key("attempt-history:recent");
+        members = await redis.zrange(index, 0, difficulty === "all" ? safeLimit - 1 : 1999, { rev: true });
+        records = await Promise.all((members || []).map(readAttemptHistoryRecord));
+        records = records.filter(Boolean).filter(record => difficulty === "all" || record.difficulty === difficulty).slice(0, safeLimit);
+    } else if (view === "global-best") {
+        const index = difficulty === "all" ? key("attempt-history:best-all") : key(`attempt-history:best:${difficulty}`);
+        members = await redis.zrange(index, 0, safeLimit - 1, { rev: true });
+        records = await Promise.all((members || []).map(member => {
+            const [recordUserId, recordDifficulty] = String(member).split(":");
+            return redis.get(key(`attempt-history:best-record:${recordUserId}:${recordDifficulty}`));
+        }));
+    } else if (view === "my-best") {
+        const difficulties = difficulty === "all" ? ["hard", "medium", "easy"] : [difficulty];
+        records = await Promise.all(difficulties.map(level => redis.get(key(`attempt-history:best-record:${userId}:${level}`))));
+        records = records.filter(Boolean).sort((a, b) => bestScore(b, true) - bestScore(a, true)).slice(0, safeLimit);
+    } else {
+        return [];
+    }
+    return records.filter(Boolean).map(record => typeof record === "string" ? JSON.parse(record) : record);
+}
+async function reservePuzzle(uniqueKeys, attemptId, ttlSeconds) {
+    const values = [...new Set((uniqueKeys || []).map(String).filter(Boolean))];
+    if (!values.length) return false;
+    const reservationKeys = values.map(value => key(reservationKey(value)));
+    const keys = [key("puzzles:solved"), ...reservationKeys];
+    const args = [String(attemptId), String(Math.max(60, Math.ceil(Number(ttlSeconds) || 60))), ...values];
+    const script = "local n = #KEYS - 1; for i = 1, n do if redis.call('SISMEMBER', KEYS[1], ARGV[i + 2]) == 1 then return 0 end; local owner = redis.call('GET', KEYS[i + 1]); if owner and owner ~= ARGV[1] then return 0 end end; for i = 1, n do redis.call('SET', KEYS[i + 1], ARGV[1], 'EX', ARGV[2]) end; return 1";
+    return Number(await redis.eval(script, keys, args)) === 1;
+}
+async function releasePuzzleReservation(uniqueKeys, attemptId) {
+    const reservationKeys = [...new Set((uniqueKeys || []).map(String).filter(Boolean))].map(value => key(reservationKey(value)));
+    if (!reservationKeys.length) return 0;
+    const script = "local removed = 0; for i = 1, #KEYS do if redis.call('GET', KEYS[i]) == ARGV[1] then removed = removed + redis.call('DEL', KEYS[i]) end end; return removed";
+    return Number(await redis.eval(script, reservationKeys, [String(attemptId)])) || 0;
+}
+async function markPuzzleSolved(uniqueKeys, attemptId) {
+    const values = [...new Set((uniqueKeys || []).map(String).filter(Boolean))];
+    if (!values.length) return 0;
+    const reservationKeys = values.map(value => key(reservationKey(value)));
+    const script = "for i = 1, #KEYS - 1 do redis.call('SADD', KEYS[1], ARGV[i + 1]); if redis.call('GET', KEYS[i + 1]) == ARGV[1] then redis.call('DEL', KEYS[i + 1]) end end; return #ARGV - 1";
+    return Number(await redis.eval(script, [key("puzzles:solved"), ...reservationKeys], [String(attemptId), ...values])) || 0;
+}
 async function claimAnswerCode(code, userId, claimedAt, username) {
     const codeKey = key(`code:${code}`);
     const current = await redis.get(codeKey);
@@ -190,4 +287,4 @@ async function claimAnswerCode(code, userId, claimedAt, username) {
     return typeof result === "string" ? JSON.parse(result) : result;
 }
 
-module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, getUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, claimAnswerCode };
+module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, getUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAttemptHistory, getAttemptHistory, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, getGloballyUsedPuzzleKeys, reservePuzzle, releasePuzzleReservation, markPuzzleSolved, claimAnswerCode };

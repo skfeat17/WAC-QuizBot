@@ -115,6 +115,20 @@ http.createServer(async (req, res) => {
         const html = worldPuzzle.makePuzzleHtml(session, await worldPuzzle.getPuzzlePool());
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(html); return;
     }
+    if (req.method === "GET" && url.pathname === "/api/world-puzzle/history") {
+        try {
+            const result = await worldPuzzle.getAttemptHistory(
+                url.searchParams.get("session") || "",
+                url.searchParams.get("view") || "my-recent",
+                url.searchParams.get("difficulty") || "all",
+            );
+            sendJson(result.status, result.body);
+        } catch (error) {
+            console.error("🧩 [WORLD PUZZLE] Attempt history request failed:", error);
+            sendJson(500, { error: "Attempt history is temporarily unavailable." });
+        }
+        return;
+    }
     if (req.method === "POST" && ["/api/world-puzzle/start", "/api/world-puzzle/ready", "/api/world-puzzle/solve", "/api/world-puzzle/abandon"].includes(url.pathname)) {
         let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 10000) req.destroy(); });
         req.on("end", async () => {

@@ -83,9 +83,9 @@ function puzzlePanel() {
     return { embeds: [embed], components: [row] };
 }
 
-function signSession(userId, username, sessionId) {
+function signSession(userId, username, sessionId, mode = "play") {
     if (!process.env.WORLD_PUZZLE_SECRET) throw new Error("WORLD_PUZZLE_SECRET must be configured for Discord identity verification.");
-    const payload = Buffer.from(JSON.stringify({ userId: String(userId), username: String(username || "Player").slice(0, 60), sessionId: String(sessionId), expiresAt: Date.now() + 30 * 60 * 1000 })).toString("base64url");
+    const payload = Buffer.from(JSON.stringify({ userId: String(userId), username: String(username || "Player").slice(0, 60), sessionId: String(sessionId), mode: mode === "practice" ? "practice" : "play", expiresAt: Date.now() + 30 * 60 * 1000 })).toString("base64url");
     const signature = createHmac("sha256", process.env.WORLD_PUZZLE_SECRET).update(payload).digest("base64url");
     return `${payload}.${signature}`;
 }
@@ -107,12 +107,15 @@ function makePuzzleHtml(session, puzzles = puzzlePool.getSeedPuzzles()) {
     const safePoolJson = JSON.stringify(puzzles).replace(/</g, "\\u003c");
     const dataScript = `const puzzles = ${safePoolJson};`;
     const withPool = template.replace(/const puzzles = \[[\s\S]*?\n\];/, dataScript);
-    const integration = `const session=${JSON.stringify(session)};\n${integrationScript(puzzles.length)}`;
+    const identity = verifySession(session);
+    const integration = `const session=${JSON.stringify(session)};\n${integrationScript(puzzles.length, identity?.mode === "practice")}`;
     return withPool.replace("</script>", `${integration}\n</script>`);
 }
 
-function integrationScript(puzzleCount) {
+function integrationScript(puzzleCount, practiceMode = false) {
     return `
+const practiceMode = ${Boolean(practiceMode)};
+loadAttemptHistory();
 const originalNewPuzzle = newPuzzle;
 let attemptId = null;
 let attemptStartedAt = 0;
@@ -216,6 +219,12 @@ async function finishTrackedPuzzle() {
       $('copyFactStatus').classList.add('error');
       return;
     }
+    if (data.practiceComplete) {
+      $('copyFactStatus').textContent = 'Practice complete! No reward was claimed, and this puzzle remains available in Play Mode.';
+      loadAttemptHistory();
+      return;
+    }
+    loadAttemptHistory();
     if (data.autoClaimed && data.announcementSent) {
       $('copyFactStatus').textContent = 'Reward claimed automatically! Check Discord for the public announcement.';
     } else if (data.autoClaimed) {
@@ -259,35 +268,61 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
     const [event, savedSession] = await Promise.all([store.getEvent(), store.getSession(identity.sessionId)]);
     if (!event.active) { logPuzzleActivity("START BLOCKED", logUser, { difficulty, reason: "event inactive" }); return { status: 403, body: { error: "The puzzle event is not active." } }; }
     if (!savedSession || savedSession.userId !== identity.userId) { logPuzzleActivity("START BLOCKED", logUser, { reason: "session expired" }); return { status: 401, body: { error: "This Discord puzzle session is no longer active. Reopen Solve in Discord." } }; }
+    const attemptId = crypto.randomUUID();
+    const practiceMode = savedSession.mode === "practice";
+    const uniqueKeysFor = candidate => [
+        `puzzle:${`${candidate.country}:${candidate.title}`.toLowerCase()}`,
+        `image:${puzzlePool.imageKey(candidate.url)}`,
+    ];
     const requestedPuzzleUrl = typeof body.puzzleUrl === "string" ? body.puzzleUrl : "";
-    let puzzleIndex;
-    if (body.keepCurrentPicture && requestedPuzzleUrl) {
+    let puzzleIndex = -1;
+    let reservedKeys = null;
+    if (!availablePuzzles.length) return { status: 503, body: { error: "No puzzle pictures are available right now. Please try again shortly." } };
+    if (practiceMode && body.keepCurrentPicture && requestedPuzzleUrl) {
         puzzleIndex = availablePuzzles.findIndex(candidate => candidate.url === requestedPuzzleUrl);
-    } else {
-        const seenImages = new Set((await store.getSeenPuzzleImages(identity.userId) || []).map(String));
-        const unseenIndexes = availablePuzzles.reduce((indexes, candidate, index) => {
-            const puzzleKey = `puzzle:${`${candidate.country}:${candidate.title}`.toLowerCase()}`;
-            const imageSeen = seenImages.has(`image:${puzzlePool.imageKey(candidate.url)}`) || seenImages.has(puzzlePool.imageKey(candidate.url));
-            if (!imageSeen && !seenImages.has(puzzleKey)) indexes.push(index);
-            return indexes;
-        }, []);
-        if (!unseenIndexes.length) {
-            puzzlePool.addMorePuzzles().catch(error => console.error("🧩 [WORLD PUZZLE] Could not add fresh pictures:", error));
-            return { status: 409, body: { error: "You have seen every available picture. New unique puzzles are being added; please try again shortly." } };
+    } else if (practiceMode) {
+        puzzleIndex = crypto.randomInt(0, availablePuzzles.length);
+    } else if (body.keepCurrentPicture && requestedPuzzleUrl) {
+        const candidateIndex = availablePuzzles.findIndex(candidate => candidate.url === requestedPuzzleUrl);
+        if (candidateIndex >= 0) {
+            const keys = uniqueKeysFor(availablePuzzles[candidateIndex]);
+            if (await store.reservePuzzle(keys, attemptId, config.timeLimitSeconds + 60)) {
+                puzzleIndex = candidateIndex;
+                reservedKeys = keys;
+            }
         }
-        puzzleIndex = unseenIndexes[crypto.randomInt(0, unseenIndexes.length)];
+    } else {
+        const usedKeys = new Set((await store.getGloballyUsedPuzzleKeys() || []).map(String));
+        const candidates = availablePuzzles.map((candidate, index) => ({ candidate, index, keys: uniqueKeysFor(candidate) }))
+            .filter(entry => entry.keys.every(key => !usedKeys.has(key)))
+            .sort(() => Math.random() - 0.5);
+        for (const entry of candidates) {
+            if (await store.reservePuzzle(entry.keys, attemptId, config.timeLimitSeconds + 60)) {
+                puzzleIndex = entry.index;
+                reservedKeys = entry.keys;
+                break;
+            }
+        }
+        if (puzzleIndex < 0) {
+            puzzlePool.addMorePuzzles().catch(error => console.error("🧩 [WORLD PUZZLE] Could not add fresh pictures:", error));
+            return { status: 409, body: { error: "All available puzzles have already been solved or are in progress. New unique puzzles are being added; please try again shortly." } };
+        }
     }
-    if (puzzleIndex < 0) return { status: 409, body: { error: "That picture is no longer available. Start a new puzzle to continue." } };
+    if (puzzleIndex < 0) return { status: 409, body: { error: "That picture has already been solved or is being played. Start a new puzzle to continue." } };
     const puzzle = availablePuzzles[puzzleIndex];
-    const attempt = { id: crypto.randomUUID(), userId: identity.userId, username: identity.username, difficulty, reward: config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
+    const attempt = { id: attemptId, mode: practiceMode ? "practice" : "play", puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: practiceMode ? 0 : config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
     attempt.sessionId = identity.sessionId;
-    if (!(await store.registerActiveAttempt(attempt))) { logPuzzleActivity("START BLOCKED", logUser, { reason: "attempt already active" }); return { status: 409, body: { error: "You already have a puzzle in progress. Finish it or wait for its timer to expire." } }; }
+    if (!(await store.registerActiveAttempt(attempt))) {
+        await store.releasePuzzleReservation(reservedKeys, attempt.id);
+        logPuzzleActivity("START BLOCKED", logUser, { reason: "attempt already active" });
+        return { status: 409, body: { error: "You already have a puzzle in progress. Finish it or wait for its timer to expire." } };
+    }
     await Promise.all([
         store.createAttempt(attempt),
         store.setSessionAttempt(attempt.sessionId, attempt.id),
-        store.recordDailyPlay(identity.userId, attempt.startedAt),
+        ...(practiceMode ? [] : [store.recordDailyPlay(identity.userId, attempt.startedAt)]),
     ]);
-    logPuzzleActivity("PUZZLE STARTED", logUser, { difficulty, reward: config.reward, size: `${config.size}x${config.size}`, timeLimitSeconds: config.timeLimitSeconds, attemptId: attempt.id });
+    logPuzzleActivity(practiceMode ? "PRACTICE STARTED" : "PUZZLE STARTED", logUser, { difficulty, reward: attempt.reward, size: `${config.size}x${config.size}`, timeLimitSeconds: config.timeLimitSeconds, attemptId: attempt.id });
     return { status: 200, body: { attemptId: attempt.id, size: config.size, timeLimitSeconds: config.timeLimitSeconds, puzzleIndex, puzzle: attempt.puzzle } };
 }
 
@@ -299,22 +334,20 @@ async function markAttemptReady(body) {
         return { status: 404, body: { error: "This puzzle attempt is no longer active. Start another challenge." } };
     }
     if (attempt.readyAt) {
-        if (attempt.puzzle?.url) await store.markPuzzleSeen(attempt.userId, [
-            `image:${puzzlePool.imageKey(attempt.puzzle.url)}`,
-            `puzzle:${`${attempt.puzzle.country}:${attempt.puzzle.title}`.toLowerCase()}`,
-        ]);
         return { status: 200, body: { startedAt: attempt.startedAt } };
     }
     const activeRefreshed = await store.refreshActiveAttempt(attempt.userId, attempt.id, attempt.timeLimitSeconds + 60);
     if (!Number(activeRefreshed)) return { status: 409, body: { error: "This puzzle attempt expired before it was ready. Start another challenge." } };
+    if (attempt.mode !== "practice" && attempt.puzzleUniqueKeys?.length && !(await store.reservePuzzle(attempt.puzzleUniqueKeys, attempt.id, attempt.timeLimitSeconds + 60))) {
+        attempt.status = "expired";
+        attempt.expiredAt = Date.now();
+        await Promise.all([store.saveAttempt(attempt), store.clearActiveAttempt(attempt.userId, attempt.id)]);
+        return { status: 409, body: { error: "This picture is no longer available. Start a new puzzle to continue." } };
+    }
     attempt.startedAt = Date.now();
     attempt.readyAt = attempt.startedAt;
     await store.saveAttempt(attempt);
-    if (attempt.puzzle?.url) await store.markPuzzleSeen(attempt.userId, [
-        `image:${puzzlePool.imageKey(attempt.puzzle.url)}`,
-        `puzzle:${`${attempt.puzzle.country}:${attempt.puzzle.title}`.toLowerCase()}`,
-    ]);
-    logPuzzleActivity("PUZZLE READY", { id: identity.userId, username: identity.username }, { difficulty: attempt.difficulty, attemptId: attempt.id });
+    logPuzzleActivity(attempt.mode === "practice" ? "PRACTICE READY" : "PUZZLE READY", { id: identity.userId, username: identity.username }, { difficulty: attempt.difficulty, attemptId: attempt.id });
     return { status: 200, body: { startedAt: attempt.startedAt } };
 }
 
@@ -322,6 +355,18 @@ function isSessionValid(session) { return Boolean(verifySession(session)); }
 function logPageOpened(sessionToken) {
     const identity = verifySession(sessionToken);
     if (identity) logPuzzleActivity("PUZZLE PAGE OPENED", { id: identity.userId, username: identity.username }, {});
+}
+
+async function getAttemptHistory(sessionToken, view, difficulty) {
+    const identity = verifySession(sessionToken);
+    if (!identity) return { status: 401, body: { error: "Your puzzle session expired. Reopen Solve in Discord." } };
+    const savedSession = await store.getSession(identity.sessionId);
+    if (!savedSession || String(savedSession.userId) !== identity.userId) return { status: 401, body: { error: "Your puzzle session expired. Reopen Solve in Discord." } };
+    const validViews = new Set(["my-recent", "global-recent", "global-best", "my-best"]);
+    const validDifficulties = new Set(["all", "easy", "medium", "hard"]);
+    if (!validViews.has(view) || !validDifficulties.has(difficulty)) return { status: 400, body: { error: "Choose a valid attempt-history view and difficulty." } };
+    const items = await store.getAttemptHistory({ view, userId: identity.userId, difficulty, limit: view.endsWith("best") ? 10 : 25 });
+    return { status: 200, body: { items } };
 }
 
 async function completeAttempt(body) {
@@ -336,10 +381,22 @@ async function completeAttempt(body) {
     if (Date.now() < attempt.startedAt + 1000) { logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: "too fast", attemptId: attempt.id }); return { status: 400, body: { error: "This puzzle was completed too quickly." } }; }
     if (!Number.isInteger(moves) || moves < 0 || moves > 100000 || !Number.isInteger(timeSeconds) || timeSeconds < 1 || timeSeconds > attempt.timeLimitSeconds || Date.now() - attempt.startedAt > (attempt.timeLimitSeconds + 15) * 1000) { logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: "invalid solve stats", moves, timeSeconds, attemptId: attempt.id }); return { status: 400, body: { error: "The solve time or move count is invalid." } }; }
     if (Math.abs((Date.now() - attempt.startedAt) / 1000 - timeSeconds) > 5) { logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: "time mismatch", moves, timeSeconds, attemptId: attempt.id }); return { status: 400, body: { error: "The recorded time does not match this attempt." } }; }
+    if (attempt.mode === "practice") {
+        Object.assign(attempt, { status: "practice-completed", moves, timeSeconds, solvedAt: Date.now() });
+        await store.saveAttempt(attempt);
+        await store.clearActiveAttempt(attempt.userId, attempt.id);
+        try { await store.saveAttemptHistory(attempt); }
+        catch (error) { console.error("🧩 [WORLD PUZZLE] Could not save practice history:", error); }
+        logPuzzleActivity("PRACTICE COMPLETED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, attemptId: attempt.id });
+        return { status: 200, body: { practiceComplete: true, attemptId: attempt.id } };
+    }
     const code = crypto.randomBytes(5).toString("hex").toUpperCase();
     Object.assign(attempt, { status: "solved", moves, timeSeconds, solvedAt: Date.now(), code });
     await store.saveAttempt(attempt);
+    if (attempt.puzzleUniqueKeys?.length) await store.markPuzzleSolved(attempt.puzzleUniqueKeys, attempt.id);
     await store.clearActiveAttempt(attempt.userId, attempt.id);
+    try { await store.saveAttemptHistory(attempt); }
+    catch (error) { console.error("🧩 [WORLD PUZZLE] Could not save attempt history:", error); }
     await store.saveAnswerCode(code, attempt);
     await store.setSessionAttempt(attempt.sessionId, attempt.id);
     logPuzzleActivity("PUZZLE SOLVED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, reward: attempt.reward, attemptId: attempt.id });
@@ -356,6 +413,7 @@ async function abandonAttempt(body) {
     attempt.expiredAt = Date.now();
     await store.saveAttempt(attempt);
     await store.clearActiveAttempt(attempt.userId, attempt.id);
+    if (attempt.puzzleUniqueKeys?.length) await store.releasePuzzleReservation(attempt.puzzleUniqueKeys, attempt.id);
     logPuzzleActivity("PUZZLE ABANDONED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, attemptId: attempt.id });
     return { status: 200, body: { abandoned: true } };
 }
@@ -642,7 +700,7 @@ async function handlePuzzleComponent(interaction) {
             session.interactionExpiresAt = (interaction.createdTimestamp || Date.now()) + 14 * 60 * 1000;
             await store.updateSession(session);
             rememberSolveInteraction(sessionId, interaction);
-            const sessionToken = signSession(session.userId, session.username, sessionId);
+            const sessionToken = signSession(session.userId, session.username, sessionId, session.mode);
             const row = new ActionRowBuilder().addComponents(
                 new ButtonBuilder()
                     .setLabel("Open Puzzle")
@@ -668,11 +726,17 @@ async function handlePuzzleComponent(interaction) {
         const sessionId = interaction.id;
         rememberSolveInteraction(sessionId, interaction);
         const username = interaction.member?.displayName || interaction.user.globalName || interaction.user.username;
+        const cooldownConfig = store.getCooldownConfig();
+        const remainingCooldown = cooldownConfig.enabled && !store.isCooldownImmune(interaction.user.id)
+            ? await store.getCooldownSeconds(interaction.user.id)
+            : 0;
+        const mode = remainingCooldown > 0 ? "practice" : "play";
         await store.createSession({
             id: sessionId,
             userId: interaction.user.id,
             username,
             discordUsername: interaction.user.username,
+            mode,
             createdAt: Date.now(),
             applicationId: interaction.applicationId,
             interactionToken: interaction.token,
@@ -681,22 +745,17 @@ async function handlePuzzleComponent(interaction) {
             sourceMessageId: interaction.message?.id || null,
         });
         await store.setUserSession(interaction.user.id, sessionId);
-        const sessionToken = signSession(interaction.user.id, username, sessionId);
-        const cooldownConfig = store.getCooldownConfig();
-        const remainingCooldown = cooldownConfig.enabled && !store.isCooldownImmune(interaction.user.id)
-            ? await store.getCooldownSeconds(interaction.user.id)
-            : 0;
         const readyEmbed = new EmbedBuilder()
             .setColor(0x5865F2)
             .setTitle("\u{1F9E9} Your puzzle is ready")
             .setDescription(remainingCooldown > 0
-                ? "Tap **Continue** to reveal your puzzle link. You can play as many challenges as you like, but **you won't be rewarded** while your reward cooldown is active."
-                : "Play as many challenges as you like. Tap **Continue** to reveal the puzzle link. Winning automatically claims your reward and posts the announcement.");
+                ? "You are currently on cooldown, so Play Mode rewards are unavailable. Choose **Play Practice Mode** to keep puzzling without rewards or facts."
+                : "Choose **Play Mode** to solve for rewards. Winning automatically claims your reward and posts the announcement.");
         if (remainingCooldown > 0) {
             readyEmbed.addFields({ name: "\u{23F3} Active Reward Cooldown", value: cooldownNotice(remainingCooldown) });
         }
         const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel("Continue").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 ? "Play Practice Mode" : "Play Mode").setStyle(ButtonStyle.Primary),
         );
         await interaction.editReply({ content: "", embeds: [readyEmbed], components: [row] });
         } catch (error) {
@@ -814,4 +873,4 @@ async function command(interaction) {
     }
 }
 
-module.exports = { CLAIM_ID, makePuzzleHtml, getPuzzlePool: puzzlePool.getPool, startPoolRefillWorker: puzzlePool.startPoolRefillWorker, setDiscordClient, isSessionValid, logPageOpened, startAttempt, markAttemptReady, completeAttempt, abandonAttempt, handlePuzzleComponent, handlePuzzleModal, command, puzzlePanel, guideEmbed };
+module.exports = { CLAIM_ID, makePuzzleHtml, getPuzzlePool: puzzlePool.getPool, startPoolRefillWorker: puzzlePool.startPoolRefillWorker, setDiscordClient, isSessionValid, logPageOpened, getAttemptHistory, startAttempt, markAttemptReady, completeAttempt, abandonAttempt, handlePuzzleComponent, handlePuzzleModal, command, puzzlePanel, guideEmbed };
