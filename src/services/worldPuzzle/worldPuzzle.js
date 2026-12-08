@@ -27,6 +27,7 @@ const PUZZLE_HTML_PATH = path.join(__dirname, "worldPuzzle.html");
 let puzzleHtmlTemplate = null;
 let discordClient = null;
 const solveInteractions = new Map();
+const historyProfileCache = new Map();
 
 function setDiscordClient(client) { discordClient = client; }
 
@@ -310,7 +311,7 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
     }
     if (puzzleIndex < 0) return { status: 409, body: { error: "That picture has already been solved or is being played. Start a new puzzle to continue." } };
     const puzzle = availablePuzzles[puzzleIndex];
-    const attempt = { id: attemptId, mode: practiceMode ? "practice" : "play", puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: practiceMode ? 0 : config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
+    const attempt = { id: attemptId, mode: practiceMode ? "practice" : "play", puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, globalName: savedSession.globalName || identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: practiceMode ? 0 : config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
     attempt.sessionId = identity.sessionId;
     if (!(await store.registerActiveAttempt(attempt))) {
         await store.releasePuzzleReservation(reservedKeys, attempt.id);
@@ -366,7 +367,29 @@ async function getAttemptHistory(sessionToken, view, difficulty) {
     const validDifficulties = new Set(["all", "easy", "medium", "hard"]);
     if (!validViews.has(view) || !validDifficulties.has(difficulty)) return { status: 400, body: { error: "Choose a valid attempt-history view and difficulty." } };
     const items = await store.getAttemptHistory({ view, userId: identity.userId, difficulty, limit: view.endsWith("best") ? 10 : 25 });
-    return { status: 200, body: { items } };
+    const profilePromises = new Map();
+    const profiles = await Promise.all(items.map(async item => {
+        const cacheKey = String(item.userId);
+        if (!profilePromises.has(cacheKey)) profilePromises.set(cacheKey, (async () => {
+            const cached = historyProfileCache.get(cacheKey);
+            if (cached && cached.expiresAt > Date.now()) return cached.profile;
+            let profile = { globalName: item.globalName || item.username, avatarUrl: null };
+            if (discordClient && cacheKey) {
+                try {
+                    const user = discordClient.users.cache.get(cacheKey) || await discordClient.users.fetch(cacheKey);
+                    profile = {
+                        globalName: user.globalName || item.globalName || item.username,
+                        avatarUrl: user.displayAvatarURL({ size: 64, extension: "png" }),
+                    };
+                } catch { /* Use the name saved with the attempt when Discord cannot resolve this profile. */ }
+            }
+            historyProfileCache.set(cacheKey, { profile, expiresAt: Date.now() + 30 * 60 * 1000 });
+            if (historyProfileCache.size > 500) historyProfileCache.delete(historyProfileCache.keys().next().value);
+            return profile;
+        })());
+        return { ...item, ...await profilePromises.get(cacheKey) };
+    }));
+    return { status: 200, body: { items: profiles } };
 }
 
 async function completeAttempt(body) {
@@ -735,6 +758,7 @@ async function handlePuzzleComponent(interaction) {
             id: sessionId,
             userId: interaction.user.id,
             username,
+            globalName: interaction.user.globalName || username,
             discordUsername: interaction.user.username,
             mode,
             createdAt: Date.now(),
@@ -745,17 +769,15 @@ async function handlePuzzleComponent(interaction) {
             sourceMessageId: interaction.message?.id || null,
         });
         await store.setUserSession(interaction.user.id, sessionId);
+        const cooldownResetTimestamp = Math.floor((Date.now() + remainingCooldown * 1000) / 1000);
         const readyEmbed = new EmbedBuilder()
-            .setColor(0x5865F2)
+            .setColor(remainingCooldown > 0 ? 0xF1C40F : 0x5865F2)
             .setTitle("\u{1F9E9} Your puzzle is ready")
             .setDescription(remainingCooldown > 0
-                ? "You are currently on cooldown, so Play Mode rewards are unavailable. Choose **Play Practice Mode** to keep puzzling without rewards or facts."
-                : "Choose **Play Mode** to solve for rewards. Winning automatically claims your reward and posts the announcement.");
-        if (remainingCooldown > 0) {
-            readyEmbed.addFields({ name: "\u{23F3} Active Reward Cooldown", value: cooldownNotice(remainingCooldown) });
-        }
+                ? `You're on reward cooldown until <t:${cooldownResetTimestamp}:F> (<t:${cooldownResetTimestamp}:R>). Try **Practice Mode** while you wait.`
+                : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!");
         const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 ? "Play Practice Mode" : "Play Mode").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 ? "Play Practice Mode" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
         );
         await interaction.editReply({ content: "", embeds: [readyEmbed], components: [row] });
         } catch (error) {

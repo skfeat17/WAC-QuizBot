@@ -192,6 +192,7 @@ async function saveAttemptHistory(attempt) {
         id: String(attempt.id),
         userId: String(attempt.userId),
         username: String(attempt.discordUsername || attempt.username || "Player"),
+        globalName: String(attempt.globalName || attempt.username || attempt.discordUsername || "Player"),
         difficulty: String(attempt.difficulty),
         moves: Number(attempt.moves) || 0,
         timeSeconds: Number(attempt.timeSeconds) || 0,
