@@ -21,8 +21,8 @@ const QUESTION_HISTORY_DAYS = 14;
 const QUESTION_HISTORY_WINDOW_MS = QUESTION_HISTORY_DAYS * 24 * 60 * 60 * 1000;
 
 // Random player cooldown: 12–16 hours.
-const MIN_COOLDOWN_SECONDS = 7 * 60 * 60;
-const MAX_COOLDOWN_SECONDS = 10 * 60 * 60;
+const MIN_COOLDOWN_SECONDS = 6 * 60 * 60;
+const MAX_COOLDOWN_SECONDS = 7 * 60 * 60;
 
 // Fixed cooldown applied after an incorrect answer (5 minutes).
 const Incorrect_Answer_Cooldown = 1 * 60;
@@ -222,9 +222,9 @@ async function setMysteryCooldown(
 
     const seconds =
         Number.isInteger(cooldownSeconds) &&
-        cooldownSeconds >=
+            cooldownSeconds >=
             MIN_COOLDOWN_SECONDS &&
-        cooldownSeconds <=
+            cooldownSeconds <=
             MAX_COOLDOWN_SECONDS
             ? cooldownSeconds
             : generateRandomCooldownSeconds();
@@ -505,7 +505,7 @@ async function releaseMysteryEvent(
         if (
             currentEventId !== null &&
             String(currentEventId) ===
-                String(eventId)
+            String(eventId)
         ) {
             await redis.del(
                 ACTIVE_EVENT_KEY
@@ -645,10 +645,10 @@ function createQuestionContext({
     const normalizedAnswers =
         Array.isArray(answers)
             ? answers
-                  .map(
-                      normalizeContextPart
-                  )
-                  .sort()
+                .map(
+                    normalizeContextPart
+                )
+                .sort()
             : [];
 
     return [
@@ -675,33 +675,33 @@ async function ensureQuestionHistoryMigrated() {
     if (questionHistoryMigrationPromise) return questionHistoryMigrationPromise;
 
     questionHistoryMigrationPromise = (async () => {
-    const migrationKey = questionHistoryMigrationKey();
-    const alreadyMigrated = await redis.get(migrationKey);
-    if (alreadyMigrated) return;
+        const migrationKey = questionHistoryMigrationKey();
+        const alreadyMigrated = await redis.get(migrationKey);
+        if (alreadyMigrated) return;
 
-    const migrationTimestamp = 0;
-    const legacyContexts = await redis.smembers(questionHistoryKey());
-    const legacySubjects = await redis.smembers(questionSubjectHistoryKey());
+        const migrationTimestamp = 0;
+        const legacyContexts = await redis.smembers(questionHistoryKey());
+        const legacySubjects = await redis.smembers(questionSubjectHistoryKey());
 
-    const migrateMembers = async (key, members) => {
-        const values = Array.isArray(members) ? members.filter(Boolean) : [];
-        for (let i = 0; i < values.length; i += 100) {
-            const chunk = values.slice(i, i + 100);
-            await Promise.all(
-                chunk.map((member) =>
-                    redis.zadd(key, {
-                        score: migrationTimestamp,
-                        member: String(member),
-                    })
-                )
-            );
-        }
-    };
+        const migrateMembers = async (key, members) => {
+            const values = Array.isArray(members) ? members.filter(Boolean) : [];
+            for (let i = 0; i < values.length; i += 100) {
+                const chunk = values.slice(i, i + 100);
+                await Promise.all(
+                    chunk.map((member) =>
+                        redis.zadd(key, {
+                            score: migrationTimestamp,
+                            member: String(member),
+                        })
+                    )
+                );
+            }
+        };
 
-    await migrateMembers(questionHistoryDatedKey(), legacyContexts);
-    await migrateMembers(questionSubjectHistoryDatedKey(), legacySubjects);
+        await migrateMembers(questionHistoryDatedKey(), legacyContexts);
+        await migrateMembers(questionSubjectHistoryDatedKey(), legacySubjects);
 
-    await redis.set(migrationKey, "1", { ex: EVENT_TTL_SECONDS });
+        await redis.set(migrationKey, "1", { ex: EVENT_TTL_SECONDS });
     })();
 
     try {
