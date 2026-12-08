@@ -121,24 +121,27 @@ const originalNewPuzzle = newPuzzle;
 let attemptId = null;
 let attemptStartedAt = 0;
 let serverTimeLimit = 0;
+let timeoutAbandonPromise = Promise.resolve();
 let forcedPuzzleIndex = null;
 const originalSetInterval = window.setInterval.bind(window);
 window.setInterval = (callback, delay, ...args) => originalSetInterval(() => {
   if (attemptId && Date.now()-attemptStartedAt >= serverTimeLimit*1000) {
     const expiredAttemptId = attemptId;
     attemptId = null;
-    clearInterval(timer);
+    clearInterval(clock);
     solved = true;
-    $('timer').textContent = 'TIME UP';
-    fetch('/api/world-puzzle/abandon', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({attemptId:expiredAttemptId})}).catch(()=>{});
-    $('difficultyOverlay').style.display = 'flex';
+    seconds = serverTimeLimit;
+    $('timer').textContent = '00:00';
+    $('timer').className = 'timer-red';
+    timeoutAbandonPromise = fetch('/api/world-puzzle/abandon', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({attemptId:expiredAttemptId})}).catch(()=>{});
+    $('timeoutOverlay').hidden = false;
     return;
   }
   callback(...args);
 }, delay);
 
 function limitsForSize(n) { return ({3:300,4:180,5:120})[n]; }
-async function startTrackedPuzzle(preserveImage = false) {
+async function startTrackedPuzzle(preserveImage = false, excludeCurrent = false) {
   $('imageLoadingText').textContent = 'Starting your challenge...';
   $('imageLoadingOverlay').hidden = false;
   if (attemptId) {
@@ -147,9 +150,10 @@ async function startTrackedPuzzle(preserveImage = false) {
     await fetch('/api/world-puzzle/abandon', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({attemptId:abandonedId})}).catch(()=>{});
   }
   const requestedPuzzleUrl = preserveImage && current >= 0 ? puzzles[current].url : null;
+  const excludedPuzzleUrl = excludeCurrent && !preserveImage && current >= 0 ? puzzles[current].url : null;
   let response, data;
   try {
-    response = await fetch('/api/world-puzzle/start', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({difficulty:({3:'easy',4:'medium',5:'hard'})[size],session,puzzleUrl:requestedPuzzleUrl,keepCurrentPicture:Boolean(requestedPuzzleUrl)})});
+    response = await fetch('/api/world-puzzle/start', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({difficulty:({3:'easy',4:'medium',5:'hard'})[size],session,puzzleUrl:requestedPuzzleUrl,excludePuzzleUrl:excludedPuzzleUrl,keepCurrentPicture:Boolean(requestedPuzzleUrl)})});
     data = await response.json();
   } catch {
     $('imageLoadingOverlay').hidden = true;
@@ -159,6 +163,7 @@ async function startTrackedPuzzle(preserveImage = false) {
   if (!response.ok) { $('imageLoadingOverlay').hidden = true; alert(data.error || 'Could not start this puzzle.'); return; }
   attemptId = data.attemptId;
   serverTimeLimit = data.timeLimitSeconds;
+  window.puzzleTimeLimitSeconds = data.timeLimitSeconds;
   attemptStartedAt = 0;
   let selectedIndex = data.puzzle ? puzzles.findIndex(puzzle => puzzle.url === data.puzzle.url) : data.puzzleIndex;
   if (data.puzzle && selectedIndex < 0) {
@@ -254,6 +259,16 @@ $('changeDifficulty').onclick = () => {
     $('difficultyOverlay').style.display='flex';
   }, 300);
 };
+$('retrySamePuzzle').onclick = async () => {
+  $('timeoutOverlay').hidden = true;
+  await timeoutAbandonPromise;
+  startTrackedPuzzle(true);
+};
+$('retryAnotherPuzzle').onclick = async () => {
+  $('timeoutOverlay').hidden = true;
+  await timeoutAbandonPromise;
+  startTrackedPuzzle(false, true);
+};
 `;
 }
 
@@ -276,13 +291,17 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
         `image:${puzzlePool.imageKey(candidate.url)}`,
     ];
     const requestedPuzzleUrl = typeof body.puzzleUrl === "string" ? body.puzzleUrl : "";
+    const excludedPuzzleUrl = typeof body.excludePuzzleUrl === "string" ? body.excludePuzzleUrl : "";
     let puzzleIndex = -1;
     let reservedKeys = null;
     if (!availablePuzzles.length) return { status: 503, body: { error: "No puzzle pictures are available right now. Please try again shortly." } };
     if (practiceMode && body.keepCurrentPicture && requestedPuzzleUrl) {
         puzzleIndex = availablePuzzles.findIndex(candidate => candidate.url === requestedPuzzleUrl);
     } else if (practiceMode) {
-        puzzleIndex = crypto.randomInt(0, availablePuzzles.length);
+        const practiceIndexes = availablePuzzles.map((candidate, index) => ({ candidate, index }))
+            .filter(entry => !excludedPuzzleUrl || entry.candidate.url !== excludedPuzzleUrl)
+            .map(entry => entry.index);
+        if (practiceIndexes.length) puzzleIndex = practiceIndexes[crypto.randomInt(0, practiceIndexes.length)];
     } else if (body.keepCurrentPicture && requestedPuzzleUrl) {
         const candidateIndex = availablePuzzles.findIndex(candidate => candidate.url === requestedPuzzleUrl);
         if (candidateIndex >= 0) {
@@ -295,7 +314,7 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
     } else {
         const usedKeys = new Set((await store.getGloballyUsedPuzzleKeys() || []).map(String));
         const candidates = availablePuzzles.map((candidate, index) => ({ candidate, index, keys: uniqueKeysFor(candidate) }))
-            .filter(entry => entry.keys.every(key => !usedKeys.has(key)))
+            .filter(entry => entry.candidate.url !== excludedPuzzleUrl && entry.keys.every(key => !usedKeys.has(key)))
             .sort(() => Math.random() - 0.5);
         for (const entry of candidates) {
             if (await store.reservePuzzle(entry.keys, attemptId, config.timeLimitSeconds + 60)) {
@@ -309,7 +328,10 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
             return { status: 409, body: { error: "All available puzzles have already been solved or are in progress. New unique puzzles are being added; please try again shortly." } };
         }
     }
-    if (puzzleIndex < 0) return { status: 409, body: { error: "That picture has already been solved or is being played. Start a new puzzle to continue." } };
+    if (puzzleIndex < 0) {
+        puzzlePool.addMorePuzzles().catch(error => console.error("🧩 [WORLD PUZZLE] Could not add fresh pictures:", error));
+        return { status: 409, body: { error: "No other picture is available right now. New puzzles are being added; please try again shortly." } };
+    }
     const puzzle = availablePuzzles[puzzleIndex];
     const attempt = { id: attemptId, mode: practiceMode ? "practice" : "play", puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, globalName: savedSession.globalName || identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: practiceMode ? 0 : config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
     attempt.sessionId = identity.sessionId;
