@@ -383,7 +383,8 @@ async function redeemCode({ userId, username, displayName, client, channelId = n
     if (claim.wrongUser) { logPuzzleActivity("REWARD CLAIM FAILED", { id: userId, username }, { reason: "different player" }); return { error: "This answer code belongs to another Discord account." }; }
     try {
         const { createPaymentTransaction } = require("../paymentService");
-        const transaction = await createPaymentTransaction({ client, winnerId: userId, displayName: displayName || claim.username, username, eventName: "World Picture Tile Puzzle", eventType: "World Puzzle", reward: claim.reward, sourceChannelId: channelId, sourceMessageId: messageId, transactionId: `WJP-${claim.id}` });
+        const paymentUsername = username || claim.username;
+        const transaction = await createPaymentTransaction({ client, winnerId: userId, displayName: paymentUsername, username: paymentUsername, eventName: "World Picture Tile Puzzle", eventType: "World Puzzle", reward: claim.reward, sourceChannelId: channelId, sourceMessageId: messageId, transactionId: `WJP-${claim.id}` });
         claim.transactionId = transaction.transactionId;
     } catch (error) { console.error("\u{1F9E9} [WORLD PUZZLE] Payment queue failed:", error); }
     logPuzzleActivity("REWARD CLAIMED", { id: userId, username: displayName || username }, { difficulty: claim.difficulty, moves: claim.moves, timeSeconds: claim.timeSeconds, reward: claim.reward, attemptId: claim.id });
@@ -426,10 +427,15 @@ async function claimSolvedAttemptAutomatically(attempt) {
     if (!session?.interactionToken || Date.now() >= Number(session.interactionExpiresAt || 0)) {
         return { claimed: false, message: "Use Claim Reward in Discord to finish claiming." };
     }
+    let discordUsername = session.discordUsername || discordClient?.users?.cache?.get(attempt.userId)?.username;
+    if (!discordUsername && discordClient) {
+        try { discordUsername = (await discordClient.users.fetch(attempt.userId)).username; }
+        catch { discordUsername = attempt.username; }
+    }
     const result = await redeemCode({
         userId: attempt.userId,
-        username: attempt.username,
-        displayName: session.username || attempt.username,
+        username: discordUsername || attempt.username,
+        displayName: discordUsername || attempt.username,
         client: discordClient,
         channelId: session.sourceChannelId || null,
         messageId: session.sourceMessageId || null,
@@ -666,6 +672,7 @@ async function handlePuzzleComponent(interaction) {
             id: sessionId,
             userId: interaction.user.id,
             username,
+            discordUsername: interaction.user.username,
             createdAt: Date.now(),
             applicationId: interaction.applicationId,
             interactionToken: interaction.token,
