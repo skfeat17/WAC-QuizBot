@@ -642,7 +642,8 @@ async function leaderboardImage(client) {
     }));
 
     const width = 1000, top = 112, rowHeight = 49;
-    const panelHeight = 54 + Math.max(entries.length, 1) * rowHeight;
+    const leaderboardSlots = 10;
+    const panelHeight = 54 + leaderboardSlots * rowHeight;
     const height = top + panelHeight + 48;
     const canvas = createCanvas(width, height), ctx = canvas.getContext("2d");
     const bg = ctx.createLinearGradient(0, 0, width, height);
@@ -665,15 +666,21 @@ async function leaderboardImage(client) {
     ctx.fillText("DIFFICULTY", left + 535, top + 35);
     ctx.textAlign = "right"; ctx.fillText("MOVES", left + 760, top + 35); ctx.fillText("TIME", left + 875, top + 35); ctx.textAlign = "left";
 
-    if (!entries.length) {
-        ctx.fillStyle = "#8494ad"; ctx.font = "500 15px Sans"; ctx.textAlign = "center";
-        ctx.fillText("No puzzle solves claimed today", width / 2, top + 86); ctx.textAlign = "left";
-    }
-    entries.forEach((entry, i) => {
+    for (let i = 0; i < leaderboardSlots; i++) {
         const y = top + 48 + i * rowHeight;
         roundedLeaderboardRect(ctx, left + 14, y, rowWidth - 28, 42, 10);
-        ctx.fillStyle = i < 3 ? ["rgba(255,211,95,.12)", "rgba(205,218,235,.10)", "rgba(210,145,105,.10)"][i] : (i % 2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.055)");
+        const entry = entries[i];
+        ctx.fillStyle = entry
+            ? (i < 3 ? ["rgba(255,211,95,.12)", "rgba(205,218,235,.10)", "rgba(210,145,105,.10)"][i] : (i % 2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.055)"))
+            : "rgba(255,255,255,.018)";
         ctx.fill();
+        if (!entry) {
+            ctx.fillStyle = "#53647e"; ctx.font = "600 12px Sans"; ctx.textAlign = "center";
+            ctx.fillText(String(i + 1).padStart(2, "0"), left + 36, y + 27);
+            ctx.textAlign = "left"; ctx.fillStyle = "#62728b"; ctx.font = "500 12px Sans";
+            ctx.fillText(entries.length ? "Open spot" : (i === 0 ? "No puzzle solves claimed today" : "Open spot"), left + 115, y + 27);
+            continue;
+        }
         if (i < 3) ctx.drawImage(icons[["gold", "silver", "bronze"][i]], left + 22, y + 7, 28, 28);
         else { ctx.fillStyle = "#8b9bb5"; ctx.font = "700 13px Sans"; ctx.textAlign = "center"; ctx.fillText(String(i + 1).padStart(2, "0"), left + 36, y + 27); ctx.textAlign = "left"; }
 
@@ -694,7 +701,7 @@ async function leaderboardImage(client) {
         ctx.fillStyle = "#c1cde0"; ctx.font = "600 14px Sans"; ctx.textAlign = "right";
         ctx.fillText(String(entry.moves), left + 760, y + 27);
         ctx.fillText(`${entry.timeSeconds}s`, left + 875, y + 27); ctx.textAlign = "left";
-    });
+    }
     ctx.fillStyle = "#c1cde0"; ctx.font = "600 13px Sans"; ctx.textAlign = "center";
     ctx.fillText(`Players: ${playStats.players}  |  Puzzles played: ${playStats.plays}  |  Mora distributed: ${moraDistributed}`, width / 2, height - 31);
     ctx.fillStyle = "#7385a0"; ctx.font = "500 11px Sans";
