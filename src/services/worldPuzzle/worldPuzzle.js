@@ -818,7 +818,7 @@ async function handlePuzzleComponent(interaction) {
                 ? `You're on reward cooldown until <t:${cooldownResetTimestamp}:F> (<t:${cooldownResetTimestamp}:R>). Try **Practice Mode** while you wait.`
                 : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!\nYou will be only **rewarded** for **One Mode**");
         const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 || rotationPractice ? "Play Practice Mode" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 || rotationPractice ? "Play Practice Mode (No Reward)" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
         );
         await interaction.editReply({ content: "", embeds: [readyEmbed], components: [row] });
         } catch (error) {
