@@ -813,7 +813,7 @@ async function handlePuzzleComponent(interaction) {
                     ? "⌛ You are on Puzzle Reward Mode Cooldown"
                     : "🧩 Your puzzle is ready")
             .setDescription(rotationPractice
-                ? `Puzzle rewards are off rotation. ${await eventRotation.notice("puzzle")}\n `
+                ? await eventRotation.notice("puzzle")
                 : remainingCooldown > 0
                 ? `You're on reward cooldown until <t:${cooldownResetTimestamp}:F> (<t:${cooldownResetTimestamp}:R>). Try **Practice Mode** while you wait.`
                 : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!\nYou will be only **rewarded** for **One Mode**");
