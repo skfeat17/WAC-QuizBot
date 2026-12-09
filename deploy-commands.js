@@ -1,8 +1,5 @@
 // deploy-commands.js
 require("dotenv").config();
-const {
-    worldPassCommand,
-} = require("./src/services/worldPass/worldPassCommand");
 const { banCommand } = require("./src/services/quizBan");
 const {
     REST,
@@ -383,6 +380,33 @@ const commands = [
             .setRequired(false)
         )
         .toJSON(),
+    new SlashCommandBuilder()
+        .setName("crossword")
+        .setDescription("Manage the World Crossword Challenge event")
+        .addStringOption(option => option
+            .setName("action")
+            .setDescription("Choose what to do with the Crossword Challenge")
+            .setRequired(true)
+            .addChoices(
+                { name: "Start", value: "start" },
+                { name: "End", value: "end" },
+                { name: "Post Panel", value: "panel" },
+                { name: "Clear Cooldown", value: "clearcooldown" },
+                { name: "Statistics", value: "statistics" },
+                { name: "Search Rewards", value: "search" },
+            )
+        )
+        .addStringOption(option => option
+            .setName("query")
+            .setDescription("Discord user ID or username (for Search Rewards)")
+            .setRequired(false)
+        )
+        .addUserOption(option => option
+            .setName("user")
+            .setDescription("User whose Reward Mode cooldown should be cleared")
+            .setRequired(false)
+        )
+        .toJSON(),
     // ==========================================
     // KAHOOT
     // ==========================================
@@ -399,7 +423,6 @@ const commands = [
 
     weeklyCommand().toJSON(),
     bossCommand().toJSON(),
-    worldPassCommand.toJSON(),
 ];
 commands.push(banCommand.toJSON());
 // ==========================================

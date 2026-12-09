@@ -1,14 +1,5 @@
 // WAC-QuizBot - index.js
 
-const {
-    startWorldPassScheduler,
-} = require("./services/worldPass/worldPassScheduler.js")
-const {
-    startWorldPassRewardWorker,
-} = require("./services/worldPass/worldPassReward");
-const {
-    getWorldPassChallengeStatus,
-} = require("./services/worldPass/worldPassControlRedis");
 // ==============================
 // USERS WHO CAN ACCESS COMMANDS
 // ==============================
@@ -99,6 +90,7 @@ function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
 }
 const http = require("http");
 const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
+const crossword = require("./services/crossword/crossword");
 
 const PORT = process.env.PORT || 3000;
 
@@ -107,6 +99,14 @@ http.createServer(async (req, res) => {
     const sendJson = (status, body) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" }); res.end(JSON.stringify(body)); };
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/world-puzzle/")) {
         res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "OPTIONS" && url.pathname.startsWith("/api/crossword/")) {
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "GET" && url.pathname === "/crossword") {
+        const html = crossword.page(url.searchParams.get("session") || "");
+        if (!html) { res.writeHead(401, { "content-type": "text/plain; charset=utf-8" }); res.end("Open this crossword from the Discord event panel."); return; }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(html); return;
     }
     if (req.method === "GET" && url.pathname === "/puzzle") {
         const session = url.searchParams.get("session") || "";
@@ -144,6 +144,24 @@ http.createServer(async (req, res) => {
                 sendJson(result.status, result.body);
             }
             catch (error) { console.error("🧩 [WORLD PUZZLE] HTTP request failed:", error); sendJson(500, { error: "Puzzle service is temporarily unavailable." }); }
+        }); return;
+    }
+    if (req.method === "POST" && ["/api/crossword/start", "/api/crossword/solve", "/api/crossword/submit", "/api/crossword/finish", "/api/crossword/reset", "/api/crossword/hint", "/api/crossword/abandon", "/api/crossword/new", "/api/crossword/retry"].includes(url.pathname)) {
+        let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 10000) req.destroy(); });
+        req.on("end", async () => {
+            try {
+                const body = JSON.parse(raw || "{}");
+                const result = url.pathname.endsWith("/start") ? await crossword.startAttempt(body)
+                    : url.pathname.endsWith("/new") ? await crossword.newRun(body)
+                    : url.pathname.endsWith("/retry") ? await crossword.retryLevel(body)
+                        : url.pathname.endsWith("/submit") ? await crossword.submitLevel(body, client)
+                        : url.pathname.endsWith("/finish") ? await crossword.finishRun(body, client)
+                        : url.pathname.endsWith("/reset") ? await crossword.resetLevel(body)
+                        : url.pathname.endsWith("/hint") ? await crossword.requestHint(body)
+                            : url.pathname.endsWith("/abandon") ? await crossword.abandon(body)
+                                : await crossword.completeLevel(body, client);
+                sendJson(result.status, result.body);
+            } catch (error) { console.error("[CROSSWORD] HTTP request failed:", error); sendJson(500, { error: "Crossword service is temporarily unavailable." }); }
         }); return;
     }
     res.writeHead(200);
@@ -195,10 +213,6 @@ const {
 } = require("discord.js");
 
 const { generateQuiz } = require("./services/ai");
-const {
-    handleWorldPassCommand,
-    handleWorldPassComponent,
-} = require("./services/worldPass/worldPassCommand");
 const {
     startDailyQuiz,
     handleDailyQuizButton,
@@ -252,10 +266,6 @@ function getQuizRecordDate(date = new Date()) {
         day: "2-digit",
     }).format(date);
 }
-const {
-    initializeWorldPassPools,
-    startWorldPassPoolManager,
-} = require("./services/worldPass/worldPassPool");
 // 30 seconds
 const QUIZ_DURATION = 30_000;
 
@@ -268,23 +278,7 @@ const MAX_WINNERS = 5;
 client.once(Events.ClientReady, async (client) => {
     console.log(`✅ ${client.user.tag} is online!`);
     worldPuzzle.startPoolRefillWorker();
-        try {
-        const status = await getWorldPassChallengeStatus();
-
-        console.log(
-            `[World Pass] Restored status: ${
-                status.active ? "ACTIVE" : "INACTIVE"
-            } | Redis value: ${status.storedValue}`
-        );
-    } catch (error) {
-        console.error(
-            "[World Pass] Could not restore challenge status:",
-            error
-        );
-    }
     startWeeklyScheduler(client);
-    startWorldPassScheduler();
-    startWorldPassRewardWorker(client);
 });
 
 
@@ -297,31 +291,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (interaction.isButton()) {
         try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
         catch (error) { console.error("🧩 [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
+        try { if (await crossword.handleButton(interaction)) return; }
+        catch (error) { console.error("[CROSSWORD] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Crossword action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
     }
     if (interaction.isModalSubmit()) {
         try { if (await worldPuzzle.handlePuzzleModal(interaction)) return; }
         catch (error) { console.error("🧩 [WORLD PUZZLE] claim failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Could not process that reward claim.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
-    }
-
-    // ==========================================
-    // WORLD PASS COMPONENTS
-    // Must be outside the chat-input command branch.
-    // ==========================================
-    if (interaction.isButton() || interaction.isStringSelectMenu()) {
-        try {
-            const handled = await handleWorldPassComponent(interaction);
-            if (handled) return;
-        } catch (error) {
-            console.error("❌ WORLD PASS COMPONENT ERROR:", error);
-
-            if (!interaction.replied && !interaction.deferred) {
-                await interaction.reply({
-                    content: "❌ Something went wrong with this World Pass action.",
-                    flags: MessageFlags.Ephemeral,
-                }).catch(() => {});
-            }
-            return;
-        }
     }
 
     // ==========================================
@@ -477,10 +452,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
             accessKey = `kill:${subcommand}`;
         }
 
-        if (interaction.commandName === "pass-challenge") {
-            accessKey = "pass-challenge";
-        }
-
         if (interaction.commandName === "mysteryevent") {
             const subcommand =
                 interaction.options.getSubcommand();
@@ -497,13 +468,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
             }
         }
 
-        if (interaction.commandName === "puzzle") accessKey = "puzzle";
+        if (["puzzle", "crossword"].includes(interaction.commandName)) accessKey = "puzzle";
 
         const allowedUsers =
             COMMAND_ACCESS[accessKey] || [];
 
-        if (interaction.commandName === "puzzle" && !allowedUsers.includes(interaction.user.id)) {
-            await interaction.reply({ content: "You are not authorized to manage the World Puzzle event.", flags: MessageFlags.Ephemeral }); return;
+        if (["puzzle", "crossword"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
+            await interaction.reply({ content: `You are not authorized to manage the ${interaction.commandName === "puzzle" ? "World Puzzle" : "Crossword Challenge"} event.`, flags: MessageFlags.Ephemeral }); return;
         }
 
         if (!allowedUsers.includes(interaction.user.id)) {
@@ -516,30 +487,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
             return;
         }
-        // ==========================================
-        // WORLD PASS CHALLENGE CONTROL
-        // ==========================================
-        if (interaction.commandName === "pass-challenge") {
-            try {
-                await handleWorldPassCommand(interaction);
-            } catch (error) {
-                console.error("❌ WORLD PASS COMMAND ERROR:", error);
-
-                if (interaction.deferred || interaction.replied) {
-                    await interaction.editReply({
-                        content: "❌ World Pass Challenge command failed.",
-                        embeds: [],
-                        components: [],
-                    }).catch(() => {});
-                } else {
-                    await interaction.reply({
-                        content: "❌ World Pass Challenge command failed.",
-                        flags: MessageFlags.Ephemeral,
-                    }).catch(() => {});
-                }
-            }
-            return;
-        }
         if (interaction.commandName === "puzzle") {
             try {
                 const action = interaction.options.getString("action");
@@ -548,6 +495,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 await worldPuzzle.command(interaction);
             }
             catch (error) { console.error("🧩 [WORLD PUZZLE] Command failed:", error); await interaction.editReply("World Puzzle command failed. Please try again.").catch(() => {}); }
+            return;
+        }
+        if (interaction.commandName === "crossword") {
+            try {
+                const action = interaction.options.getString("action", true);
+                if (action === "start" || action === "panel") await interaction.deferReply();
+                else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                await crossword.command(interaction);
+            } catch (error) { console.error("[CROSSWORD] Command failed:", error); await interaction.editReply("Crossword Challenge command failed. Please try again.").catch(() => {}); }
             return;
         }
         // ==========================================
@@ -2414,8 +2370,6 @@ function getMedal(
 async function startBot() {
     await client.login(process.env.DISCORD_TOKEN);
 
-    await initializeWorldPassPools();
-    startWorldPassPoolManager();
 }
 
 startBot();

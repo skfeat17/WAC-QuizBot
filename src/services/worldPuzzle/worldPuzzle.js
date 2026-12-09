@@ -496,7 +496,7 @@ async function redeemCode({ userId, username, displayName, client, channelId = n
 
 function claimAnnouncementText(claim) {
     const difficulty = claim.difficulty.charAt(0).toUpperCase() + claim.difficulty.slice(1);
-    return `🎉 <@${claim.userId}> solved the World Puzzle **${difficulty} Mode** in **${claim.moves} moves (${claim.timeSeconds}s)** and earned \`${claim.reward} Mora\ <:mora:1503931162525962333>`;
+    return `🎉 <@${claim.userId}> solved the World Puzzle **${difficulty} Mode** in **${claim.moves} moves (${claim.timeSeconds}s)** and earned \`${claim.reward} Mora\` <:mora:1503931162525962333>`;
 }
 
 async function publishSolveFollowup(session, claim) {

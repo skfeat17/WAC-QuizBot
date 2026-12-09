@@ -38,19 +38,6 @@ const {
 } = require("./mysteryDailyEventAI");
 
 // ============================================================
-// WORLD PASS
-// ============================================================
-
-const {
-    generateRandomPassTier,
-    WORLD_PASS_CONFIG,
-} = require("./worldPass/worldPassConfig");
-
-const {
-    awardPass,
-} = require("./worldPass/worldPassRedis");
-
-// ============================================================
 // PAYMENT & STATISTICS
 // ============================================================
 
@@ -423,11 +410,6 @@ function buildCorrectEmbed(attempt) {
             "You answered the daily question correctly!",
             "",
             `🎁 **Reward:** ${attempt.reward} ${MORA_EMOJI}`,
-            `🎟️ **Bonus Unlocked:** 1 World Pass`,
-            "",
-            "Your World Pass can be used to enter the **World Pass Event** and earn additional rewards!",
-            "Check out **World Pass Event → Guide** to learn more.",
-            "",
             "📖 **Did you know?**",
             attempt.explanation,
             "",
@@ -1176,7 +1158,7 @@ async function handleMysteryAnswer(interaction) {
     // PUBLIC INCORRECT RESULT
     //
     // Correct results are announced later, together with
-    // the World Pass drop.
+
     // --------------------------------------------------------
 
     if (!isCorrect) {
@@ -1264,96 +1246,17 @@ async function processMysteryAnswerAfterResponse({
         );
 
         // ----------------------------------------------------
-        // WORLD PASS DROP + COMBINED PUBLIC ANNOUNCEMENT
-        //
-        // Correct answer announcement is delayed until the
-        // World Pass award has been processed.
-        //
-        // This produces ONE public message containing:
-        // Mora reward + World Pass reward.
-        // ----------------------------------------------------
-
         if (isCorrect) {
-            let passAnnouncement = "";
-
-            try {
-                // Reuse an already saved tier if one exists.
-                const passTier =
-                    attempt.worldPassTier ||
-                    generateRandomPassTier();
-
-                const awarded = await awardPass(
-                    interaction.user.id,
-                    passTier,
-                    attemptId
-                );
-
-                if (awarded) {
-                    attempt.worldPassTier = passTier;
-
-                    await saveMysteryAttempt(
-                        attemptId,
-                        attempt
-                    );
-
-                    console.log(
-                        `🎟️ WORLD PASS AWARDED | ${interaction.user.id} | ${passTier} | Mystery Attempt: ${attemptId}`
-                    );
-                }
-
-                // Announce the pass only when it was awarded
-                // or its tier was already saved on the attempt.
-                if (awarded || attempt.worldPassTier) {
-                    const savedTier =
-                        attempt.worldPassTier || passTier;
-
-                    const passConfig =
-                        WORLD_PASS_CONFIG.CHALLENGES[savedTier];
-
-                    const passEmojis = {
-                        explorer: "🧭",
-                        voyager: "🌊",
-                        pathfinder: "🗺️",
-                        discoverer: "💎",
-                        celestial: "🌟",
-                    };
-
-                    if (passConfig) {
-                        const passEmoji =
-                            passEmojis[savedTier] || "🎟️";
-
-                        passAnnouncement =
-                            ` and ${passEmoji} **${passConfig.name} Pass**`;
-                    }
-                }
-            } catch (error) {
-                console.error(
-                    "❌ WORLD PASS DROP FAILED:",
-                    error
-                );
-            }
-
-            // ONE combined public announcement.
-            // If the pass award fails, the Mora result
-            // is still announced.
             try {
                 await interaction.followUp({
                     content:
-                        `🎉 <@${interaction.user.id}> answered correctly ` +
-                        `earned **\`${reward} Mora\` ${MORA_EMOJI}**${passAnnouncement}`,
-                    allowedMentions: {
-                        users: [interaction.user.id],
-                    },
+                        `🎉 <@${interaction.user.id}> answered correctly and earned **\`${reward} Mora\` ${MORA_EMOJI}**.`,
+                    allowedMentions: { users: [interaction.user.id] },
                 });
             } catch (error) {
-                console.error(
-                    "❌ PUBLIC RESULT FAILED:",
-                    error.message
-                );
+                console.error("❌ PUBLIC RESULT FAILED:", error.message);
             }
         }
-
-        // ----------------------------------------------------
         // PAYMENT
         // ----------------------------------------------------
 

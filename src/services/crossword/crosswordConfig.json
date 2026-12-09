@@ -1,0 +1,20 @@
+{
+  "levelTimesSeconds": [180, 120, 75],
+  "wordsPerLevel": 3,
+  "hintCostMora": 1,
+  "cooldownEnabled": false,
+  "modes": {
+    "reward": {
+      "levelTimesSeconds": [120, 120, 120],
+      "levelRewardsMora": [5, 5, 5],
+      "hintCostMora": 1,
+      "cooldownSeconds": 86400
+    },
+    "practice": {
+      "levelTimesSeconds": [120, 120, 120],
+      "levelRewardsMora": [0, 0, 0],
+      "hintCostMora": 0,
+      "cooldownSeconds": 0
+    }
+  }
+}
