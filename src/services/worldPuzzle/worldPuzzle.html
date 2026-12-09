@@ -353,7 +353,7 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
     <div class="eyebrow">✦ CHALLENGE COMPLETED ✦</div>
     <h2>Well done, explorer!</h2>
     <p class="testnote" id="sharePrompt">Copy the fact and paste it in the club to share your discovery.</p>
-    <p class="testnote" id="practiceCompleteNote" hidden>Practice Mode complete. No fact or reward is provided for practice puzzles.</p>
+    <p class="testnote" id="practiceCompleteNote" hidden>Practice Mode complete. No reward is provided.</p>
     <p class="sub" id="completeSub">You pieced together a little part of the world.</p>
     <div class="share-card" id="shareCard">
       <h3 id="factTitle">A world discovery</h3>
@@ -640,6 +640,9 @@ function showResult() {
   $("shareImageLink").href = puzzle.url;
   $("shareCard").style.display = practiceMode ? "none" : "";
   $("practiceCompleteNote").hidden = !practiceMode;
+  if (practiceMode) {
+    $("practiceCompleteNote").textContent = "Practice complete. Rewards are off rotation for Puzzle today; Puzzle rewards unlock at 00:00 India time. You can still play for practice.";
+  }
   $("sharePrompt").hidden = practiceMode;
   $("rewardReturnNote").hidden = practiceMode;
   $("resultOverlay").classList.add("show");

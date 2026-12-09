@@ -9,6 +9,7 @@ const {
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const store = require("./worldPuzzleStore");
 const puzzlePool = require("./worldPuzzlePool");
+const eventRotation = require("../eventRotation");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
 
 function BASE_URL() {
@@ -57,7 +58,7 @@ function cooldownNotice(seconds) {
     return `Your reward cooldown is **${hours} hour${hours === 1 ? "" : "s"}**. It resets on <t:${resetTimestamp}:F>.\n\nYou can continue playing, but you won't receive any rewards until your cooldown expires.`;
 }
 
-function puzzlePanel() {
+async function puzzlePanel() {
     const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("🧩 World Picture Tile Puzzle Event")
 .setDescription(
     "🌍 Solve country picture tile puzzles and earn Mora!\n" +
@@ -286,6 +287,7 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
     if (!savedSession || savedSession.userId !== identity.userId) { logPuzzleActivity("START BLOCKED", logUser, { reason: "session expired" }); return { status: 401, body: { error: "This Discord puzzle session is no longer active. Reopen Solve in Discord." } }; }
     const attemptId = crypto.randomUUID();
     const practiceMode = savedSession.mode === "practice";
+    const rewardMode = !practiceMode && await eventRotation.isRewardActive("puzzle");
     const uniqueKeysFor = candidate => [
         `puzzle:${`${candidate.country}:${candidate.title}`.toLowerCase()}`,
         `image:${puzzlePool.imageKey(candidate.url)}`,
@@ -333,7 +335,7 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
         return { status: 409, body: { error: "No other picture is available right now. New puzzles are being added; please try again shortly." } };
     }
     const puzzle = availablePuzzles[puzzleIndex];
-    const attempt = { id: attemptId, mode: practiceMode ? "practice" : "play", puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, globalName: savedSession.globalName || identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: practiceMode ? 0 : config.reward, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
+    const attempt = { id: attemptId, mode: rewardMode ? "play" : "practice", rotationPractice: !practiceMode && !rewardMode, puzzleUniqueKeys: reservedKeys, userId: identity.userId, username: identity.username, globalName: savedSession.globalName || identity.username, discordUsername: savedSession.discordUsername || identity.username, difficulty, reward: rewardMode ? config.reward : 0, startedAt: Date.now(), timeLimitSeconds: config.timeLimitSeconds, size: config.size, puzzleIndex, puzzle: puzzle ? { country: puzzle.country, category: puzzle.category, title: puzzle.title, fact: puzzle.fact, url: puzzle.url } : null, status: "playing" };
     attempt.sessionId = identity.sessionId;
     if (!(await store.registerActiveAttempt(attempt))) {
         await store.releasePuzzleReservation(reservedKeys, attempt.id);
@@ -361,7 +363,7 @@ async function markAttemptReady(body) {
     }
     const activeRefreshed = await store.refreshActiveAttempt(attempt.userId, attempt.id, attempt.timeLimitSeconds + 60);
     if (!Number(activeRefreshed)) return { status: 409, body: { error: "This puzzle attempt expired before it was ready. Start another challenge." } };
-    if (attempt.mode !== "practice" && attempt.puzzleUniqueKeys?.length && !(await store.reservePuzzle(attempt.puzzleUniqueKeys, attempt.id, attempt.timeLimitSeconds + 60))) {
+    if (attempt.mode !== "practice" && !attempt.rotationPractice && attempt.puzzleUniqueKeys?.length && !(await store.reservePuzzle(attempt.puzzleUniqueKeys, attempt.id, attempt.timeLimitSeconds + 60))) {
         attempt.status = "expired";
         attempt.expiredAt = Date.now();
         await Promise.all([store.saveAttempt(attempt), store.clearActiveAttempt(attempt.userId, attempt.id)]);
@@ -427,13 +429,13 @@ async function completeAttempt(body) {
     if (!Number.isInteger(moves) || moves < 0 || moves > 100000 || !Number.isInteger(timeSeconds) || timeSeconds < 1 || timeSeconds > attempt.timeLimitSeconds || Date.now() - attempt.startedAt > (attempt.timeLimitSeconds + 15) * 1000) { logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: "invalid solve stats", moves, timeSeconds, attemptId: attempt.id }); return { status: 400, body: { error: "The solve time or move count is invalid." } }; }
     if (Math.abs((Date.now() - attempt.startedAt) / 1000 - timeSeconds) > 5) { logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: "time mismatch", moves, timeSeconds, attemptId: attempt.id }); return { status: 400, body: { error: "The recorded time does not match this attempt." } }; }
     if (attempt.mode === "practice") {
-        Object.assign(attempt, { status: "practice-completed", moves, timeSeconds, solvedAt: Date.now() });
+        Object.assign(attempt, { status: attempt.rotationPractice ? "rotation-practice-completed" : "practice-completed", moves, timeSeconds, solvedAt: Date.now() });
         await store.saveAttempt(attempt);
         await store.clearActiveAttempt(attempt.userId, attempt.id);
         try { await store.saveAttemptHistory(attempt); }
         catch (error) { console.error("🧩 [WORLD PUZZLE] Could not save practice history:", error); }
-        logPuzzleActivity("PRACTICE COMPLETED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, attemptId: attempt.id });
-        return { status: 200, body: { practiceComplete: true, attemptId: attempt.id } };
+        logPuzzleActivity(attempt.rotationPractice ? "ROTATION PRACTICE COMPLETED" : "PRACTICE COMPLETED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, attemptId: attempt.id });
+        return { status: 200, body: { practiceComplete: true, rotationPractice: Boolean(attempt.rotationPractice), attemptId: attempt.id } };
     }
     const code = crypto.randomBytes(5).toString("hex").toUpperCase();
     Object.assign(attempt, { status: "solved", moves, timeSeconds, solvedAt: Date.now(), code });
@@ -470,6 +472,7 @@ async function redeemCode({ userId, username, displayName, client, channelId = n
     const attempt = await store.getAnswerCode(code);
     if (!attempt) { logPuzzleActivity("REWARD CLAIM FAILED", { id: userId, username }, { reason: "code missing or expired" }); return { error: "That code is invalid or expired. Codes last 5 minutes after a solve." }; }
     if (attempt.userId !== String(userId)) { logPuzzleActivity("REWARD CLAIM FAILED", { id: userId, username }, { reason: "different player" }); return { error: "This answer code belongs to another Discord account." }; }
+    if (!(await eventRotation.isRewardActive("puzzle"))) return { error: `Puzzle rewards are currently off rotation. ${await eventRotation.notice("puzzle")} You can keep playing for practice.` };
     const cooldownConfig = store.getCooldownConfig();
     const immune = store.isCooldownImmune(attempt.userId);
     const cooldownHours = store.getRandomCooldownHours(attempt.difficulty);
@@ -782,14 +785,16 @@ async function handlePuzzleComponent(interaction) {
         const remainingCooldown = cooldownConfig.enabled && !store.isCooldownImmune(interaction.user.id)
             ? await store.getCooldownSeconds(interaction.user.id)
             : 0;
+        const rewardActive = await eventRotation.isRewardActive("puzzle");
         const mode = remainingCooldown > 0 ? "practice" : "play";
+        const sessionMode = mode === "play" && !rewardActive ? "practice" : mode;
         await store.createSession({
             id: sessionId,
             userId: interaction.user.id,
             username,
             globalName: interaction.user.globalName || username,
             discordUsername: interaction.user.username,
-            mode,
+            mode: sessionMode,
             createdAt: Date.now(),
             applicationId: interaction.applicationId,
             interactionToken: interaction.token,
@@ -799,14 +804,21 @@ async function handlePuzzleComponent(interaction) {
         });
         await store.setUserSession(interaction.user.id, sessionId);
         const cooldownResetTimestamp = Math.floor((Date.now() + remainingCooldown * 1000) / 1000);
+        const rotationPractice = await eventRotation.isEnabled() && !rewardActive;
         const readyEmbed = new EmbedBuilder()
-            .setColor(remainingCooldown > 0 ? 0xF1C40F : 0x5865F2)
-            .setTitle("\u{1F9E9} Your puzzle is ready")
-            .setDescription(remainingCooldown > 0
+        .setColor(rotationPractice ? 0x5865F2 : remainingCooldown > 0 ? 0xF1C40F : 0x5865F2)
+            .setTitle(rotationPractice
+                ? "⌛ Puzzle Event is off rotation"
+                : remainingCooldown > 0
+                    ? "⌛ You are on Puzzle Reward Mode Cooldown"
+                    : "🧩 Your puzzle is ready")
+            .setDescription(rotationPractice
+                ? `Puzzle rewards are off rotation. ${await eventRotation.notice("puzzle")}\n `
+                : remainingCooldown > 0
                 ? `You're on reward cooldown until <t:${cooldownResetTimestamp}:F> (<t:${cooldownResetTimestamp}:R>). Try **Practice Mode** while you wait.`
                 : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!\nYou will be only **rewarded** for **One Mode**");
         const row = new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 ? "Play Practice Mode" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
+            new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 || rotationPractice ? "Play Practice Mode" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
         );
         await interaction.editReply({ content: "", embeds: [readyEmbed], components: [row] });
         } catch (error) {
@@ -880,7 +892,7 @@ async function handlePuzzleModal(interaction) {
 }
 
 async function postPanel(interaction) {
-    await interaction.editReply(puzzlePanel());
+    await interaction.editReply(await puzzlePanel());
     return true;
 }
 

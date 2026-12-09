@@ -21,8 +21,8 @@ const QUESTION_HISTORY_DAYS = 14;
 const QUESTION_HISTORY_WINDOW_MS = QUESTION_HISTORY_DAYS * 24 * 60 * 60 * 1000;
 
 // Random player cooldown: 12–16 hours.
-const MIN_COOLDOWN_SECONDS = 16 * 60 * 60;
-const MAX_COOLDOWN_SECONDS = 24 * 60 * 60;
+const MIN_COOLDOWN_SECONDS = 6 * 60 * 60;
+const MAX_COOLDOWN_SECONDS = 7 * 60 * 60;
 
 // Fixed cooldown applied after an incorrect answer (5 minutes).
 const Incorrect_Answer_Cooldown = 1 * 60;
@@ -34,7 +34,7 @@ const QUESTION_POOL_MINIMUM = 5;
 // Users who never receive a Mystery Event cooldown.
 const MYSTERY_EVENT_COOLDOWN_IMMUNE = [
     "1295671787375296542",
-    "1242132608574292118",
+    // "1242132608574292118",
     // "759810328791482428"  //kairi
 ];
 

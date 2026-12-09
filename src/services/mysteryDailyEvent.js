@@ -32,6 +32,7 @@ const {
 
     MYSTERY_EVENT_COOLDOWN_IMMUNE,
 } = require("./mysteryDailyEventRedis");
+const eventRotation = require("./eventRotation");
 
 const {
     generateMysteryQuestionBatch,
@@ -59,9 +60,9 @@ let formattedTime;
 
 const MYSTERY_EVENT_ID = "daily-world-mystery";
 
-const EVENT_NAME = "🌍 Daily World Event";
+const EVENT_NAME = "🌍 World Quiz Event";
 
-const EVENT_TYPE = "Mystery Event";
+const EVENT_TYPE = "World Quiz Event";
 
 const REWARD_MIN = 10;
 const REWARD_MAX = 20;
@@ -219,21 +220,20 @@ function createAttemptId() {
 // This message is never edited by the bot.
 // ============================================================
 
-function buildMysteryEventEmbed() {
+async function buildMysteryEventEmbed() {
     return new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle("🌍 DAILY WORLD EVENT!")
+        .setTitle("🌍 WORLD QUIZ EVENT!")
         .setDescription(
             [
                 "━━━━━━━━━━━━━━━━━━━━",
                 "",
-                "🌍 **Daily World Question**",
+                "🌍 **Random World Question**",
                 "",
                 "A question about somewhere around the",
                 "world is waiting to be answered...",
                 "",
                 `🎁 **Reward: Up to ${REWARD_MAX} ${MORA_EMOJI}**`,
-                `⚠️ **Incorrect answer cooldown: ${Incorrect_Answer_Cooldown / 60} minutes**`,
                 "",
                 "<:paimonThink:1505801467435548752> Think you know the answer?",
                 "",
@@ -242,7 +242,7 @@ function buildMysteryEventEmbed() {
         )
         .setFooter({
             text:
-                "Daily question • Up to 20 Mora per attempt • Certain Cooldown after every attempt • Earn upto 100 Mora",
+                "World Quiz Event • Earn up to 100 Mora",
         });
 }
 
@@ -267,9 +267,10 @@ function buildRevealButton() {
 // ============================================================
 
 function buildQuestionEmbed(question, attemptId, newQuestionRequests = 0) {
+    const rotationPromise = eventRotation.notice("mystery");
     return new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle("🌍 YOUR DAILY QUESTION")
+        .setTitle("🌍 YOUR WORLD QUIZ QUESTION")
         .setDescription(
             [
                 `**${question.question}**`,
@@ -280,8 +281,7 @@ function buildQuestionEmbed(question, attemptId, newQuestionRequests = 0) {
         )
         .setFooter({
             text:
-                `Category: ${question.category} • ` +
-                "1 Minute Cooldown for Incorrect Answers",
+                `Category: ${question.category}`,
         });
 }
 
@@ -339,6 +339,12 @@ async function handleMysteryNewQuestion(interaction) {
     const attemptId = interaction.customId.split(":")[1];
     const userId = interaction.user.id;
     await interaction.deferUpdate();
+
+    if (!(await eventRotation.isRewardActive("mystery"))) {
+        const unlock = eventRotation.windowAt().end;
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        return true;
+    }
 
     const attempt = await getMysteryAttempt(attemptId);
     if (!attempt || attempt.userId !== userId) {
@@ -548,7 +554,7 @@ async function startMysteryEvent(interaction) {
 
         await interaction.editReply({
             embeds: [
-                buildMysteryEventEmbed(),
+                await buildMysteryEventEmbed(),
             ],
             components: [
                 buildRevealButton(),
@@ -631,6 +637,12 @@ async function handleMysteryReveal(interaction) {
     await interaction.deferReply({
         flags: MessageFlags.Ephemeral,
     });
+
+    if (!(await eventRotation.isRewardActive("mystery"))) {
+        const unlock = eventRotation.windowAt().end;
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        return true;
+    }
 
     // --------------------------------------------------------
     // EVENT CHECK
@@ -907,6 +919,12 @@ async function handleMysteryAnswer(interaction) {
         return true;
     }
 
+    if (!(await eventRotation.isRewardActive("mystery"))) {
+        const unlock = eventRotation.windowAt().end;
+        await interaction.followUp({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], flags: MessageFlags.Ephemeral });
+        return true;
+    }
+
     // --------------------------------------------------------
     // USER OWNERSHIP
     // --------------------------------------------------------
@@ -981,8 +999,7 @@ async function handleMysteryAnswer(interaction) {
 
     let cooldownSeconds = 0;
 
-    if (isCorrect) {
-        const immune =
+    if (isCorrect) {        const immune =
             MYSTERY_EVENT_COOLDOWN_IMMUNE.includes(userId);
 
         if (!immune) {
@@ -1053,7 +1070,8 @@ async function handleMysteryAnswer(interaction) {
     // REWARD
     // --------------------------------------------------------
 
-    const reward = isCorrect
+    const rewardActive = await eventRotation.isRewardActive("mystery");
+    const reward = isCorrect && rewardActive
         ? generateReward()
         : 0;
 
@@ -1246,7 +1264,7 @@ async function processMysteryAnswerAfterResponse({
         );
 
         // ----------------------------------------------------
-        if (isCorrect) {
+        if (isCorrect && reward > 0) {
             try {
                 await interaction.followUp({
                     content:
@@ -1260,7 +1278,7 @@ async function processMysteryAnswerAfterResponse({
         // PAYMENT
         // ----------------------------------------------------
 
-        if (isCorrect) {
+        if (isCorrect && reward > 0) {
             try {
                 const transaction =
                     await createPaymentTransaction({

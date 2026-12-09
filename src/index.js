@@ -90,6 +90,7 @@ function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
 }
 const http = require("http");
 const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
+const eventRotation = require("./services/eventRotation");
 const crossword = require("./services/crossword/crossword");
 
 const PORT = process.env.PORT || 3000;
@@ -468,6 +469,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
             }
         }
 
+        if (interaction.commandName === "rotation") accessKey = "rotation";
+
         if (["puzzle", "crossword"].includes(interaction.commandName)) accessKey = "puzzle";
 
         const allowedUsers =
@@ -497,7 +500,25 @@ client.on(Events.InteractionCreate, async (interaction) => {
             catch (error) { console.error("ðŸ§© [WORLD PUZZLE] Command failed:", error); await interaction.editReply("World Puzzle command failed. Please try again.").catch(() => {}); }
             return;
         }
-        if (interaction.commandName === "crossword") {
+
+        if (interaction.commandName === "rotation") {
+            const action = interaction.options.getString("action", true);
+            if (action === "switch") {
+                if (!(await eventRotation.isEnabled())) {
+                    await interaction.reply({ content: "Turn rotations on first with `/rotation action:on`.", flags: MessageFlags.Ephemeral });
+                    return;
+                }
+                const current = await eventRotation.switchCurrentEvent();
+                const activeName = current.activeEvent === "puzzle" ? "Puzzle" : "Mystery";
+                await interaction.reply({ content: `Switched the active reward event to **${activeName}** for the rest of this India calendar day. Automatic alternation resumes at <t:${Math.floor(current.end / 1000)}:F>.`, flags: MessageFlags.Ephemeral });
+                return;
+            }
+            const enabled = action === "on";
+            await eventRotation.setEnabled(enabled);
+            const current = await eventRotation.currentWindow();
+            await interaction.reply({ content: `Mystery/Puzzle reward rotation is now **${enabled ? "ON" : "OFF"}**. ${enabled ? `Today’s active event is ${current.activeEvent === "puzzle" ? "Puzzle" : "Mystery"}; events switch at 00:00 India time.` : "Both events can reward players at any time."}`, flags: MessageFlags.Ephemeral });
+            return;
+        }        if (interaction.commandName === "crossword") {
             try {
                 const action = interaction.options.getString("action", true);
                 if (action === "start" || action === "panel") await interaction.deferReply();

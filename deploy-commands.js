@@ -208,6 +208,12 @@ const commands = [
     // ==========================================
 
     new SlashCommandBuilder()
+        .setName("rotation")
+        .setDescription("Manage the Mystery and Puzzle reward rotation")
+        .addStringOption(option => option.setName("action").setDescription("Manage event rotations").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch current event", value: "switch" }))
+        .toJSON(),
+
+    new SlashCommandBuilder()
         .setName("mysteryevent")
         .setDescription(
             "Manage the 24/7 World Mystery Event"
