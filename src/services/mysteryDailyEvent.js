@@ -159,9 +159,9 @@ function formatDuration(seconds) {
 
 function generateReward() {
     const DROP_RATES = {
-        common: 74,
+        common: 80,
         uncommon: 15,
-        rare: 10,
+        rare: 5,
         jackpot: 1,
     };
 
