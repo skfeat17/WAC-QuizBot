@@ -11,9 +11,9 @@ const redis = new Redis({
 
 const PREFIX = "wac:worldpuzzle:";
 const DIFFICULTIES = {
-    easy: { reward: 10, timeLimitSeconds: 120, size: 3 },
-    medium: { reward: 20, timeLimitSeconds: 90, size: 4 },
-    hard: { reward: 30, timeLimitSeconds: 75, size: 5 },
+    easy: { reward: 10, timeLimitSeconds: 1200, size: 3 },
+    medium: { reward: 20, timeLimitSeconds: 900, size: 4 },
+    hard: { reward: 30, timeLimitSeconds: 750, size: 5 },
 };
 
 const CONFIG_PATH = path.join(__dirname, "worldPuzzleConfig.json");
@@ -94,6 +94,22 @@ async function claimCooldown(userId, hours) {
     return Number(value) === 1;
 }
 async function getCooldownSeconds(userId) { return Math.max(0, Number(await redis.ttl(userCooldownKey(userId))) || 0); }
+async function listActiveCooldowns() {
+    let cursor = 0;
+    const rows = [];
+    do {
+        const result = await redis.scan(cursor, { match: key("cooldown:*"), count: 200 });
+        const keys = Array.isArray(result) ? result[1] || [] : result?.keys || [];
+        cursor = Number(Array.isArray(result) ? result[0] : result?.cursor) || 0;
+        for (const cooldownKey of keys) {
+            const ttl = Number(await redis.ttl(cooldownKey));
+            if (ttl <= 0) continue;
+            const userId = String(cooldownKey).slice(key("cooldown:").length);
+            rows.push({ userId, ttl, expiresAt: Date.now() + ttl * 1000 });
+        }
+    } while (cursor !== 0);
+    return rows.sort((a, b) => a.ttl - b.ttl);
+}
 async function clearCooldown(userId) { return Number(await redis.del(userCooldownKey(userId))) > 0; }
 async function addClaim(claim) {
     const result = await redis.eval(
@@ -288,4 +304,4 @@ async function claimAnswerCode(code, userId, claimedAt, username) {
     return typeof result === "string" ? JSON.parse(result) : result;
 }
 
-module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, getUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAttemptHistory, getAttemptHistory, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, getGloballyUsedPuzzleKeys, reservePuzzle, releasePuzzleReservation, markPuzzleSolved, claimAnswerCode };
+module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, getUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAttemptHistory, getAttemptHistory, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, listActiveCooldowns, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, getGloballyUsedPuzzleKeys, reservePuzzle, releasePuzzleReservation, markPuzzleSolved, claimAnswerCode };

@@ -912,6 +912,16 @@ async function command(interaction) {
             ? `Cleared the World Puzzle reward cooldown for **${target.username}**.`
             : `**${target.username}** does not have an active World Puzzle reward cooldown.`);
     }
+    if (action === "cooldowns") {
+        const cooldowns = await store.listActiveCooldowns();
+        if (!cooldowns.length) return interaction.editReply("There are no active World Puzzle reward cooldowns.");
+        const lines = cooldowns.map((item, index) => `**${index + 1}.** <@${item.userId}> — <t:${Math.floor(item.expiresAt / 1000)}:R>`);
+        const pages = [];
+        for (let i = 0; i < lines.length; i += 40) pages.push(lines.slice(i, i + 40).join("\n"));
+        await interaction.editReply({ content: `**Active World Puzzle cooldowns (${cooldowns.length})**\n${pages[0]}`, allowedMentions: { parse: [] } });
+        for (const page of pages.slice(1)) await interaction.followUp({ content: page, allowedMentions: { parse: [] }, flags: MessageFlags.Ephemeral });
+        return;
+    }
     if (action === "start") {
         const current = await store.getEvent();
         if (current.active) return interaction.editReply("A World Picture Tile Puzzle event is already active.");
