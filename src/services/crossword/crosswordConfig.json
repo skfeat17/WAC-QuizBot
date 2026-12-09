@@ -2,7 +2,7 @@
   "levelTimesSeconds": [180, 120, 75],
   "wordsPerLevel": 3,
   "hintCostMora": 1,
-  "cooldownEnabled": false,
+  "cooldownEnabled": true,
   "modes": {
     "reward": {
       "levelTimesSeconds": [120, 120, 120],
