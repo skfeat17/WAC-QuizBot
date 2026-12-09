@@ -272,6 +272,7 @@ async function resetLevel(body) {
   const identity = verify(body.session); if (!identity) return { status: 401, body: { error: "Session expired." } };
   const saved = await getSession(body.attemptId);
   if (!saved || saved.id !== identity.id || saved.userId !== identity.userId || saved.status !== "playing") return { status: 409, body: { error: "The current crossword cannot be reset now." } };
+  const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Crossword participation: ${ban.reason}` } };
   if (Date.now() > saved.levelDeadline) { saved.status = "failed"; await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 }); return { status: 400, body: { error: "Time is up. Retry the same crossword or get a new one.", timedOut: true } }; }
   const layout = saved.layouts?.[saved.level]; if (!layout) return { status: 404, body: { error: "The current crossword could not be loaded." } };
   saved.solvedWordIds = [];
@@ -333,6 +334,7 @@ async function submitLevel(body, client) {
   const identity = verify(body.session); if (!identity) return { status: 401, body: { error: "Session expired." } };
   const saved = await getSession(body.attemptId);
   if (!saved || saved.id !== identity.id || saved.userId !== identity.userId || saved.status !== "pendingSubmit") return { status: 409, body: { error: "There is no cleared level waiting to advance." } };
+  const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Crossword participation: ${ban.reason}` } };
   const levelNumber = saved.level + 1, finished = levelNumber >= modeTimes(saved).length;
   saved.solvedWordIds = []; saved.pendingReward = 0; saved.pendingHintCost = 0;
   if (!finished) saved.level++;
@@ -345,6 +347,7 @@ async function finishRun(body, client) {
   const identity = verify(body.session); if (!identity) return { status: 401, body: { error: "Session expired." } };
   const saved = await getSession(body.attemptId);
   if (!saved || saved.id !== identity.id || saved.userId !== identity.userId) return { status: 409, body: { error: "This run cannot be ended from its current state." } };
+  const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Crossword participation: ${ban.reason}` } };
   const finishResultKey = key(`run-finish:${saved.id}:${saved.runNo || 0}`), priorResult = await redis.get(finishResultKey);
   if (priorResult?.finished) return { status: 200, body: priorResult };
   if (!["playing", "ready", "pendingSubmit"].includes(saved.status)) return { status: 409, body: { error: "This run cannot be ended from its current state." } };
