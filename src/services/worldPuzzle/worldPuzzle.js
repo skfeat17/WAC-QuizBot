@@ -824,7 +824,7 @@ async function handlePuzzleComponent(interaction) {
                 ? await eventRotation.notice("puzzle")
                 : remainingCooldown > 0
                 ? `You're on reward cooldown until <t:${cooldownResetTimestamp}:F> (<t:${cooldownResetTimestamp}:R>). Try **Practice Mode** while you wait.`
-                : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!\nYou will be only **rewarded** for **One Mode**");
+                : "After solving, your fact appears on the completion screen. Copy it there, then paste it in the club!\n\nYou will be only **rewarded** for **First Attempt** of any Mode you Solve per Cooldown\n\nHigher rewards have higher cooldown");
         const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId(`${OPEN_LINK_PREFIX}${sessionId}`).setLabel(remainingCooldown > 0 || rotationPractice ? "Play Practice Mode (No Reward)" : "Play Reward Mode").setStyle(ButtonStyle.Primary),
         );
