@@ -345,7 +345,7 @@ async function startAttempt(body, availablePuzzles = puzzlePool.getSeedPuzzles()
     await Promise.all([
         store.createAttempt(attempt),
         store.setSessionAttempt(attempt.sessionId, attempt.id),
-        ...(practiceMode ? [] : [store.recordDailyPlay(identity.userId, attempt.startedAt)]),
+        store.recordDailyPlay(identity.userId, attempt.mode, attempt.startedAt),
     ]);
     logPuzzleActivity(practiceMode ? "PRACTICE STARTED" : "PUZZLE STARTED", logUser, { difficulty, reward: attempt.reward, size: `${config.size}x${config.size}`, timeLimitSeconds: config.timeLimitSeconds, attemptId: attempt.id });
     return { status: 200, body: { attemptId: attempt.id, size: config.size, timeLimitSeconds: config.timeLimitSeconds, puzzleIndex, puzzle: attempt.puzzle } };
@@ -636,22 +636,23 @@ function roundedLeaderboardRect(ctx, x, y, width, height, radius) {
 }
 
 async function leaderboardImage(client) {
-    const claims = await store.getDailyClaims();
+    const completedAttempts = await store.getDailyCompletedAttempts();
     const playStats = await store.getDailyPlayStats();
-    const moraDistributed = claims.reduce((total, claim) => total + (Number(claim.reward) || 0), 0);
+    const moraDistributed = (await store.getDailyClaims()).reduce((total, claim) => total + (Number(claim.reward) || 0), 0);
     const icons = await getPuzzleLeaderboardIcons();
     const difficultyPriority = { hard: 0, medium: 1, easy: 2 };
     const comparePuzzleClaims = (a, b) =>
         (difficultyPriority[String(a.difficulty).toLowerCase()] ?? 3) - (difficultyPriority[String(b.difficulty).toLowerCase()] ?? 3) ||
         a.timeSeconds - b.timeSeconds || a.moves - b.moves;
     const bestByPlayer = new Map();
-    for (const claim of claims) {
-        const current = bestByPlayer.get(String(claim.userId));
-        if (!current || comparePuzzleClaims(claim, current) < 0) {
-            bestByPlayer.set(String(claim.userId), claim);
+    for (const attempt of completedAttempts) {
+        const current = bestByPlayer.get(String(attempt.userId));
+        if (!current || comparePuzzleClaims(attempt, current) < 0) {
+            bestByPlayer.set(String(attempt.userId), attempt);
         }
     }
     const entries = [...bestByPlayer.values()]
+        .map(entry => ({ ...entry, daily: playStats.byUser?.[String(entry.userId)] || { attempts: 0, play: 0, practice: 0 } }))
         .sort(comparePuzzleClaims)
         .slice(0, 10);
     const avatars = new Map();
@@ -666,7 +667,7 @@ async function leaderboardImage(client) {
         catch { /* Draw the SVG fallback avatar when the profile image is unavailable. */ }
     }));
 
-    const width = 1000, top = 112, rowHeight = 49;
+    const width = 1000, top = 112, rowHeight = 58;
     const leaderboardSlots = 10;
     const panelHeight = 54 + leaderboardSlots * rowHeight;
     const height = top + panelHeight + 48;
@@ -679,7 +680,7 @@ async function leaderboardImage(client) {
     ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
     ctx.drawImage(icons.puzzle, 42, 28, 52, 52);
     ctx.fillStyle = "#f5f7ff"; ctx.font = "700 30px Sans"; ctx.fillText("WORLD PICTURE TILE PUZZLE", 108, 56);
-    ctx.fillStyle = "#9eafca"; ctx.font = "500 16px Sans"; ctx.fillText("DAILY TOP 10 | HARD > MEDIUM > EASY, THEN FASTEST TIME", 110, 82);
+    ctx.fillStyle = "#9eafca"; ctx.font = "500 16px Sans"; ctx.fillText("DAILY TOP 10 · BEST DIFFICULTY, THEN FASTEST TIME", 110, 82);
 
     const left = 42, rowWidth = 916;
     roundedLeaderboardRect(ctx, left, top, rowWidth, panelHeight, 20);
@@ -688,12 +689,13 @@ async function leaderboardImage(client) {
     ctx.fillStyle = "#7487a4"; ctx.font = "600 11px Sans";
     ctx.fillText("RANK", left + 24, top + 35);
     ctx.fillText("USERNAME", left + 100, top + 35);
-    ctx.fillText("DIFFICULTY", left + 535, top + 35);
-    ctx.textAlign = "right"; ctx.fillText("MOVES", left + 760, top + 35); ctx.fillText("TIME", left + 875, top + 35); ctx.textAlign = "left";
+    ctx.fillText("DIFFICULTY", left + 405, top + 35);
+    ctx.fillText("MODES", left + 510, top + 35);
+    ctx.textAlign = "center"; ctx.fillText("ATTEMPTS", left + 668, top + 35); ctx.fillText("MOVES", left + 770, top + 35); ctx.fillText("TIME", left + 870, top + 35); ctx.textAlign = "left";
 
     for (let i = 0; i < leaderboardSlots; i++) {
         const y = top + 48 + i * rowHeight;
-        roundedLeaderboardRect(ctx, left + 14, y, rowWidth - 28, 42, 10);
+        roundedLeaderboardRect(ctx, left + 14, y, rowWidth - 28, 50, 10);
         const entry = entries[i];
         ctx.fillStyle = entry
             ? (i < 3 ? ["rgba(255,211,95,.12)", "rgba(205,218,235,.10)", "rgba(210,145,105,.10)"][i] : (i % 2 ? "rgba(255,255,255,.025)" : "rgba(255,255,255,.055)"))
@@ -701,31 +703,40 @@ async function leaderboardImage(client) {
         ctx.fill();
         if (!entry) {
             ctx.fillStyle = "#53647e"; ctx.font = "600 12px Sans"; ctx.textAlign = "center";
-            ctx.fillText(String(i + 1).padStart(2, "0"), left + 36, y + 27);
+            ctx.fillText(String(i + 1).padStart(2, "0"), left + 36, y + 31);
             ctx.textAlign = "left"; ctx.fillStyle = "#62728b"; ctx.font = "500 12px Sans";
-            ctx.fillText(entries.length ? "Open spot" : (i === 0 ? "No puzzle solves claimed today" : "Open spot"), left + 115, y + 27);
+            ctx.fillText(entries.length ? "Open spot" : (i === 0 ? "No puzzle solves claimed today" : "Open spot"), left + 115, y + 31);
             continue;
         }
         if (i < 3) ctx.drawImage(icons[["gold", "silver", "bronze"][i]], left + 22, y + 7, 28, 28);
         else { ctx.fillStyle = "#8b9bb5"; ctx.font = "700 13px Sans"; ctx.textAlign = "center"; ctx.fillText(String(i + 1).padStart(2, "0"), left + 36, y + 27); ctx.textAlign = "left"; }
 
         const avatar = avatars.get(String(entry.userId));
-        ctx.save(); ctx.beginPath(); ctx.arc(left + 86, y + 21, 16, 0, Math.PI * 2); ctx.clip();
-        if (avatar) ctx.drawImage(avatar, left + 70, y + 5, 32, 32);
-        else { ctx.fillStyle = "#324766"; ctx.fillRect(left + 70, y + 5, 32, 32); ctx.drawImage(icons.puzzle, left + 75, y + 10, 22, 22); }
+        ctx.save(); ctx.beginPath(); ctx.arc(left + 86, y + 25, 16, 0, Math.PI * 2); ctx.clip();
+        if (avatar) ctx.drawImage(avatar, left + 70, y + 9, 32, 32);
+        else { ctx.fillStyle = "#324766"; ctx.fillRect(left + 70, y + 9, 32, 32); ctx.drawImage(icons.puzzle, left + 75, y + 14, 22, 22); }
         ctx.restore();
         ctx.fillStyle = i === 0 ? "#ffe39a" : "#edf2fb"; ctx.font = "600 15px Sans";
-        ctx.fillText(String(usernames.get(String(entry.userId)) || entry.username || "Unknown player"), left + 115, y + 27, 370);
+        ctx.fillText(String(usernames.get(String(entry.userId)) || entry.username || "Unknown player"), left + 115, y + 23, 270);
+        const bestMode = entry.mode === "practice" ? "Practice" : "Reward";
+        ctx.fillStyle = "#9eafca"; ctx.font = "500 10px Sans";
+        ctx.fillText(`Best: ${bestMode}`, left + 115, y + 40, 270);
 
         const difficulty = String(entry.difficulty || "easy").toLowerCase();
-        const diffColors = { easy: "#62d8a0", medium: "#69b9ff", hard: "#ff948b" };
-        roundedLeaderboardRect(ctx, left + 535, y + 7, 92, 28, 8);
-        ctx.fillStyle = `${diffColors[difficulty] || "#9eafca"}22`; ctx.fill();
-        ctx.fillStyle = diffColors[difficulty] || "#9eafca"; ctx.font = "700 11px Sans"; ctx.textAlign = "center";
-        ctx.fillText(difficulty.toUpperCase(), left + 581, y + 25); ctx.textAlign = "left";
-        ctx.fillStyle = "#c1cde0"; ctx.font = "600 14px Sans"; ctx.textAlign = "right";
-        ctx.fillText(String(entry.moves), left + 760, y + 27);
-        ctx.fillText(`${entry.timeSeconds}s`, left + 875, y + 27); ctx.textAlign = "left";
+        const neutralFill = "rgba(160,183,220,.035)", neutralStroke = "rgba(160,183,220,.12)";
+        const drawBadge = (x, w, text, color = "#c1cde0") => {
+            roundedLeaderboardRect(ctx, x, y + 11, w, 28, 8);
+            ctx.fillStyle = neutralFill; ctx.fill(); ctx.strokeStyle = neutralStroke; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = color; ctx.font = "600 11px Sans"; ctx.textAlign = "center";
+            ctx.fillText(text, x + w / 2, y + 29, w - 10);
+        };
+        const diffColors = { easy: "#a9c4b5", medium: "#aebed0", hard: "#d0aaa7" };
+        drawBadge(left + 405, 92, difficulty.toUpperCase(), diffColors[difficulty] || "#b8c2d1");
+        drawBadge(left + 510, 130, bestMode, "#b8c2d1");
+        drawBadge(left + 650, 72, String(entry.daily.attempts));
+        drawBadge(left + 735, 72, String(entry.moves));
+        drawBadge(left + 820, 76, `${entry.timeSeconds}s`);
+        ctx.textAlign = "left";
     }
     ctx.fillStyle = "#c1cde0"; ctx.font = "600 13px Sans"; ctx.textAlign = "center";
     ctx.fillText(`Players: ${playStats.players}  |  Puzzles played: ${playStats.plays}  |  Mora distributed: ${moraDistributed}`, width / 2, height - 31);

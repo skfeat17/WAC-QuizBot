@@ -138,31 +138,63 @@ async function addDailyClaim(claim) {
     await redis.zadd(dailyKey, { score: claim.claimedAt, member: claim.id });
     await redis.expire(dailyKey, 45 * 24 * 60 * 60);
 }
-async function recordDailyPlay(userId, timestamp = Date.now()) {
+async function recordDailyPlay(userId, mode = "play", timestamp = Date.now()) {
+    if (typeof mode === "number") { timestamp = mode; mode = "play"; }
     const day = dateKey(timestamp);
     const playsKey = key(`daily-plays:${day}`);
     const playersKey = key(`daily-players:${day}`);
+    const normalizedMode = mode === "practice" ? "practice" : "play";
+    const playerKey = key(`daily-player:${day}:${userId}`);
     await Promise.all([
         redis.hincrby(playsKey, "total", 1),
+        redis.hincrby(playsKey, normalizedMode, 1),
         redis.zadd(playersKey, { score: timestamp, member: String(userId) }),
+        redis.hincrby(playerKey, "attempts", 1),
+        redis.hincrby(playerKey, normalizedMode, 1),
     ]);
     await Promise.all([
         redis.expire(playsKey, 45 * 24 * 60 * 60),
         redis.expire(playersKey, 45 * 24 * 60 * 60),
+        redis.expire(playerKey, 45 * 24 * 60 * 60),
     ]);
 }
 async function getDailyPlayStats() {
     const day = dateKey();
-    const [players, plays] = await Promise.all([
-        redis.zcard(key(`daily-players:${day}`)),
-        redis.hget(key(`daily-plays:${day}`), "total"),
+    const [playerIds, plays] = await Promise.all([
+        redis.zrange(key(`daily-players:${day}`), 0, -1),
+        redis.hgetall(key(`daily-plays:${day}`)),
     ]);
-    return { players: Number(players) || 0, plays: Number(plays) || 0 };
+    const records = await Promise.all((playerIds || []).map(userId => redis.hgetall(key(`daily-player:${day}:${userId}`))));
+    const players = (playerIds || []).map((userId, index) => ({
+        userId: String(userId),
+        attempts: Number(records[index]?.attempts) || 0,
+        play: Number(records[index]?.play) || 0,
+        practice: Number(records[index]?.practice) || 0,
+    }));
+    return {
+        players: players.length,
+        plays: Number(plays?.total) || 0,
+        play: Number(plays?.play) || 0,
+        practice: Number(plays?.practice) || 0,
+        byUser: Object.fromEntries(players.map(player => [player.userId, player])),
+    };
 }
 async function getDailyClaims() {
     const ids = await redis.zrange(key(`daily:${dateKey()}`), 0, -1);
     const claims = await Promise.all((ids || []).map((id) => redis.get(key(`claim:${id}`))));
     return claims.filter(Boolean);
+}
+async function getDailyCompletedAttempts() {
+    const day = dateKey();
+    const [historyIds, claims] = await Promise.all([
+        redis.zrange(key("attempt-history:recent"), 0, -1, { rev: true }),
+        getDailyClaims(),
+    ]);
+    const history = await Promise.all((historyIds || []).map(id => redis.get(key(`attempt-history:record:${id}`))));
+    const todayRecords = history.filter(record => record && dateKey(Number(record.solvedAt)) === day);
+    const byId = new Map(todayRecords.map(record => [String(record.id), record]));
+    for (const claim of claims) byId.set(String(claim.id), claim);
+    return [...byId.values()];
 }
 async function getClaim(attemptId) { return redis.get(key(`claim:${attemptId}`)); }
 async function markClaimAnnouncementSent(attemptId) {
@@ -304,4 +336,4 @@ async function claimAnswerCode(code, userId, claimedAt, username) {
     return typeof result === "string" ? JSON.parse(result) : result;
 }
 
-module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, getUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAttemptHistory, getAttemptHistory, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, listActiveCooldowns, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, getGloballyUsedPuzzleKeys, reservePuzzle, releasePuzzleReservation, markPuzzleSolved, claimAnswerCode };
+module.exports = { redis, DIFFICULTIES, getCooldownConfig, getRandomCooldownHours, isCooldownImmune, getEvent, setEvent, createSession, getSession, updateSession, setUserSession, setSessionAttempt, getSessionAttempt, createAttempt, registerActiveAttempt, clearActiveAttempt, refreshActiveAttempt, getAttempt, saveAttempt, saveAttemptHistory, getAttemptHistory, saveAnswerCode, getAnswerCode, takeAnswerCode, claimCooldown, getCooldownSeconds, listActiveCooldowns, clearCooldown, addClaim, addDailyClaim, recordDailyPlay, getDailyPlayStats, getClaims, getDailyClaims, getDailyCompletedAttempts, getClaim, markClaimAnnouncementSent, getSeenPuzzleImages, markPuzzleImageSeen, markPuzzleSeen, getGloballyUsedPuzzleKeys, reservePuzzle, releasePuzzleReservation, markPuzzleSolved, claimAnswerCode };
