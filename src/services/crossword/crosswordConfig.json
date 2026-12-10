@@ -5,7 +5,7 @@
   "cooldownEnabled": true,
   "cooldownRangeHours": {
     "min": 12,
-    "max": 20
+    "max": 16
   },
   "modes": {
     "reward": {

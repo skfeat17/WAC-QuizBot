@@ -8,6 +8,7 @@ const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBu
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
 const { COMMAND_ACCESS } = require("../COMMAND_ACCESS");
+const { getActiveRewardCooldowns, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours } = require("./crosswordCooldownAdmin");
 
 const PANEL = "crossword:play";
 const REWARD_MODE = "crossword:play:reward";
@@ -523,7 +524,7 @@ async function handleButton(interaction) {
     if (!launch) { await interaction.editReply("A crossword is already being prepared for you. Please wait a moment."); return true; }
     try {
       const session = await createSession(interaction, mode);
-      if (cooldownSeconds > 0) await redis.set(cooldownKey, "1", { ex: cooldownSeconds });
+      if (cooldownSeconds > 0) await redis.set(cooldownKey, "1", { ex: cooldownFor(mode) });
       const readyEmbed = new EmbedBuilder().setColor(0x5865F2).setTitle("🔠 Your crossword is ready").setDescription(mode === "reward" ? `Solve the crossword to earn up to **${maxRunReward(session)} Mora**. Hints cost **${hintCost(session)} Mora** each.` : "Practice mode is active. Solve with no Mora rewards or hint costs.").setFooter({ text: mode === "reward" ? "Your reward and announcement will be submitted when you end the run." : "Practice mode does not create a payment or public announcement." });
       await interaction.editReply({ content: "", embeds: [readyEmbed], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`${LINK}${session.id}`).setLabel("Create Crossword Challenge").setStyle(ButtonStyle.Primary))] });
     } catch (error) { log("SESSION SETUP FAILED", interaction.user, { reason: error.message }); await interaction.editReply("Could not prepare this crossword. Please try again.").catch(() => { }); }
@@ -552,6 +553,28 @@ async function command(interaction) {
     const cleared = Number(await redis.del(key(`mode-cooldown:reward:${user.id}`))) > 0;
     return interaction.editReply(cleared ? `Cleared Reward Mode cooldown for <@${user.id}>.` : `<@${user.id}> has no active Reward Mode cooldown.`);
   }
+  if (action === "listcooldowns") {
+    const cooldowns = await getActiveRewardCooldowns();
+    if (!cooldowns.length) return interaction.editReply("There are no active Crossword Reward Mode cooldowns.");
+    const lines = await Promise.all(cooldowns.map(async ({ userId, ttl }) => {
+      const hours = Math.floor(ttl / 3600), minutes = Math.floor((ttl % 3600) / 60);
+      const user = await interaction.client.users.fetch(String(userId)).catch(() => null);
+      const name = user?.globalName || user?.username || `Unknown user (${userId})`;
+      return `• **${name}** — ${hours}h ${minutes}m remaining`;
+    }));
+    const pages = [];
+    let page = `**Active Crossword Reward Mode cooldowns (${cooldowns.length})**\n`;
+    for (const line of lines) {
+      if (page.length + line.length + 1 > 1800) { pages.push(page); page = ""; }
+      page += `${line}\n`;
+    }
+    if (page) pages.push(page);
+    await interaction.editReply({ content: pages[0], allowedMentions: { parse: [] } });
+    for (const content of pages.slice(1)) {
+      await interaction.followUp({ content, flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+    }
+    return;
+  }
   if (action === "statistics") { const ids = await redis.keys(key("claim:*")); const claims = await Promise.all(ids.map(id => redis.get(id))); const valid = claims.filter(Boolean); return interaction.editReply(`**Crossword Challenge statistics**\nLevels cleared: **${valid.length}**\nMora awarded: **${valid.reduce((sum, c) => sum + Number(c.reward || 0), 0)}**`); }
   if (action === "search") {
     const query = (interaction.options.getString("query") || "").trim().toLowerCase();
@@ -566,4 +589,4 @@ async function command(interaction) {
   }
 }
 function isAdmin(userId) { return (COMMAND_ACCESS.puzzle || []).map(String).includes(String(userId)); }
-module.exports = { panel, command, isAdmin, handleButton, verify, page, startAttempt, completeLevel, submitLevel, finishRun, resetLevel, requestHint, abandon, retryLevel, newRun, generateRunLayouts };
+module.exports = { panel, command, isAdmin, handleButton, verify, page, startAttempt, completeLevel, submitLevel, finishRun, resetLevel, requestHint, abandon, retryLevel, newRun, generateRunLayouts, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours };

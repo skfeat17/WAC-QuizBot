@@ -399,6 +399,7 @@ const commands = [
                 { name: "End", value: "end" },
                 { name: "Post Panel", value: "panel" },
                 { name: "Clear Cooldown", value: "clearcooldown" },
+                { name: "List Active Cooldowns", value: "listcooldowns" },
                 { name: "Statistics", value: "statistics" },
                 { name: "Search Rewards", value: "search" },
             )
