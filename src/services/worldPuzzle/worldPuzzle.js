@@ -61,8 +61,7 @@ function cooldownNotice(seconds) {
 async function puzzlePanel() {
     const embed = new EmbedBuilder().setColor(0x5865F2).setTitle("🧩 World Picture Tile Puzzle Event")
 .setDescription(
-    "🌍 Solve country picture tile puzzles and earn Mora!\n" +
-    "🧩 Solve a puzzle to claim automatically. Use **Claim Reward** if you need to retry."
+    "🌍 Solve country picture tile puzzles and earn Mora!\n" 
 )
 .addFields(
     {
@@ -74,13 +73,11 @@ async function puzzlePanel() {
         inline: true
     }
 ).setFooter({
-    text: "🔄 1 swap = 1 move • ⏳ Cooldown limits rewards, not play!"
+    text: "🔄 1 swap = 1 move • ⏳ Cooldown limits rewards, not play! • ⚠️ One difficulty rewarded per cooldown."
 });;
     const row = new ActionRowBuilder().addComponents(
         new ButtonBuilder().setCustomId(OPEN_ID).setLabel("\u{1F9E9} Solve").setStyle(ButtonStyle.Primary),
-        new ButtonBuilder().setCustomId(CLAIM_ID).setLabel("\u{1F381} Claim Reward").setStyle(ButtonStyle.Success),
         new ButtonBuilder().setCustomId(LEADERBOARD_ID).setLabel("\u{1F3C6} Leaderboard").setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(GUIDE_ID).setLabel("\u{1F4D6} Guide").setStyle(ButtonStyle.Secondary),
     );
     return { embeds: [embed], components: [row] };
 }
