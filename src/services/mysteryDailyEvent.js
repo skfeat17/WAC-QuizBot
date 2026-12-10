@@ -640,7 +640,7 @@ async function handleMysteryReveal(interaction) {
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
         const unlock = eventRotation.windowAt().end;
-        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Quiz Event Off Rotation").setDescription(`**World Quiz** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
         return true;
     }
 
