@@ -342,7 +342,7 @@ async function handleMysteryNewQuestion(interaction) {
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
         const unlock = eventRotation.windowAt().end;
-        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Quiz Event is Off Rotation").setDescription(`**World Quiz** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
         return true;
     }
 
@@ -1268,7 +1268,7 @@ async function processMysteryAnswerAfterResponse({
             try {
                 await interaction.followUp({
                     content:
-                        `🎉 <@${interaction.user.id}> answered correctly and earned **\`${reward} Mora\` ${MORA_EMOJI}**.`,
+                        `🎉 <@${interaction.user.id}> answered correctly and earned ${MORA_EMOJI} **\`${reward} Mora\` **.`,
                     allowedMentions: { users: [interaction.user.id] },
                 });
             } catch (error) {
