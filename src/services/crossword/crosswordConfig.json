@@ -3,6 +3,10 @@
   "wordsPerLevel": 3,
   "hintCostMora": 1,
   "cooldownEnabled": true,
+  "cooldownRangeHours": {
+    "min": 12,
+    "max": 20
+  },
   "modes": {
     "reward": {
       "levelTimesSeconds": [120, 120, 120],

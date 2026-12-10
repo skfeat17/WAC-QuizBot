@@ -21,7 +21,17 @@ function modeTimes(saved) { return modeConfig(saved?.mode).levelTimesSeconds; }
 function levelReward(saved, index = Number(saved?.level) || 0) { const config = modeConfig(saved?.mode); return Number(config.levelRewardsMora?.[index] ?? config.levelRewardMora) || 0; }
 function maxRunReward(saved) { return modeTimes(saved).reduce((sum, _, index) => sum + levelReward(saved, index), 0); }
 function hintCost(saved) { return Number(modeConfig(saved?.mode).hintCostMora ?? CROSSWORD_CONFIG.hintCostMora) || 0; }
-function cooldownFor(mode) { return CROSSWORD_CONFIG.cooldownEnabled ? Math.max(0, Number(modeConfig(mode).cooldownSeconds) || 0) : 0; }
+function cooldownFor(mode, randomize = true) {
+  if (!CROSSWORD_CONFIG.cooldownEnabled) return 0;
+  const config = modeConfig(mode);
+  if (mode !== "reward" || config.cooldownRangeHours == null && CROSSWORD_CONFIG.cooldownRangeHours == null) {
+    return Math.max(0, Number(config.cooldownSeconds) || 0);
+  }
+  const range = config.cooldownRangeHours || CROSSWORD_CONFIG.cooldownRangeHours;
+  const min = Math.max(0, Number(range.min) || 0);
+  const max = Math.max(min, Number(range.max) || min);
+  return randomize ? Math.floor(min + Math.random() * (max - min + 1)) * 3600 : max * 3600;
+}
 const baseUrl = () => (process.env.WORLD_PUZZLE_URL || process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? `https://${process.env.RAILWAY_PUBLIC_DOMAIN}` : `http://localhost:${process.env.PORT || 3000}`)).replace(/\/$/, "");
 function log(action, user, extra = {}) { console.log("🔠 [CROSSWORD]", action, `${user?.username || "unknown"} (${user?.id || "unknown"})`, JSON.stringify(extra)); }
 function rememberRunInteraction(sessionId, interaction) {
@@ -142,6 +152,23 @@ async function rememberUserWords(userId, words) {
   const prior = await getUserUsedWords(userId);
   const all = [...new Set([...prior, ...words.map(word => String(word).toUpperCase())])];
   await redis.set(key(`used-words:${userId}`), all.slice(-USER_WORD_HISTORY_LIMIT));
+}
+async function getUniqueLearntWord(session) {
+  const entries = shuffle((session.layouts || []).flatMap(layout => layout.entries || []));
+  for (const entry of entries) {
+    if (typeof entry.clue !== "string" || !entry.clue.trim()) continue;
+    const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true, ex: 315360000 });
+    if (reservation === "OK") return { word: entry.word, clue: learnedWordDefinition(entry.clue) };
+  }
+  return null;
+}
+function learnedWordDefinition(clue) {
+  let text = String(clue).replace(/\s+/g, " ").trim().replace(/^(?:geography|history|landmarks?|food):\s*/i, "");
+  text = text.replace(/^(?:which|what)\s+(?:country|city|river|continent|mountain|island|landmark|food|dish|place|region|nation)\s+(?:is|was)\s+/i, "");
+  text = text.replace(/^(?:the\s+country\s+that\s+)?(?:is\s+)?home\s+to\s+/i, "Country home to ");
+  text = text.replace(/^what\s+is\s+the\s+capital\s+of\s+/i, "Capital of ");
+  text = text.replace(/[?!.]+$/, "");
+  return text ? text[0].toUpperCase() + text.slice(1) : String(clue).trim();
 }
 async function generateRewardLayoutsForUser(userId) {
   const lockKey = key(`used-words-lock:${userId}`), lockId = crypto.randomUUID();
@@ -360,6 +387,8 @@ async function finishRun(body, client) {
   const allLevelsCleared = (saved.clearedLevels || []).length >= modeTimes(saved).length;
   const elapsedSeconds = Math.max(1, (Number(saved.runElapsedSeconds) || 0) + (saved.status === "playing" && saved.startedAt ? Math.max(0, Math.floor((Date.now() - Number(saved.startedAt)) / 1000)) : 0));
   try {
+    if (saved.mode === "reward" && !saved.learntWord) saved.learntWord = await getUniqueLearntWord(saved);
+    await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 });
     const payment = await queueCrosswordRunPayment({ client, saved, totalReward, endingLevel, allLevelsCleared, now: Date.now() });
     const publicAnnouncementKey = key(`public-announcement:${saved.id}:${saved.runNo || 0}`);
     if (!await redis.get(publicAnnouncementKey)) {
@@ -372,7 +401,7 @@ async function finishRun(body, client) {
     catch (leaderboardError) { console.warn("[CROSSWORD] Could not update leaderboard:", leaderboardError.message); }
     try { await recordDailyMora(saved, totalReward, payment.createdAt || Date.now()); }
     catch (statsError) { console.warn("[CROSSWORD] Could not update daily reward stats:", statsError.message); }
-    const result = { finished: true, totalReward, level: endingLevel, elapsedSeconds, paymentQueued: true, transactionId: payment.transactionId || null };
+    const result = { finished: true, totalReward, level: endingLevel, elapsedSeconds, paymentQueued: true, transactionId: payment.transactionId || null, learntWord: saved.learntWord || null };
     await redis.set(finishResultKey, result, { ex: 315360000 });
     return { status: 200, body: result };
   } catch (error) {
@@ -479,7 +508,7 @@ async function handleButton(interaction) {
     const event = await redis.get(key("event")); if (!event?.active) { await interaction.reply({ content: "The Crossword Challenge is not active right now.", flags: MessageFlags.Ephemeral }); return true; }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const mode = interaction.customId === PRACTICE_MODE ? "practice" : "reward";
-    const cooldownSeconds = cooldownFor(mode);
+    const cooldownSeconds = cooldownFor(mode, false);
     const cooldownKey = key(`mode-cooldown:${mode}:${interaction.user.id}`);
     const launchKey = key(`mode-launch:${mode}:${interaction.user.id}`);
     if (cooldownSeconds > 0) {
