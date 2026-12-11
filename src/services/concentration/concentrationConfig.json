@@ -8,8 +8,8 @@
   },
   "rewardCooldown": {
     "enabled": true,
-    "minHours": 5,
-    "maxHours": 6,
+    "minHours": 8,
+    "maxHours": 12,
     "immuneUserIds": []
   }
 }
