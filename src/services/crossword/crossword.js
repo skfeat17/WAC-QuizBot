@@ -4,6 +4,7 @@ const path = require("path");
 const { redis, key } = require("./crosswordStore");
 const { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi } = require("./crosswordPool");
 const CROSSWORD_CONFIG = require("./crosswordConfig.json");
+const eventRotation = require("../eventRotation");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
@@ -508,7 +509,9 @@ async function handleButton(interaction) {
     const ban = await isQuizBanned(redis, interaction.user.id); if (ban.banned) { await interaction.reply({ embeds: [createBanNoticeEmbed(ban, "Crossword Challenge")], flags: MessageFlags.Ephemeral }); return true; }
     const event = await redis.get(key("event")); if (!event?.active) { await interaction.reply({ content: "The Crossword Challenge is not active right now.", flags: MessageFlags.Ephemeral }); return true; }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const mode = interaction.customId === PRACTICE_MODE ? "practice" : "reward";
+    let mode = interaction.customId === PRACTICE_MODE ? "practice" : "reward";
+    const rotationPractice = mode === "reward" && !(await eventRotation.isRewardActive("crossword"));
+    if (rotationPractice) mode = "practice";
     const cooldownSeconds = cooldownFor(mode, false);
     const cooldownKey = key(`mode-cooldown:${mode}:${interaction.user.id}`);
     const launchKey = key(`mode-launch:${mode}:${interaction.user.id}`);
@@ -525,7 +528,7 @@ async function handleButton(interaction) {
     try {
       const session = await createSession(interaction, mode);
       if (cooldownSeconds > 0) await redis.set(cooldownKey, "1", { ex: cooldownFor(mode) });
-      const readyEmbed = new EmbedBuilder().setColor(0x5865F2).setTitle("🔠 Your crossword is ready").setDescription(mode === "reward" ? `Solve the crossword to earn up to **${maxRunReward(session)} Mora**. Hints cost **${hintCost(session)} Mora** each.` : "Practice mode is active. Solve with no Mora rewards or hint costs.").setFooter({ text: mode === "reward" ? "Your reward and announcement will be submitted when you end the run." : "Practice mode does not create a payment or public announcement." });
+      const readyEmbed = new EmbedBuilder().setColor(0x5865F2).setTitle(rotationPractice ? "Crossword is off Rotation" : "🔠 Your crossword is ready").setDescription(mode === "reward" ? `Solve the crossword to earn up to **${maxRunReward(session)} Mora**. Hints cost **${hintCost(session)} Mora** each.` : rotationPractice ? `${await eventRotation.notice("crossword")} Practice mode is active with no Mora rewards or hint costs.` : "Practice mode is active. Solve with no Mora rewards or hint costs.").setFooter({ text: mode === "reward" ? "Your reward and announcement will be submitted when you end the run." : "Practice mode does not create a payment or public announcement." });
       await interaction.editReply({ content: "", embeds: [readyEmbed], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`${LINK}${session.id}`).setLabel("Create Crossword Challenge").setStyle(ButtonStyle.Primary))] });
     } catch (error) { log("SESSION SETUP FAILED", interaction.user, { reason: error.message }); await interaction.editReply("Could not prepare this crossword. Please try again.").catch(() => { }); }
     finally { await redis.del(launchKey).catch(() => { }); }

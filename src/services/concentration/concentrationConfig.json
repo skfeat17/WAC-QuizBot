@@ -1,0 +1,14 @@
+{
+  "inputIdleDelayMs": 3000,
+  "moraPerCorrectWord": 1,
+  "trialMode": {
+    "availability": "first-time"
+
+  },
+  "rewardCooldown": {
+    "enabled": true,
+    "minHours": 5,
+    "maxHours": 6,
+    "immuneUserIds": []
+  }
+}

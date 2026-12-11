@@ -92,6 +92,7 @@ const http = require("http");
 const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
 const eventRotation = require("./services/eventRotation");
 const crossword = require("./services/crossword/crossword");
+const concentration = require("./services/concentration/concentration");
 
 const PORT = process.env.PORT || 3000;
 
@@ -103,6 +104,14 @@ http.createServer(async (req, res) => {
     }
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/crossword/")) {
         res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "OPTIONS" && url.pathname.startsWith("/api/concentration/")) {
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "GET" && url.pathname === "/concentration") {
+        const html = await concentration.page(url.searchParams.get("session") || "");
+        if (!html) { res.writeHead(401, { "content-type": "text/plain; charset=utf-8" }); res.end("Open this challenge from the private Discord panel."); return; }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(html); return;
     }
     if (req.method === "GET" && url.pathname === "/crossword") {
         const html = crossword.page(url.searchParams.get("session") || "");
@@ -163,6 +172,16 @@ http.createServer(async (req, res) => {
                                 : await crossword.completeLevel(body, client);
                 sendJson(result.status, result.body);
             } catch (error) { console.error("[CROSSWORD] HTTP request failed:", error); sendJson(500, { error: "Crossword service is temporarily unavailable." }); }
+        }); return;
+    }
+    if (req.method === "POST" && ["/api/concentration/start", "/api/concentration/submit", "/api/concentration/finalize"].includes(url.pathname)) {
+        let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 100000) req.destroy(); });
+        req.on("end", async () => {
+            try {
+                const body = JSON.parse(raw || "{}");
+                const result = url.pathname.endsWith("/start") ? await concentration.start(body) : url.pathname.endsWith("/finalize") ? await concentration.finalize(body, client) : await concentration.submit(body, client);
+                sendJson(result.status, result.body);
+            } catch (error) { console.error("[CONCENTRATION] HTTP request failed:", error); sendJson(500, { error: "Concentration Challenge is temporarily unavailable." }); }
         }); return;
     }
     res.writeHead(200);
@@ -294,6 +313,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         catch (error) { console.error("ðŸ§© [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await crossword.handleButton(interaction)) return; }
         catch (error) { console.error("[CROSSWORD] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Crossword action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
+        try { if (await concentration.handleButton(interaction)) return; }
+        catch (error) { console.error("[CONCENTRATION] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Concentration Challenge action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
     }
     if (interaction.isModalSubmit()) {
         try { if (await worldPuzzle.handlePuzzleModal(interaction)) return; }
@@ -472,12 +493,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (interaction.commandName === "rotation") accessKey = "rotation";
 
         if (["puzzle", "crossword"].includes(interaction.commandName)) accessKey = "puzzle";
+        if (interaction.commandName === "concentration") accessKey = "concentration";
 
         const allowedUsers =
             COMMAND_ACCESS[accessKey] || [];
 
-        if (["puzzle", "crossword"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
-            await interaction.reply({ content: `You are not authorized to manage the ${interaction.commandName === "puzzle" ? "World Puzzle" : "Crossword Challenge"} event.`, flags: MessageFlags.Ephemeral }); return;
+        if (["puzzle", "crossword", "concentration"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
+            const eventName = interaction.commandName === "puzzle" ? "World Puzzle" : interaction.commandName === "crossword" ? "Crossword Challenge" : "Concentration Challenge";
+            await interaction.reply({ content: `You are not authorized to manage the ${eventName} event.`, flags: MessageFlags.Ephemeral }); return;
         }
 
         if (!allowedUsers.includes(interaction.user.id)) {
@@ -502,23 +525,37 @@ client.on(Events.InteractionCreate, async (interaction) => {
         }
 
         if (interaction.commandName === "rotation") {
-            const action = interaction.options.getString("action", true);
-            if (action === "switch") {
-                if (!(await eventRotation.isEnabled())) {
-                    await interaction.reply({ content: "Turn rotations on first with `/rotation action:on`.", flags: MessageFlags.Ephemeral });
+            try {
+                await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                const group = interaction.options.getString("group", true);
+                const action = interaction.options.getString("action", true);
+                if (action === "switch") {
+                    const current = await eventRotation.switchCurrentEvent(group);
+                    const activeGame = current.activeGames[group];
+                    const pairedGame = eventRotation.GROUPS[group].games.find(game => game !== activeGame);
+                    await interaction.editReply(`Rotation within **${eventRotation.GROUPS[group].name}** switched. **${eventRotation.GAME_NAMES[activeGame]}** rewards are now ON; **${eventRotation.GAME_NAMES[pairedGame]}** rewards are OFF until the next switch or daily rotation.`);
                     return;
                 }
-                const current = await eventRotation.switchCurrentEvent();
-                const activeName = current.activeEvent === "puzzle" ? "Puzzle" : "Mystery";
-                await interaction.reply({ content: `Switched the active reward event to **${activeName}** for the rest of this India calendar day. Automatic alternation resumes at <t:${Math.floor(current.end / 1000)}:F>.`, flags: MessageFlags.Ephemeral });
-                return;
+                const enabled = action === "on";
+                await eventRotation.setGroupEnabled(group, enabled);
+                const current = await eventRotation.currentWindow();
+                await interaction.editReply(`Rotation for **${eventRotation.GROUPS[group].name}** is now **${enabled ? "ON" : "OFF"}**. ${enabled ? `Active game: **${eventRotation.GAME_NAMES[current.activeGames[group]]}**.` : "Both games in this group can reward players."}`);
+            } catch (error) {
+                console.error("[ROTATION] Command failed:", error);
+                await interaction.editReply("Could not update the reward rotation. Please try again.").catch(() => {});
             }
-            const enabled = action === "on";
-            await eventRotation.setEnabled(enabled);
-            const current = await eventRotation.currentWindow();
-            await interaction.reply({ content: `Mystery/Puzzle reward rotation is now **${enabled ? "ON" : "OFF"}**. ${enabled ? `Today’s active event is ${current.activeEvent === "puzzle" ? "Puzzle" : "Mystery"}; events switch at 00:00 India time.` : "Both events can reward players at any time."}`, flags: MessageFlags.Ephemeral });
             return;
-        }        if (interaction.commandName === "crossword") {
+        }
+        if (interaction.commandName === "concentration") {
+            try {
+                const action = interaction.options.getString("action", true);
+                if (action === "start" || action === "panel") await interaction.deferReply();
+                else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                await concentration.command(interaction);
+            } catch (error) { console.error("[CONCENTRATION] Command failed:", error); await interaction.editReply("Concentration Challenge command failed. Please try again.").catch(() => {}); }
+            return;
+        }
+        if (interaction.commandName === "crossword") {
             try {
                 const action = interaction.options.getString("action", true);
                 if (action === "start" || action === "panel") await interaction.deferReply();

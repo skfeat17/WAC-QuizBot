@@ -1,4 +1,4 @@
-// deploy-commands.js
+﻿// deploy-commands.js
 require("dotenv").config();
 const { banCommand } = require("./src/services/quizBan");
 const {
@@ -209,8 +209,9 @@ const commands = [
 
     new SlashCommandBuilder()
         .setName("rotation")
-        .setDescription("Manage the Mystery and Puzzle reward rotation")
-        .addStringOption(option => option.setName("action").setDescription("Manage event rotations").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch current event", value: "switch" }))
+        .setDescription("Manage reward rotation groups")
+        .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Quiz", value: "puzzle" }, { name: "Crossword + Concentration", value: "concentration" }))
+        .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active group").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
         .toJSON(),
 
     new SlashCommandBuilder()
@@ -384,6 +385,27 @@ const commands = [
         .addUserOption(option => option
             .setName("user")
             .setDescription("User whose World Puzzle reward cooldown should be cleared")
+            .setRequired(false)
+        )
+        .toJSON(),
+    new SlashCommandBuilder()
+        .setName("concentration")
+        .setDescription("Manage the World Concentration Challenge event")
+        .addStringOption(option => option
+            .setName("action")
+            .setDescription("Choose what to do with the Concentration Challenge")
+            .setRequired(true)
+            .addChoices(
+                { name: "Start", value: "start" },
+                { name: "End", value: "end" },
+                { name: "Post Panel", value: "panel" },
+                { name: "Clear Cooldown", value: "clearcooldown" },
+                { name: "List Active Cooldowns", value: "listcooldowns" },
+            )
+        )
+        .addUserOption(option => option
+            .setName("user")
+            .setDescription("User whose Concentration reward cooldown should be cleared")
             .setRequired(false)
         )
         .toJSON(),
