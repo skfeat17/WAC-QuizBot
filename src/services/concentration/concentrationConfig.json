@@ -1,6 +1,7 @@
 {
   "inputIdleDelayMs": 3000,
   "moraPerCorrectWord": 1,
+  "maxRewardedWordsPerSession": 50,
   "trialMode": {
     "availability": "first-time"
 

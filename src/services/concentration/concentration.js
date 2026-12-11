@@ -31,6 +31,7 @@ const dbKey = suffix => key(`${PREFIX}${suffix}`);
 function getCooldownConfig() { const raw = GAME_CONFIG.rewardCooldown || {}; const minHours = Math.max(0, Math.floor(Number(raw.minHours ?? 5) || 0)); return { enabled: raw.enabled !== false, minHours, maxHours: Math.max(minHours, Math.floor(Number(raw.maxHours ?? 6) || 0)), immuneUserIds: Array.isArray(raw.immuneUserIds) ? raw.immuneUserIds.map(String) : [] }; }
 function isCooldownImmune(userId) { return getCooldownConfig().immuneUserIds.includes(String(userId)); }
 function moraPerCorrectWord() { return Math.max(1, Math.floor(Number(GAME_CONFIG.moraPerCorrectWord ?? 1) || 1)); }
+function maxRewardedWordsPerSession() { return Math.max(0, Math.floor(Number(GAME_CONFIG.maxRewardedWordsPerSession ?? 10) || 0)); }
 function cooldownKey(userId) { return dbKey(`cooldown:${userId}`); }
 async function getCooldownSeconds(userId) { return Math.max(0, Number(await redis.ttl(cooldownKey(userId))) || 0); }
 async function claimCooldown(userId, sessionId) { const config = getCooldownConfig(); if (!config.enabled || isCooldownImmune(userId)) return { claimed: true, hours: 0 }; const hours = config.maxHours <= config.minHours ? config.minHours : crypto.randomInt(config.minHours, config.maxHours + 1); if (hours <= 0) return { claimed: true, hours: 0 }; const created = await redis.set(cooldownKey(userId), { createdAt: Date.now(), hours, sessionId: String(sessionId) }, { nx: true, ex: hours * 3600 }); return { claimed: Boolean(created), hours: created ? hours : 0 }; }
@@ -287,7 +288,7 @@ async function page(token) {
     .replace("__SESSION_JSON__", JSON.stringify(token))
     .replace("__SESSION_ID_JSON__", JSON.stringify(identity.id))
     .replace("__CATEGORIES_JSON__", JSON.stringify(categories))
-    .replace("__GAME_CONFIG_JSON__", JSON.stringify({ inputIdleDelayMs: GAME_CONFIG.inputIdleDelayMs, moraPerCorrectWord: moraPerCorrectWord() }))
+    .replace("__GAME_CONFIG_JSON__", JSON.stringify({ inputIdleDelayMs: GAME_CONFIG.inputIdleDelayMs, moraPerCorrectWord: moraPerCorrectWord(), maxRewardedWordsPerSession: maxRewardedWordsPerSession() }))
     .replace("__TRIAL_AVAILABLE_JSON__", JSON.stringify(trialAvailable));
 }
 async function sessionFor(body) { const identity = verify(body.session); if (!identity) return { error: { status: 401, body: { error: "Session expired. Open Concentration from Discord again." } } }; const saved = await redis.get(`${SESSION_PREFIX}${identity.id}`); if (!saved || saved.userId !== identity.userId) return { error: { status: 404, body: { error: "This challenge session could not be found." } } }; return { identity, saved }; }
@@ -306,7 +307,9 @@ async function recordDailyStart(session) {
 }
 async function start(body) {
   const found = await sessionFor(body); if (found.error) return found.error;
-  const { identity, saved } = found, ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Concentration participation: ${ban.reason}` } };
+  const { identity } = found;
+  let saved = found.saved;
+  const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Concentration participation: ${ban.reason}` } };
   if (saved.status === "playing") { await recordDailyStart(saved); return { status: 200, body: { ...publicState(saved), deadline: saved.deadline } }; }
   if (["lost", "won"].includes(saved.status)) return { status: 200, body: { ...publicState(saved), ended: true, deadline: saved.deadline } };
   if (saved.status !== "setup") return { status: 409, body: { error: "This challenge has already ended." } };
@@ -319,6 +322,10 @@ async function start(body) {
   const everPlayed = await redis.get(dbKey(`ever-played:${identity.userId}`));
   const trialAlwaysAvailable = GAME_CONFIG.trialMode?.availability === "always";
   if (trialRequested && !trialAlwaysAvailable && everPlayed) return { status: 403, body: { error: "Trial Mode is only available before your first Concentration run." } };
+  if (trialRequested) {
+    saved = { ...saved, id: crypto.randomUUID(), mode: "practice", modeReason: remainingCooldown > 0 ? "cooldown" : "trial", cooldownUntil: remainingCooldown > 0 ? Date.now() + remainingCooldown * 1000 : null, status: "setup", score: 0, lives: MAX_LIVES, usedWords: [], createdAt: Date.now() };
+    await redis.set(`${SESSION_PREFIX}${saved.id}`, saved, { ex: 3600 });
+  }
   const rewardActive = await eventRotation.isRewardActive("concentration");
   let mode = saved.mode === "practice" ? "practice" : "rewarded", modeReason = saved.modeReason || null;
   if (trialRequested) { mode = "practice"; modeReason = remainingCooldown > 0 ? "cooldown" : "trial"; }
@@ -336,9 +343,9 @@ async function start(body) {
   await Promise.all([redis.set(`${SESSION_PREFIX}${saved.id}`, saved, { ex: 3600 }), redis.set(dbKey(`last-start:${identity.userId}`), startingLetter, { ex: 90 * 24 * 60 * 60 })]);
   await recordDailyStart(saved);
   log("GAME STARTED", saved, { category, startingLetter, wordCount: pool.words.length });
-  return { status: 200, body: { ...publicState(saved), deadline: saved.deadline } };
+  return { status: 200, body: { ...publicState(saved), deadline: saved.deadline, ...(trialRequested ? { sessionToken: sign(identity.userId, identity.username, saved.id) } : {}) } };
 }
-function publicState(saved) { return { category: saved.category, mode: saved.mode || "rewarded", modeReason: saved.modeReason || null, cooldownUntil: saved.cooldownUntil || null, subcategory: saved.subcategory, letter: saved.letter, score: saved.score, lives: saved.lives, timeLimitSeconds: WORDS_PER_TURN, status: saved.status, history: (saved.usedWords || []).slice(-8).map(item => ({ word: item.word, correct: item.correct })) }; }
+function publicState(saved) { return { category: saved.category, mode: saved.mode || "rewarded", modeReason: saved.modeReason || null, cooldownUntil: saved.cooldownUntil || null, rewardLimitReached: Boolean(saved.rewardLimitReached), subcategory: saved.subcategory, letter: saved.letter, score: saved.score, lives: saved.lives, timeLimitSeconds: WORDS_PER_TURN, status: saved.status, history: (saved.usedWords || []).slice(-8).map(item => ({ word: item.word, correct: item.correct })) }; }
 async function submit(body, client) {
   const found = await sessionFor(body); if (found.error) return found.error;
   const { identity, saved } = found, ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Concentration participation: ${ban.reason}` } };
@@ -350,6 +357,13 @@ async function submit(body, client) {
     const nextLetter = word[word.length - 1], canContinue = saved.dictionary.some(candidate => candidate[0] === nextLetter && !saved.usedWords.some(item => item.word === candidate));
     if (!canContinue) return loseLife(saved, "No unused answer continues that letter in this topic.", now, client, word);
     saved.score++; saved.usedWords.push({ word, correct: true, at: now }); saved.letter = word[word.length - 1]; saved.deadline = now + WORDS_PER_TURN * 1000;
+    const wordCap = maxRewardedWordsPerSession();
+    if (saved.mode !== "practice" && wordCap > 0 && saved.score >= wordCap) {
+      saved.status = "won"; saved.rewardLimitReached = true; saved.finishedAt = now;
+      await redis.set(`${SESSION_PREFIX}${saved.id}`, saved, { ex: 3600 });
+      await saveFinalResult(saved, client);
+      return { status: 200, body: { ...publicState(saved), deadline: saved.deadline, correct: true, acceptedWord: word, ended: true, rewardLimitReached: true } };
+    }
     await redis.set(`${SESSION_PREFIX}${saved.id}`, saved, { ex: 3600 });
     log("CORRECT ANSWER", saved, { word: body.word, category: saved.category, nextLetter: saved.letter, score: saved.score, lives: saved.lives });
     return { status: 200, body: { ...publicState(saved), deadline: saved.deadline, correct: true, acceptedWord: word } };
@@ -378,6 +392,7 @@ async function finalize(body, client) {
   if (["lost", "won"].includes(saved.status)) { await saveFinalResult(saved, client); return { status: 200, body: { ...publicState(saved), ended: true } }; }
   if (saved.status !== "playing" || !Array.isArray(body.history)) return { status: 409, body: { error: "The challenge has not ended yet." } };
   let expected = saved.letter, lives = MAX_LIVES, score = 0;
+  const wordCap = maxRewardedWordsPerSession();
   const seen = new Set(), verified = [];
   for (let i = 0; i < body.history.length; i++) {
     const item = body.history[i] || {}, word = normalize(item.word), timedOut = item.timedOut === true;
@@ -387,7 +402,10 @@ async function finalize(body, client) {
     if (correct) { const afterUse = new Set(seen); afterUse.add(word); correct = saved.dictionary.some(candidate => candidate[0] === word.at(-1) && !afterUse.has(candidate)); }
     if (Boolean(item.correct) !== correct || (correct && item.nextLetter !== word.at(-1))) return { status: 400, body: { error: "The final word history could not be verified." } };
     if (word) seen.add(word);
-    if (correct) { score++; expected = word.at(-1); }
+    if (correct) {
+      score++; expected = word.at(-1);
+      if (saved.mode !== "practice" && wordCap > 0 && score >= wordCap && i < body.history.length - 1) return { status: 400, body: { error: "The Reward Mode word limit has already been reached." } };
+    }
     else {
       lives--;
       if (lives > 0) {
@@ -398,8 +416,10 @@ async function finalize(body, client) {
     }
     verified.push({ word, correct, at: Date.now() });
   }
-  if (lives !== 0) return { status: 400, body: { error: "The challenge must use all lives before results can be saved." } };
-  saved.score = score; saved.lives = 0; saved.usedWords = verified; saved.letter = expected; saved.status = "lost"; saved.finishedAt = Date.now(); saved.deadline = saved.finishedAt;
+  const rewardLimitReached = saved.mode !== "practice" && wordCap > 0 && score === wordCap;
+  if (lives !== 0 && !rewardLimitReached) return { status: 400, body: { error: "The challenge must use all lives or reach its Reward Mode word limit before results can be saved." } };
+  if (saved.mode !== "practice" && wordCap > 0 && score > wordCap) return { status: 400, body: { error: "The Reward Mode word limit was exceeded." } };
+  saved.score = score; saved.lives = lives; saved.usedWords = verified; saved.letter = expected; saved.status = rewardLimitReached ? "won" : "lost"; saved.rewardLimitReached = rewardLimitReached; saved.finishedAt = Date.now(); saved.deadline = saved.finishedAt;
   for (const item of verified) log(item.correct ? "CORRECT ANSWER" : item.word ? "INCORRECT ANSWER" : "TIMEOUT", saved, { word: item.word, category: saved.category });
   log("LIFE LOST", saved, { reason: "No lives remaining.", lives: 0, score });
   await redis.set(`${SESSION_PREFIX}${saved.id}`, saved, { ex: 3600 });
