@@ -1,0 +1,23 @@
+{
+  "difficulties": {
+    "easy": { "pairs": 6, "timeLimitSeconds": 150, "reward": 10 },
+    "medium": { "pairs": 8, "timeLimitSeconds": 120, "reward": 15 },
+    "hard": { "pairs": 12, "timeLimitSeconds": 90, "reward": 20 }
+  },
+  "cooldowns": {
+    "enabled": true,
+    "reward": {
+      "easy": { "min": 5, "max": 6 },
+      "medium": { "min": 7, "max": 10 },
+      "hard": { "min": 12, "max": 16 }
+    },
+    "practice": {
+      "easy": { "min": 0, "max": 0 },
+      "medium": { "min": 0, "max": 0 },
+      "hard": { "min": 0, "max": 0 }
+    },
+    "immuneUserIds": []
+  },
+  "sessionLifetimeSeconds": 600,
+  "antiSpam": { "enabled": true, "minimumPressIntervalMs": 450, "violationsBeforeReset": 10 }
+}

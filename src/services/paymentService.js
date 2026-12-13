@@ -383,6 +383,7 @@ async function handlePaymentButton(interaction) {
 module.exports = {
     PAYMENT_STAFF,
     createPaymentTransaction,
+    getPaymentTransaction,
     handlePaymentButton,
     buildPaymentEmbed,
     buildPaymentButtons,

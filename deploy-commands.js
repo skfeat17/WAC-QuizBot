@@ -210,7 +210,7 @@ const commands = [
     new SlashCommandBuilder()
         .setName("rotation")
         .setDescription("Manage reward rotation groups")
-        .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Quiz", value: "puzzle" }, { name: "Crossword + Concentration", value: "concentration" }))
+        .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Quiz", value: "puzzle" }, { name: "Crossword + Flip & Match", value: "concentration" }))
         .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active group").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
         .toJSON(),
 
@@ -406,6 +406,27 @@ const commands = [
         .addUserOption(option => option
             .setName("user")
             .setDescription("User whose Concentration reward cooldown should be cleared")
+            .setRequired(false)
+        )
+        .toJSON(),
+    new SlashCommandBuilder()
+        .setName("flipandmatch")
+        .setDescription("Manage Country Flip & Match rewards")
+        .addStringOption(option => option
+            .setName("action")
+            .setDescription("Start, end, or post the Flip & Match game panel")
+            .setRequired(true)
+            .addChoices(
+                { name: "Start rewards and post panel", value: "start" },
+                { name: "End rewards", value: "end" },
+                { name: "Post panel", value: "panel" },
+                { name: "Clear Cooldown", value: "clearcooldown" },
+                { name: "List Active Cooldowns", value: "listcooldowns" },
+            )
+        )
+        .addUserOption(option => option
+            .setName("user")
+            .setDescription("User whose Flip & Match cooldown should be cleared")
             .setRequired(false)
         )
         .toJSON(),

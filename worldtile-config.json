@@ -1,0 +1,20 @@
+{
+  "easy": {
+    "timerSeconds": 60,
+    "startingMora": 15,
+    "tileCost": 1,
+    "gridSize": 4
+  },
+  "medium": {
+    "timerSeconds": 30,
+    "startingMora": 20,
+    "tileCost": 2,
+    "gridSize": 5
+  },
+  "hard": {
+    "timerSeconds": 15,
+    "startingMora": 30,
+    "tileCost": 3,
+    "gridSize": 6
+  }
+}

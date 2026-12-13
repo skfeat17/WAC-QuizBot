@@ -900,8 +900,19 @@ async function handleMysteryAnswer(interaction) {
     console.log(`🔢 Selected: ${selectedAnswer}`);
     console.log("========================================");
 
-    // Acknowledge the button immediately.
-    await interaction.deferUpdate();
+    // Acknowledge the button immediately. Discord invalidates component
+    // interactions after the response window, and users can also click a
+    // stale button. Treat that as an expired interaction instead of letting
+    // the rejection escape through the client event listener.
+    try {
+        await interaction.deferUpdate();
+    } catch (error) {
+        if (error?.code === 10062 || error?.code === 40060) {
+            console.warn(`[MYSTERY] Ignoring expired/already-acknowledged answer interaction ${interaction.id} (code ${error.code}).`);
+            return true;
+        }
+        throw error;
+    }
 
     // --------------------------------------------------------
     // LOAD ATTEMPT

@@ -145,7 +145,7 @@ function createBanEmbed({ title, description, color, user, reason, fields = [] }
             ...fields
         )
         .setTimestamp()
-        .setFooter({ text: "World Adventure Club • Quiz Moderation" });
+        .setFooter({ text: "World Adventure Club • Event Moderation" });
 }
 
 async function handleBanCommand(interaction, redis) {
@@ -174,7 +174,7 @@ async function handleBanCommand(interaction, redis) {
                         value: "`/ban action:ban user:@user duration:60`",
                     })
                     .setTimestamp()
-                    .setFooter({ text: "World Adventure Club • Quiz Moderation" });
+                    .setFooter({ text: "World Adventure Club • Event Moderation" });
 
                 await interaction.editReply({ embeds: [embed] });
                 return;

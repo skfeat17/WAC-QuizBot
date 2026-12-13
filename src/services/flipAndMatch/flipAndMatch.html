@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1420">
+<title>Country Flip & Match | World Adventure Club</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1420;--panel:#172434;--line:#34485e;--gold:#f0c77c;--mint:#8de0bd;--text:#f5f4ef;--muted:#a8b7c7;--red:#ff8992}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -12%,#314760 0,#111d2b 48%,var(--bg) 100%);color:var(--text);font:15px/1.55 Inter,system-ui,"Segoe UI",sans-serif}
+button{font:inherit;-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible){outline:none}
+.wrap{max-width:1050px;margin:auto;padding:28px 18px 34px}
+.brand{display:flex;align-items:center;gap:12px;margin:0 auto 20px;color:#dbe4ef;font-size:12px;font-weight:850;letter-spacing:.16em}
+.brand small{display:block;color:#91a2b5;font-size:9px;font-weight:650;letter-spacing:.16em;margin-top:2px}
+.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f6dfaf,#bc8b4d);color:#1b2631;font-size:23px;box-shadow:0 5px 18px #0004}
+.card{overflow:hidden;border:1px solid #ffffff20;border-radius:23px;background:linear-gradient(155deg,#1b2a3aee,#131f2cee);box-shadow:0 25px 85px #0006}
+.top{padding:24px 28px 19px;display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid #ffffff12}
+.eyebrow{color:var(--gold);font-size:10px;font-weight:850;letter-spacing:.2em}
+.top h1{margin:5px 0 0;font:500 clamp(27px,4vw,38px)/1.1 Georgia,serif}
+.pill{padding:9px 13px;border:1px solid #ffffff20;border-radius:13px;background:#0c1420aa;color:var(--mint);font-size:11px;font-weight:800;white-space:nowrap}
+.body{padding:22px 28px 24px}
+.intro{margin:0 0 18px;color:var(--muted);font-size:13px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.difficulties{display:flex;gap:6px;padding:4px;border:1px solid #ffffff16;background:#0c1420aa;border-radius:12px}
+.difficulties button{border:0;background:transparent;color:#c5d1dd;padding:8px 13px;border-radius:8px;font-size:11px;font-weight:850;cursor:pointer}
+.difficulties button.active{background:linear-gradient(145deg,#f3d79f,#d5a95e);color:#19232d}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:9px 15px;border:0;border-radius:10px;font-weight:850;cursor:pointer;font-size:11px;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:focus-visible,.difficulties button:focus-visible,.game-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.primary{background:linear-gradient(145deg,#f3d79f,#d5a95e);color:#19232d}
+.secondary{border:1px solid #52677d;background:#26394d;color:#e9eef4}
+.stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin-bottom:17px}
+.stat{padding:10px 12px;border:1px solid #ffffff1c;border-radius:12px;background:#0c142088;color:var(--muted);font-size:10px;letter-spacing:.04em}
+.stat strong{display:block;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.stat.score strong{color:var(--gold)}.stat.matches strong{color:var(--mint)}
+.stat.timer-green strong{color:#8de0bd}.stat.timer-yellow strong{color:#f4cf68}.stat.timer-red strong{color:#ff8992}
+.status{min-height:22px;margin:0 0 12px;color:var(--muted);font-size:12px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.game-card{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;position:relative;min-width:0;aspect-ratio:1.38;border:1px solid #52677d;border-radius:14px;background:linear-gradient(145deg,#213448,#142231);color:var(--text);cursor:pointer;perspective:900px;padding:0;overflow:hidden}
+.card-inner{position:absolute;inset:0;transition:transform .42s cubic-bezier(.2,.75,.2,1);transform-style:preserve-3d}
+.game-card.flipped .card-inner,.game-card.matched .card-inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face-back{background:radial-gradient(circle at 50% 20%,#314b61,#172838 72%)}
+.face-back .globe{font-size:clamp(25px,4vw,38px);filter:drop-shadow(0 4px 8px #0007)}
+.face-back small{font-size:9px;letter-spacing:.17em;color:#a8b7c7;font-weight:850}
+.face-front{transform:rotateY(180deg);background:linear-gradient(145deg,#1c2d3e,#101c29);align-items:center;justify-content:center;text-align:center}
+.country-name{display:grid;place-items:center;width:100%;min-height:100%;font:500 clamp(13px,2vw,19px)/1.2 Georgia,serif;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.flag{display:block;flex:none;width:min(78%,150px);height:72px;margin:auto;object-fit:contain;object-position:center;border-radius:5px;filter:drop-shadow(0 4px 8px #0006)}
+.card-kind{font-size:8px;color:#8fa4b9;font-weight:850;letter-spacing:.16em}
+.game-card.matched{border:2px solid var(--mint);box-shadow:0 0 0 2px #8de0bd22,0 0 22px #8de0bd1c;cursor:default}
+.game-card.matched .face-front{background:linear-gradient(145deg,#203d38,#142a2a)}
+.game-card:disabled{opacity:1}
+.game-card:disabled:not(.matched){cursor:default}
+.footer{padding:13px 28px 15px;border-top:1px solid #ffffff12;color:var(--muted);font-size:10px;line-height:1.5;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.foot{margin-top:15px;color:#8496a9;font-size:10px;text-align:center;letter-spacing:.08em}
+.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#050a10dc;backdrop-filter:blur(8px)}
+.modal{width:min(92vw,420px);border:1px solid #59697a;border-radius:20px;padding:26px;background:linear-gradient(145deg,#202e3b,#121c26);color:var(--text);box-shadow:0 25px 90px #000a;text-align:center}
+.modal .mark{font-size:48px;line-height:1;margin-bottom:12px}
+.modal h2{margin:0 0 8px;color:var(--gold);font:500 30px Georgia,serif}
+.modal p{margin:0;color:var(--muted);font-size:13px}
+.finish-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.finish-stat{padding:10px 7px;border:1px solid #ffffff1c;border-radius:11px;background:#0c142088;color:var(--muted);font-size:10px}
+.finish-stat b{display:block;color:var(--mint);font-size:18px}
+.modal-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.modal-actions .copy-result{flex-basis:100%;margin:0 auto 3px}.copy-result{min-height:40px}
+.loading-line{display:inline-block;width:15px;height:15px;border:2px solid #ffffff40;border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.loading-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#050a10d9;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.loading-overlay[hidden]{display:none}
+.loading-dialog{width:min(94vw,540px);min-height:300px;padding:clamp(34px,7vw,58px) clamp(24px,6vw,54px);border:1px solid #9aabc566;border-radius:28px;background:linear-gradient(155deg,#22364af5,#111d2af5);box-shadow:0 32px 110px #000c;text-align:center;animation:dialog-in .28s ease-out;display:flex;flex-direction:column;justify-content:center}
+.loading-emblem{position:relative;width:82px;height:82px;margin:0 auto 24px;display:grid;place-items:center;border:1px solid #f0c77c80;border-radius:50%;background:linear-gradient(145deg,#f3d79f,#bd8b4e);color:#172331;font-size:39px;box-shadow:0 10px 34px #f0c77c33;animation:emblem-float 1.6s ease-in-out infinite}
+.loading-emblem::after{content:"";position:absolute;inset:-9px;border:2px solid transparent;border-top-color:var(--gold);border-right-color:var(--mint);border-radius:50%;animation:spin .9s linear infinite}
+.loading-dialog h2{margin:0 0 11px;color:var(--text);font:500 clamp(27px,5vw,36px)/1.15 Georgia,serif}
+.loading-dialog p{margin:0;color:#c4d1de;font-size:clamp(14px,2vw,17px)}
+.loading-track{height:7px;margin:30px 0 15px;overflow:hidden;border-radius:99px;background:#ffffff18}
+.loading-progress{width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#d6a85e,#ffe2a8,#8de0bd);animation:loading-slide 1.15s ease-in-out infinite}
+.loading-caption{color:#8fa3b8;font-size:9px;font-weight:800;letter-spacing:.17em}
+@keyframes loading-slide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@keyframes emblem-float{50%{transform:translateY(-4px) scale(1.03)}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.loading-dialog,.loading-emblem,.loading-emblem::after{animation:none}.loading-progress{animation:none;width:100%}}
+
+@media(max-width:650px){
+ .wrap{padding:14px 10px 24px}.brand{margin-bottom:14px}.top{padding:17px 16px}.top h1{font-size:clamp(29px,8vw,36px)}.pill{font-size:9px;padding:7px 9px}.body{padding:15px 13px 18px}.card{border-radius:19px}
+ .toolbar{align-items:stretch}.difficulties{flex:1;justify-content:space-between}.difficulties button{flex:1;padding:8px 7px}.actions{width:100%}.actions .btn{flex:1}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:8px 9px}.stat strong{font-size:17px}
+ .board{gap:7px}.game-card{aspect-ratio:1.05;border-radius:10px}.face{padding:6px;gap:5px}.flag{height:48px;width:88%}.country-name{font-size:clamp(11px,3vw,15px)}.face-back small{font-size:7px}
+ .footer{padding:11px 14px}.intro{font-size:12px}
+ .loading-dialog{width:min(92vw,420px);min-height:0;padding:30px 22px;border-radius:22px}.loading-emblem{width:64px;height:64px;margin-bottom:17px;border-radius:50%;font-size:31px}.loading-track{margin:22px 0 12px}
+ .modal{width:min(92vw,360px);padding:20px 16px;border-radius:17px}.modal .mark{font-size:38px;margin-bottom:8px}.modal h2{font-size:clamp(24px,7vw,29px)}.modal p{font-size:12px}.finish-stats{gap:6px;margin:15px 0}.finish-stat{padding:8px 4px;font-size:9px}.finish-stat b{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <div class="brand"><span class="logo">✦</span><span>WORLD ADVENTURE CLUB<small>GEOGRAPHY · COUNTRY FLIP & MATCH</small></span></div>
+ <section class="card" aria-label="Country Flip and Match game">
+  <header class="top"><div><div class="eyebrow">MATCH THE NATION TO ITS FLAG</div><h1>Country Flip & Match</h1></div><div class="pill">🌍 WORLD MEMORY GAME</div></header>
+  <div class="body">
+   <p class="intro">Turn over two cards at a time. Match each country with its national flag to complete the board.</p>
+   <div class="toolbar">
+    <div class="difficulties" role="group" aria-label="Choose difficulty">
+     <button type="button" data-level="easy" class="active" aria-pressed="true">Easy · 6 pairs</button>
+     <button type="button" data-level="medium" aria-pressed="false">Medium · 8 pairs</button>
+     <button type="button" data-level="hard" aria-pressed="false">Hard · 12 pairs</button>
+    </div>
+    <div class="actions"><button class="btn secondary" id="restartBtn" type="button">↻ Restart</button><button class="btn primary" id="newGameBtn" type="button">+ New game</button></div>
+   </div>
+   <div class="stats" aria-label="Game statistics">
+    <div class="stat score">SCORE<strong id="score">0</strong></div>
+    <div class="stat matches">MATCHED<strong id="matched">0 / 6</strong></div>
+    <div class="stat">MOVES<strong id="moves">0</strong></div>
+    <div class="stat timer-green" id="timerStat">TIME LEFT<strong id="timer">00:00</strong></div>
+
+    <div class="stat">WIN REWARD<strong id="reward">10 Mora</strong></div>
+    <div class="stat">REMAINING<strong id="remaining">6 pairs</strong></div>
+   </div>
+   <p class="status" id="status" role="status" aria-live="polite">Choose a difficulty to prepare your game.</p>
+   <div class="board" id="board" aria-label="Game cards"></div>
+  </div>
+  <footer class="footer"><span>WORLD ADVENTURE CLUB · EXPLORE THE WORLD</span></footer>
+ </section>
+ <div class="foot">LEARN THE FLAGS. REMEMBER THE WORLD.</div>
+</main>
+<div class="loading-overlay" id="loadingOverlay" role="dialog" aria-modal="true" aria-labelledby="loadingTitle" aria-describedby="loadingMessage">
+ <section class="loading-dialog">
+  <div class="loading-emblem" aria-hidden="true">🌍</div>
+  <h2 id="loadingTitle">Loading countries and flags</h2>
+  <p id="loadingMessage">Please wait while we prepare your challenge.</p>
+  <div class="loading-track" aria-hidden="true"><div class="loading-progress"></div></div>
+  <div class="loading-caption">GETTING THE WORLD READY</div>
+ </section>
+</div>
+<div class="overlay" id="victory" hidden>
+ <section class="modal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+  <div class="mark" aria-hidden="true">🏆</div><h2 id="victoryTitle">Brilliantly matched!</h2>
+  <p id="victoryMessage">You matched every country with its national flag. World explorer, well played.</p>
+  <div class="finish-stats"><div class="finish-stat">FINAL SCORE<b id="finalScore">6</b></div><div class="finish-stat">TOTAL MOVES<b id="finalMoves">0</b></div><div class="finish-stat">TIME<b id="finalTime">00:00</b></div></div>
+  <div class="modal-actions"><button class="btn secondary copy-result" id="copyResultBtn" type="button" hidden>Copy and Paste this Information to Club</button><button class="btn primary" id="playAgainBtn" type="button" hidden>Start a new game</button></div>
+ </section>
+</div>
+<div class="overlay" id="spamResetDialog" hidden>
+ <section class="modal" role="alertdialog" aria-modal="true" aria-labelledby="spamResetTitle" aria-describedby="spamResetMessage">
+  <div class="mark" aria-hidden="true">⚠️</div><h2 id="spamResetTitle">Rapid presses detected</h2>
+  <p id="spamResetMessage">Your board and progress are being reset. Please slow down your tile presses.</p>
+  <div class="modal-actions"><button class="btn primary" id="spamResetContinue" type="button" hidden>Continue</button></div>
+ </section>
+</div>
+<script>
+"use strict";
+const GAME_CONFIG=__FLIP_MATCH_CONFIG_JSON__;
+const SESSION=__FLIP_MATCH_SESSION_JSON__;
+const countryInfo=__COUNTRY_INFO_JSON__;
+const LEVELS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings])=>[name,settings.pairs]));
+const TIME_LIMITS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings])=>[name,settings.timeLimitSeconds]));
+const REWARDS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings])=>[name,settings.reward]));
+let activeMode="play";
+const $=id=>document.getElementById(id);
+const setText=(id,value)=>{const element=$(id);if(element)element.textContent=String(value)};
+let level="easy",deck=[],first=null,second=null,locked=true,moves=0,score=0,matched=0,elapsed=0,timerId=null,sessionExpiryId=null,sessionExpiresAt=0,started=false,startPromise=null,verificationQueue=Promise.resolve(),verificationError=null,hideTimeout=null,timeoutTransition=null,loadingTimeout=null,lastTilePressAt=0,fastPressViolations=0,spamResetInProgress=false,preparedShareFact=null;
+const formatTime=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+async function postGame(endpoint,payload={}){
+ const controller=new AbortController();let timeout;const timeoutMs=endpoint==="complete"?45000:8000;
+ const request=(async()=>{const response=await fetch(`/api/flip-match/${endpoint}`,{method:"POST",cache:"no-store",headers:{"content-type":"application/json","cache-control":"no-cache"},body:JSON.stringify({session:SESSION,...payload}),signal:controller.signal});
+  const responseText=await response.text();let result={};if(responseText){try{result=JSON.parse(responseText)}catch{throw new Error(`The game server returned an invalid response (${response.status}). Please retry.`)}}if(!response.ok){const error=new Error(result.error||`The game request failed (${response.status}).`);error.status=response.status;error.payload=result;throw error}return result})();
+ try{return await Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(new Error(endpoint==="complete"?"Reward verification is taking longer than expected. Please retry; the server may still finish processing it.":"The game server did not prepare a board in time. Check that the bot server is running, then retry."))},timeoutMs)})])}
+ finally{clearTimeout(timeout)}
+}
+function render(){
+ const board=$("board");board.innerHTML="";board.style.gridTemplateColumns="repeat(4,minmax(0,1fr))";
+ deck.forEach((card,index)=>{
+  const button=document.createElement("button");button.type="button";button.className="game-card";button.dataset.index=String(index);button.setAttribute("aria-label","Face-down card");button.setAttribute("aria-pressed","false");
+  const inner=document.createElement("span");inner.className="card-inner";
+  const back=document.createElement("span");back.className="face face-back";back.innerHTML='<span class="globe" aria-hidden="true">🌐</span>';
+  const front=document.createElement("span");front.className="face face-front";
+  if(card.kind==="country"){
+   const name=document.createElement("span");name.className="country-name";name.textContent=card.country.name;front.append(name);
+  }else{
+   const img=document.createElement("img");img.className="flag";img.src=card.country.flag;img.alt=`Flag of ${card.country.name}`;img.loading="eager";img.draggable=false;
+   const urls=[img.src,`https://flags.restcountries.com/v5/w320/${card.country.cca2}.png`,`https://flagcdn.com/w320/${card.country.cca2}.png`].filter((url,i,a)=>url&&a.indexOf(url)===i);img.dataset.sourceIndex="0";
+   img.addEventListener("error",()=>{const next=Number(img.dataset.sourceIndex)+1;if(next<urls.length){img.dataset.sourceIndex=String(next);img.src=urls[next]}else{img.alt=`Flag image unavailable for ${card.country.name}`;img.style.display="none";const label=document.createElement("span");label.className="country-name";label.textContent=card.country.name;front.prepend(label)}});front.append(img);
+  }
+  inner.append(back,front);button.append(inner);button.addEventListener("click",()=>void flipCard(index,button));board.append(button);
+ });updateStats();
+}
+function updateStats(){
+ const timeLimit=Number(TIME_LIMITS[level])||0,timeLeft=Math.max(0,timeLimit-elapsed),ratio=timeLimit?timeLeft/timeLimit:0,timerStat=$("timerStat");
+ setText("score",score);setText("matched",`${matched} / ${LEVELS[level]}`);setText("moves",moves);setText("timer",formatTime(timeLeft));setText("remaining",`${LEVELS[level]-matched} pairs`);setText("reward",activeMode==="practice"?"Practice mode":`${REWARDS[level]} Mora`);
+ if(timerStat){timerStat.classList.toggle("timer-green",ratio>.5);timerStat.classList.toggle("timer-yellow",ratio<=.5&&ratio>.2);timerStat.classList.toggle("timer-red",ratio<=.2)}
+}
+function ensureStarted(){
+ if(started)return Promise.resolve(true);
+ if(startPromise)return startPromise;
+ startPromise=(async()=>{
+  try{const result=await postGame("begin"),startedAt=Number(result.startedAt);if(!Number.isFinite(startedAt))throw new Error("Could not start the game clock.");started=true;sessionExpiresAt=Number(result.expiresAt)||sessionExpiresAt;if(!sessionExpiryId&&sessionExpiresAt)sessionExpiryId=setTimeout(expirePage,Math.max(0,sessionExpiresAt-Date.now()));timerId=setInterval(()=>{elapsed=Math.floor((Date.now()-startedAt)/1000);updateStats();if(elapsed>=TIME_LIMITS[level])finishGame(false)},250);return true}
+  catch(error){setText("status",error.message);return false}
+ })().finally(()=>{startPromise=null});
+ return startPromise;
+}
+function flipVisual(index){const button=document.querySelector(`[data-index="${index}"]`),card=deck[index];button.classList.add("flipped");button.setAttribute("aria-pressed","true");button.setAttribute("aria-label",card.kind==="country"?`Country: ${card.country.name}`:`Flag of ${card.country.name}`);return button}
+function conceal(items){items.forEach(item=>{item.button.classList.remove("flipped");item.button.setAttribute("aria-pressed","false");item.button.setAttribute("aria-label","Face-down card")})}
+function verifyPair(firstIndex,secondIndex,expectedMatched){
+ const request=verificationQueue.then(async()=>{
+  if(!await ensureStarted())throw new Error("The game could not connect to verify this match. Start a new round and try again.");
+  const result=await postGame("reveal",{cardIndexes:[firstIndex,secondIndex]});
+  if(Boolean(result.matched)!==Boolean(expectedMatched))throw new Error("The server's pair verification did not match the board. Start a fresh round before claiming a reward.");
+ });
+ verificationQueue=request.catch(error=>{verificationError=error});
+ return request;
+}
+function flipCard(index,button){
+ if(spamResetInProgress)return;
+ const now=Date.now(),antiSpam=GAME_CONFIG.antiSpam||{},minGap=Math.max(0,Number(antiSpam.minimumPressIntervalMs)||0),threshold=Math.max(1,Number(antiSpam.violationsBeforeReset)||10);
+ fastPressViolations=lastTilePressAt&&minGap>0&&now-lastTilePressAt<minGap?fastPressViolations+1:0;lastTilePressAt=now;
+ if(antiSpam.enabled!==false&&fastPressViolations>=threshold){void resetAfterSpam();return}
+ if(locked||button.classList.contains("flipped")||button.classList.contains("matched"))return;
+ const card=deck[index],pick={index,card,button};flipVisual(index);
+ if(!started)void ensureStarted();
+ if(!first){first=pick;setText("status","Choose the matching card.");return}
+ second=pick;moves++;locked=true;
+ if(first.card.country.cca2===second.card.country.cca2&&first.card.kind!==second.card.kind){
+  const pairA=first,pairB=second;pairA.button.classList.add("matched");pairB.button.classList.add("matched");pairA.button.disabled=true;pairB.button.disabled=true;
+  pairA.button.setAttribute("aria-label",`Matched: ${pairA.card.country.name}`);pairB.button.setAttribute("aria-label",`Matched: ${pairB.card.country.name}`);
+  matched++;score++;updateStats();setText("status",`Correct match - ${card.country.name}!`);first=null;second=null;locked=false;
+  void verifyPair(pairA.index,pairB.index,true).catch(error=>setText("status",error.message));
+  if(matched===LEVELS[level])finishGame(true);
+ }else{
+  setText("status","Not a match. Take another look...");
+  const pairA=first,pairB=second;void verifyPair(pairA.index,pairB.index,false).catch(error=>setText("status",error.message));
+  hideTimeout=setTimeout(()=>{conceal([first,second]);first=null;second=null;locked=false;setText("status","Try another pair.")},450);
+ }
+}
+async function resetAfterSpam(){if(spamResetInProgress)return;spamResetInProgress=true;locked=true;clearTimeout(hideTimeout);first=null;second=null;$("spamResetContinue").hidden=true;setText("spamResetMessage","Rapid presses were detected. Your board and progress are being reset.");$("spamResetDialog").hidden=false;try{stopClock();if(startPromise)await startPromise;await verificationQueue;verificationError=null;stopClock();started=false;const result=await postGame("start",{difficulty:level});if(!Array.isArray(result.board))throw new Error("The server did not prepare a fresh board.");activeMode=result.mode||activeMode;deck=result.board.map((item,index)=>({id:`${item.kind}-${item.code}-${index}`,country:{cca2:item.code,name:item.name,flag:item.flagUrl},kind:item.kind}));matched=0;moves=0;score=0;elapsed=0;fastPressViolations=0;lastTilePressAt=0;render();locked=false;setText("status","Your board was reset after rapid presses.");setText("spamResetMessage","The board is reset. Your score, matches, moves, and timer have been cleared.")}catch(error){locked=false;setText("spamResetMessage",`The board could not be reset: ${error.message}`);setText("status",error.message)}finally{$("spamResetContinue").hidden=false;spamResetInProgress=false}}
+function showLoading(message="Please wait while we prepare your challenge."){
+ clearTimeout(loadingTimeout);setText("loadingMessage",message);const overlay=$("loadingOverlay");if(overlay)overlay.hidden=false;
+ loadingTimeout=setTimeout(()=>{hideLoading();locked=false;setText("status","The game is taking too long to load. Check your connection, then press Restart to try again.")},10000);
+}
+function hideLoading(){clearTimeout(loadingTimeout);loadingTimeout=null;const overlay=$("loadingOverlay");if(overlay)overlay.hidden=true}
+function stopClock(){if(timerId){clearInterval(timerId);timerId=null}}
+function expirePage(){stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);locked=true;deck=[];render();setText("status","Your Session Expired. Please click Start again in Discord and create a new challenge to play.");const overlay=$("victory");if(overlay){overlay.hidden=false;$("victoryTitle").textContent="Session expired";$("victoryMessage").textContent="Your Session Expired. Please click Start again in Discord and create a new challenge to play.";$("victory").querySelector(".mark").textContent="⌛";$("copyResultBtn").hidden=true;$("playAgainBtn").hidden=true;$("newGameBtn").hidden=true;$("restartBtn").disabled=true}}
+function finishGame(won=true){
+ stopClock();locked=true;$("status").textContent=won?"Every country matched. Outstanding work!":"Time is up. A new challenge is loading.";
+ $("finalScore").textContent=score;$("finalMoves").textContent=moves;$("finalTime").textContent=formatTime(elapsed);
+ $("victoryTitle").textContent=won?"Brilliantly matched!":"Uh oh, time's up!";$("victoryMessage").textContent=won?"You matched every country with its national flag. World explorer, well played.":"Your next challenge is getting ready.";$("victory").querySelector(".mark").textContent=won?"🏆":"⏱️";
+ $("copyResultBtn").hidden=activeMode!=="play";$("copyResultBtn").textContent="Copy and Paste this Information to Club";$("playAgainBtn").hidden=activeMode!=="practice";$("playAgainBtn").textContent="Start a new game";$("newGameBtn").hidden=true;$("restartBtn").disabled=true;document.querySelectorAll("[data-level]").forEach(button=>button.disabled=true);$("victory").hidden=false;
+ if(!won){timeoutTransition=setTimeout(()=>{$("victory").hidden=true;void restartGame()},1800)}else if(activeMode==="play"){void submitWin()}else{$("playAgainBtn").focus()}
+}
+async function submitWin(){
+ $("victoryMessage").textContent="Your completed board is being verified and your Mora reward is being queued.";
+ try{await verificationQueue;if(verificationError)throw verificationError;const body=await postGame("complete",{difficulty:level});$("victoryMessage").textContent=body.practiceComplete?"Practice complete! No reward was claimed. Start a new game whenever you are ready.":`Verified! ${body.reward} Mora reward queued for your Discord account.`}
+ catch(error){$("victoryMessage").textContent=`Board complete, but the reward could not be verified: ${error.message} Start another game from Discord to retry.`}
+}
+async function getCountryShareText(){
+ const country=preparedShareFact||await postGame("share-fact");
+ if(!country?.name||!country?.fact||!country?.flagUrl)throw new Error("The country fact cycle could not prepare a share result.");
+ return `\`${country.fact}\`\n[National Flag of ${country.name}](${country.flagUrl})`;
+}
+async function copyCountryResults(){
+ const button=$("copyResultBtn");button.disabled=true;button.textContent="Preparing country fact...";
+ try{const text=await getCountryShareText();try{await navigator.clipboard.writeText(text)}catch{const input=document.createElement("textarea");input.value=text;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();const copied=document.execCommand("copy");input.remove();if(!copied)throw new Error("Copy failed. Please try again.")};button.textContent="Copied! Paste it in Club"}
+ catch(error){button.textContent="Could not prepare fact — try again";setText("status",error.message)}
+ finally{button.disabled=false}
+}
+async function startNewGame(){
+ stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);first=null;second=null;locked=true;started=false;elapsed=0;moves=0;score=0;matched=0;
+ try{
+  const victory=$("victory");if(victory)victory.hidden=true;showLoading("Please wait while we load the countries and flags.");setText("status","Loading country flags...");
+  if(startPromise)await startPromise;await verificationQueue;stopClock();started=false;verificationError=null;
+  const result=await postGame("start",{difficulty:level});
+  if(!Array.isArray(result.board)||result.board.length!==LEVELS[level]*2)throw new Error("The server returned an incomplete board. Please start a new round.");
+  preparedShareFact=result.shareFact||null;
+  activeMode=result.mode||"play";deck=result.board.map((item,index)=>({id:`${item.kind}-${item.code}-${index}`,country:{cca2:item.code,name:item.name,flag:item.flagUrl},kind:item.kind}));
+  setText("reward",activeMode==="practice"?"Practice mode":`${result.reward ?? REWARDS[level]} Mora`);
+  document.querySelectorAll("[data-level]").forEach(button=>{const active=button.dataset.level===level;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active))});
+  render();locked=false;setText("status",`${LEVELS[level]} countries selected. Find each matching flag to begin!`);
+ }catch(error){deck=[];locked=false;try{render()}catch{};setText("status",error.message);console.error("[FLIP & MATCH] Could not load a board:",error)}
+ finally{hideLoading()}
+}
+function restartGame(){return startNewGame()}
+document.querySelectorAll("[data-level]").forEach(button=>button.addEventListener("click",async()=>{if(level===button.dataset.level||locked)return;level=button.dataset.level;await restartGame()}));
+$("restartBtn").addEventListener("click",()=>void restartGame());$("newGameBtn").addEventListener("click",()=>void restartGame());$("playAgainBtn").addEventListener("click",()=>void restartGame());$("copyResultBtn").addEventListener("click",copyCountryResults);void restartGame();
+$("spamResetContinue").addEventListener("click",()=>{$("spamResetDialog").hidden=true;document.querySelector(".game-card:not(:disabled)")?.focus()});
+</script>
+</body>
+</html>

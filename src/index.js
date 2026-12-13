@@ -93,12 +93,13 @@ const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
 const eventRotation = require("./services/eventRotation");
 const crossword = require("./services/crossword/crossword");
 const concentration = require("./services/concentration/concentration");
+const flipAndMatch = require("./services/flipAndMatch/flipAndMatch");
 
 const PORT = process.env.PORT || 3000;
 
 http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    const sendJson = (status, body) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" }); res.end(JSON.stringify(body)); };
+    const sendJson = (status, body) => { res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate, private", "pragma": "no-cache", "expires": "0", "access-control-allow-origin": "*" }); res.end(JSON.stringify(body)); };
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/world-puzzle/")) {
         res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
     }
@@ -112,6 +113,11 @@ http.createServer(async (req, res) => {
         const html = await concentration.page(url.searchParams.get("session") || "");
         if (!html) { res.writeHead(401, { "content-type": "text/plain; charset=utf-8" }); res.end("Open this challenge from the private Discord panel."); return; }
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(html); return;
+    }
+    if (req.method === "GET" && url.pathname === "/flip-and-match") {
+        const html = await flipAndMatch.page(url.searchParams.get("session") || "");
+        if (!html) { res.writeHead(410, { "content-type": "text/plain; charset=utf-8" }); res.end("Your session expired. Please click Start again in Discord and create a new challenge to play."); return; }
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store, no-cache, must-revalidate, private", "pragma": "no-cache", "expires": "0", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin" }); res.end(html); return;
     }
     if (req.method === "GET" && url.pathname === "/crossword") {
         const html = crossword.page(url.searchParams.get("session") || "");
@@ -182,6 +188,20 @@ http.createServer(async (req, res) => {
                 const result = url.pathname.endsWith("/start") ? await concentration.start(body) : url.pathname.endsWith("/finalize") ? await concentration.finalize(body, client) : await concentration.submit(body, client);
                 sendJson(result.status, result.body);
             } catch (error) { console.error("[CONCENTRATION] HTTP request failed:", error); sendJson(500, { error: "Concentration Challenge is temporarily unavailable." }); }
+        }); return;
+    }
+    if (req.method === "POST" && ["/api/flip-match/start", "/api/flip-match/begin", "/api/flip-match/reveal", "/api/flip-match/complete", "/api/flip-match/share-fact"].includes(url.pathname)) {
+        let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 10000) req.destroy(); });
+        req.on("end", async () => {
+            try {
+                const body = JSON.parse(raw || "{}");
+                const result = url.pathname.endsWith("/start") ? await flipAndMatch.startAttempt(body)
+                    : url.pathname.endsWith("/begin") ? await flipAndMatch.beginAttempt(body)
+                    : url.pathname.endsWith("/reveal") ? await flipAndMatch.revealCard(body)
+                        : url.pathname.endsWith("/complete") ? await flipAndMatch.completeAttempt(body)
+                            : await flipAndMatch.shareFact(body);
+                sendJson(result.status, result.body);
+            } catch (error) { console.error("[FLIP & MATCH] HTTP request failed:", error); sendJson(500, { error: "Flip & Match is temporarily unavailable." }); }
         }); return;
     }
     res.writeHead(200);
@@ -268,6 +288,7 @@ const client = new Client({
     intents: [GatewayIntentBits.Guilds],
 });
 worldPuzzle.setDiscordClient(client);
+flipAndMatch.setDiscordClient(client);
 
 // ==============================
 // QUIZ SETTINGS
@@ -311,6 +332,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
     if (interaction.isButton()) {
         try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
         catch (error) { console.error("🧩 [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
+        try { if (await flipAndMatch.handleButton(interaction)) return; }
+        catch (error) { console.error("[FLIP & MATCH] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Could not prepare Flip & Match.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await crossword.handleButton(interaction)) return; }
         catch (error) { console.error("[CROSSWORD] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Crossword action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await concentration.handleButton(interaction)) return; }
@@ -494,12 +517,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         if (["puzzle", "crossword"].includes(interaction.commandName)) accessKey = "puzzle";
         if (interaction.commandName === "concentration") accessKey = "concentration";
+        if (interaction.commandName === "flipandmatch") accessKey = "flipandmatch";
 
         const allowedUsers =
             COMMAND_ACCESS[accessKey] || [];
 
-        if (["puzzle", "crossword", "concentration"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
-            const eventName = interaction.commandName === "puzzle" ? "World Puzzle" : interaction.commandName === "crossword" ? "Crossword Challenge" : "Concentration Challenge";
+        if (["puzzle", "crossword", "concentration", "flipandmatch"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
+            const eventName = interaction.commandName === "puzzle" ? "World Puzzle" : interaction.commandName === "crossword" ? "Crossword Challenge" : interaction.commandName === "flipandmatch" ? "Flip & Match" : "Concentration Challenge";
             await interaction.reply({ content: `You are not authorized to manage the ${eventName} event.`, flags: MessageFlags.Ephemeral }); return;
         }
 
@@ -553,6 +577,15 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
                 await concentration.command(interaction);
             } catch (error) { console.error("[CONCENTRATION] Command failed:", error); await interaction.editReply("Concentration Challenge command failed. Please try again.").catch(() => {}); }
+            return;
+        }
+        if (interaction.commandName === "flipandmatch") {
+            try {
+                const action = interaction.options.getString("action", true);
+                if (action === "start" || action === "panel") await interaction.deferReply();
+                else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                await flipAndMatch.command(interaction);
+            } catch (error) { console.error("[FLIP & MATCH] Command failed:", error); await interaction.editReply("Flip & Match command failed. Please try again.").catch(() => {}); }
             return;
         }
         if (interaction.commandName === "crossword") {
@@ -1740,7 +1773,7 @@ ${line}`
             const ban = await isQuizBanned(redis, interaction.user.id);
             if (ban.banned) {
                 await interaction.reply({
-                    embeds: [createQuizBanNoticeEmbed(ban, "Mystery Event")],
+                    embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
                     flags: MessageFlags.Ephemeral,
                 });
                 return;
@@ -1756,7 +1789,7 @@ ${line}`
             const ban = await isQuizBanned(redis, interaction.user.id);
             if (ban.banned) {
                 await interaction.reply({
-                    embeds: [createQuizBanNoticeEmbed(ban, "Mystery Event")],
+                    embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
                     flags: MessageFlags.Ephemeral,
                 });
                 return;
@@ -1771,16 +1804,29 @@ ${line}`
                 "mysteryevent_answer:"
             )
         ) {
-            const ban = await isQuizBanned(redis, interaction.user.id);
-            if (ban.banned) {
-                await interaction.reply({
-                    embeds: [createQuizBanNoticeEmbed(ban, "Mystery Event")],
-                    flags: MessageFlags.Ephemeral,
-                });
-                return;
-            }
+            try {
+                const ban = await isQuizBanned(redis, interaction.user.id);
+                if (ban.banned) {
+                    await interaction.reply({
+                        embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
+                        flags: MessageFlags.Ephemeral,
+                    });
+                    return;
+                }
 
-            await handleMysteryAnswer(interaction);
+                await handleMysteryAnswer(interaction);
+            } catch (error) {
+                // A component interaction may expire while earlier work (such
+                // as the ban lookup) is running. Log handler failures and only
+                // try a fallback response while the interaction is still open.
+                console.error("[MYSTERY] Answer interaction failed:", error);
+                if (!interaction.deferred && !interaction.replied) {
+                    await interaction.reply({
+                        content: "This question interaction expired. Please request a new question.",
+                        flags: MessageFlags.Ephemeral,
+                    }).catch(() => {});
+                }
+            }
             return;
         }
         // ------------------------------------------

@@ -7,9 +7,9 @@ const ZONE = "Asia/Kolkata";
 const SLOT_MS = 24 * 60 * 60 * 1000;
 const GROUPS = {
     puzzle: { name: "Puzzle + Quiz", games: ["puzzle", "mystery"] },
-    concentration: { name: "Crossword + Concentration", games: ["crossword", "concentration"] },
+    concentration: { name: "Crossword + Flip & Match", games: ["crossword", "flipandmatch"] },
 };
-const GAME_NAMES = { puzzle: "Puzzle", mystery: "Quiz", crossword: "Crossword", concentration: "Concentration" };
+const GAME_NAMES = { puzzle: "Puzzle", mystery: "Quiz", crossword: "Crossword", concentration: "Concentration", flipandmatch: "Flip & Match" };
 
 function dayWindow(now = Date.now()) {
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
@@ -29,6 +29,7 @@ function normalizeGame(value) {
     if (["quiz", "mystery"].includes(game)) return "mystery";
     if (["crossword"].includes(game)) return "crossword";
     if (["concentration"].includes(game)) return "concentration";
+    if (["flipandmatch", "flip-and-match"].includes(game)) return "flipandmatch";
     throw new Error(`Unknown rotation game: ${value}`);
 }
 
@@ -37,7 +38,8 @@ function groupForGame(game) { return ["puzzle", "mystery"].includes(game) ? "puz
 function normalizeGroup(value) {
     const group = String(value).toLowerCase();
     if (["puzzle", "quiz", "mystery", "puzzle_quiz", "puzzle-and-quiz"].includes(group)) return "puzzle";
-    if (["crossword", "concentration", "crossword_concentration", "concentration-and-crossword"].includes(group)) return "concentration";
+    // Keep the persisted/internal group key for compatibility with existing callers.
+    if (["concentration", "crossword", "flipandmatch", "flip-and-match", "crossword_concentration", "concentration-and-crossword", "crossword_flipandmatch"].includes(group)) return "concentration";
     throw new Error(`Unknown rotation group: ${value}`);
 }
 
@@ -48,11 +50,14 @@ async function currentWindow(now = Date.now()) {
     try { saved = typeof override === "string" ? JSON.parse(override) : override; } catch { saved = null; }
     const defaults = {
         puzzle: Math.floor(base.start / SLOT_MS) % 2 === 1 ? "puzzle" : "mystery",
-        concentration: Math.floor(base.start / SLOT_MS) % 2 === 1 ? "crossword" : "concentration",
+        concentration: Math.floor(base.start / SLOT_MS) % 2 === 1 ? "crossword" : "flipandmatch",
     };
     const activeGames = { ...defaults };
     if (saved?.start === base.start && saved.games && typeof saved.games === "object") {
-        for (const group of Object.keys(GROUPS)) if (GROUPS[group].games.includes(saved.games[group])) activeGames[group] = saved.games[group];
+        for (const group of Object.keys(GROUPS)) {
+            const savedGame = saved.games[group] === "concentration" && group === "concentration" ? "flipandmatch" : saved.games[group];
+            if (GROUPS[group].games.includes(savedGame)) activeGames[group] = savedGame;
+        }
     }
     return { ...base, activeGames };
 }

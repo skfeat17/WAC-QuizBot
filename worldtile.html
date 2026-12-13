@@ -1,0 +1,319 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0c1420">
+<title>Country Flip & Match | World Adventure Club</title>
+<style>
+:root{color-scheme:dark;--bg:#0c1420;--panel:#172434;--line:#34485e;--gold:#f0c77c;--mint:#8de0bd;--text:#f5f4ef;--muted:#a8b7c7;--red:#ff8992}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -12%,#314760 0,#111d2b 48%,var(--bg) 100%);color:var(--text);font:15px/1.55 Inter,system-ui,"Segoe UI",sans-serif}
+button{font:inherit;-webkit-tap-highlight-color:transparent}
+button:focus:not(:focus-visible){outline:none}
+.wrap{max-width:1050px;margin:auto;padding:28px 18px 34px}
+.brand{display:flex;align-items:center;gap:12px;margin:0 auto 20px;color:#dbe4ef;font-size:12px;font-weight:850;letter-spacing:.16em}
+.brand small{display:block;color:#91a2b5;font-size:9px;font-weight:650;letter-spacing:.16em;margin-top:2px}
+.logo{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:linear-gradient(145deg,#f6dfaf,#bc8b4d);color:#1b2631;font-size:23px;box-shadow:0 5px 18px #0004}
+.card{overflow:hidden;border:1px solid #ffffff20;border-radius:23px;background:linear-gradient(155deg,#1b2a3aee,#131f2cee);box-shadow:0 25px 85px #0006}
+.top{padding:24px 28px 19px;display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid #ffffff12}
+.eyebrow{color:var(--gold);font-size:10px;font-weight:850;letter-spacing:.2em}
+.top h1{margin:5px 0 0;font:500 clamp(27px,4vw,38px)/1.1 Georgia,serif}
+.pill{padding:9px 13px;border:1px solid #ffffff20;border-radius:13px;background:#0c1420aa;color:var(--mint);font-size:11px;font-weight:800;white-space:nowrap}
+.body{padding:22px 28px 24px}
+.intro{margin:0 0 18px;color:var(--muted);font-size:13px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.difficulties{display:flex;gap:6px;padding:4px;border:1px solid #ffffff16;background:#0c1420aa;border-radius:12px}
+.difficulties button{border:0;background:transparent;color:#c5d1dd;padding:8px 13px;border-radius:8px;font-size:11px;font-weight:850;cursor:pointer}
+.difficulties button.active{background:linear-gradient(145deg,#f3d79f,#d5a95e);color:#19232d}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:40px;padding:9px 15px;border:0;border-radius:10px;font-weight:850;cursor:pointer;font-size:11px;transition:transform .12s,filter .12s}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn:focus-visible,.difficulties button:focus-visible,.game-card:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.primary{background:linear-gradient(145deg,#f3d79f,#d5a95e);color:#19232d}
+.secondary{border:1px solid #52677d;background:#26394d;color:#e9eef4}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:17px}
+.stat{padding:10px 12px;border:1px solid #ffffff1c;border-radius:12px;background:#0c142088;color:var(--muted);font-size:10px;letter-spacing:.04em}
+.stat strong{display:block;color:var(--text);font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:0}
+.stat.score strong{color:var(--gold)}.stat.matches strong{color:var(--mint)}
+.status{min-height:22px;margin:0 0 12px;color:var(--muted);font-size:12px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.game-card{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;position:relative;min-width:0;aspect-ratio:1.38;border:1px solid #52677d;border-radius:14px;background:linear-gradient(145deg,#213448,#142231);color:var(--text);cursor:pointer;perspective:900px;padding:0;overflow:hidden}
+.card-inner{position:absolute;inset:0;transition:transform .42s cubic-bezier(.2,.75,.2,1);transform-style:preserve-3d}
+.game-card.flipped .card-inner,.game-card.matched .card-inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;padding:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face-back{background:radial-gradient(circle at 50% 20%,#314b61,#172838 72%)}
+.face-back .globe{font-size:clamp(25px,4vw,38px);filter:drop-shadow(0 4px 8px #0007)}
+.face-back small{font-size:9px;letter-spacing:.17em;color:#a8b7c7;font-weight:850}
+.face-front{transform:rotateY(180deg);background:linear-gradient(145deg,#1c2d3e,#101c29);align-items:center;justify-content:center;text-align:center}
+.country-name{display:grid;place-items:center;width:100%;min-height:100%;font:500 clamp(13px,2vw,19px)/1.2 Georgia,serif;text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.flag{display:block;flex:none;width:min(78%,150px);height:72px;margin:auto;object-fit:contain;object-position:center;border-radius:5px;filter:drop-shadow(0 4px 8px #0006)}
+.card-kind{font-size:8px;color:#8fa4b9;font-weight:850;letter-spacing:.16em}
+.game-card.matched{border:2px solid var(--mint);box-shadow:0 0 0 2px #8de0bd22,0 0 22px #8de0bd1c;cursor:default}
+.game-card.matched .face-front{background:linear-gradient(145deg,#203d38,#142a2a)}
+.game-card:disabled{opacity:1}
+.game-card:disabled:not(.matched){cursor:default}
+.footer{padding:13px 28px 15px;border-top:1px solid #ffffff12;color:var(--muted);font-size:10px;line-height:1.5;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.foot{margin-top:15px;color:#8496a9;font-size:10px;text-align:center;letter-spacing:.08em}
+.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#050a10dc;backdrop-filter:blur(8px)}
+.modal{width:min(92vw,420px);border:1px solid #59697a;border-radius:20px;padding:26px;background:linear-gradient(145deg,#202e3b,#121c26);color:var(--text);box-shadow:0 25px 90px #000a;text-align:center}
+.modal .mark{font-size:48px;line-height:1;margin-bottom:12px}
+.modal h2{margin:0 0 8px;color:var(--gold);font:500 30px Georgia,serif}
+.modal p{margin:0;color:var(--muted);font-size:13px}
+.finish-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+.finish-stat{padding:10px 7px;border:1px solid #ffffff1c;border-radius:11px;background:#0c142088;color:var(--muted);font-size:10px}
+.finish-stat b{display:block;color:var(--mint);font-size:18px}
+.modal-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.modal-actions .copy-result{flex-basis:100%;margin:0 auto 3px}.copy-result{min-height:40px}
+.loading-line{display:inline-block;width:15px;height:15px;border:2px solid #ffffff40;border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:7px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.loading-overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#050a10d9;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.loading-dialog{width:min(94vw,540px);min-height:300px;padding:clamp(34px,7vw,58px) clamp(24px,6vw,54px);border:1px solid #9aabc566;border-radius:28px;background:linear-gradient(155deg,#22364af5,#111d2af5);box-shadow:0 32px 110px #000c;text-align:center;animation:dialog-in .28s ease-out;display:flex;flex-direction:column;justify-content:center}
+.loading-emblem{width:82px;height:82px;margin:0 auto 24px;display:grid;place-items:center;border:1px solid #f0c77c80;border-radius:25px;background:linear-gradient(145deg,#f3d79f,#bd8b4e);color:#172331;font-size:39px;box-shadow:0 10px 34px #f0c77c33}
+.loading-dialog h2{margin:0 0 11px;color:var(--text);font:500 clamp(27px,5vw,36px)/1.15 Georgia,serif}
+.loading-dialog p{margin:0;color:#c4d1de;font-size:clamp(14px,2vw,17px)}
+.loading-track{height:7px;margin:30px 0 15px;overflow:hidden;border-radius:99px;background:#ffffff18}
+.loading-progress{width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#d6a85e,#ffe2a8,#8de0bd);animation:loading-slide 1.15s ease-in-out infinite}
+.loading-caption{color:#8fa3b8;font-size:9px;font-weight:800;letter-spacing:.17em}
+@keyframes loading-slide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.loading-dialog{animation:none}.loading-progress{animation:none;width:100%}}
+
+@media(max-width:650px){
+ .wrap{padding:14px 10px 24px}.brand{margin-bottom:14px}.top{padding:17px 16px}.top h1{font-size:clamp(29px,8vw,36px)}.pill{font-size:9px;padding:7px 9px}.body{padding:15px 13px 18px}.card{border-radius:19px}
+ .toolbar{align-items:stretch}.difficulties{flex:1;justify-content:space-between}.difficulties button{flex:1;padding:8px 7px}.actions{width:100%}.actions .btn{flex:1}
+ .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.stat{padding:8px 9px}.stat strong{font-size:17px}
+ .board{gap:7px}.game-card{aspect-ratio:1.05;border-radius:10px}.face{padding:6px;gap:5px}.flag{height:48px;width:88%}.country-name{font-size:clamp(11px,3vw,15px)}.face-back small{font-size:7px}
+ .footer{padding:11px 14px}.intro{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <div class="brand"><span class="logo">✦</span><span>WORLD ADVENTURE CLUB<small>GEOGRAPHY · COUNTRY FLIP & MATCH</small></span></div>
+ <section class="card" aria-label="Country Flip and Match game">
+  <header class="top"><div><div class="eyebrow">MATCH THE NATION TO ITS FLAG</div><h1>Country Flip & Match</h1></div><div class="pill">🌍 WORLD MEMORY GAME</div></header>
+  <div class="body">
+   <p class="intro">Turn over two cards at a time. Match each country with its national flag to complete the board.</p>
+   <div class="toolbar">
+    <div class="difficulties" role="group" aria-label="Choose difficulty">
+     <button type="button" data-level="easy" class="active" aria-pressed="true">Easy · 6 pairs</button>
+     <button type="button" data-level="medium" aria-pressed="false">Medium · 8 pairs</button>
+     <button type="button" data-level="hard" aria-pressed="false">Hard · 12 pairs</button>
+    </div>
+    <div class="actions"><button class="btn secondary" id="restartBtn" type="button">↻ Restart</button><button class="btn primary" id="newGameBtn" type="button">＋ New game</button></div>
+   </div>
+   <div class="stats" aria-label="Game statistics">
+    <div class="stat score">SCORE<strong id="score">0</strong></div>
+    <div class="stat matches">MATCHED<strong id="matched">0 / 6</strong></div>
+    <div class="stat">MOVES<strong id="moves">0</strong></div>
+    <div class="stat">TIME USED<strong id="timer">00:00</strong></div>
+    <div class="stat">MAX TIME<strong id="maxTime">5:00</strong></div>
+    <div class="stat">REMAINING<strong id="remaining">6 pairs</strong></div>
+   </div>
+   <p class="status" id="status" role="status" aria-live="polite"><span class="loading-line"></span>Loading country flags…</p>
+   <div class="board" id="board" aria-label="Game cards"></div>
+  </div>
+  <footer class="footer"><span>WORLD ADVENTURE CLUB · EXPLORE THE WORLD</span></footer>
+ </section>
+ <div class="foot">LEARN THE FLAGS. REMEMBER THE WORLD.</div>
+</main>
+<div class="loading-overlay" id="loadingOverlay" role="dialog" aria-modal="true" aria-labelledby="loadingTitle" aria-describedby="loadingMessage" hidden>
+ <section class="loading-dialog">
+  <div class="loading-emblem" aria-hidden="true">🌍</div>
+  <h2 id="loadingTitle">Loading countries and flags</h2>
+  <p id="loadingMessage">Please wait while we prepare your challenge.</p>
+  <div class="loading-track" aria-hidden="true"><div class="loading-progress"></div></div>
+  <div class="loading-caption">GETTING THE WORLD READY</div>
+ </section>
+</div>
+<div class="overlay" id="victory" hidden>
+ <section class="modal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+  <div class="mark" aria-hidden="true">🏆</div><h2 id="victoryTitle">Brilliantly matched!</h2>
+  <p id="victoryMessage">You matched every country with its national flag. World explorer, well played.</p>
+  <div class="finish-stats"><div class="finish-stat">FINAL SCORE<b id="finalScore">6</b></div><div class="finish-stat">TOTAL MOVES<b id="finalMoves">0</b></div><div class="finish-stat">TIME<b id="finalTime">00:00</b></div></div>
+  <div class="modal-actions"><button class="btn secondary copy-result" id="copyResultBtn" type="button" hidden>Copy and Paste this Information to Club</button><button class="btn primary" id="playAgainBtn" type="button">Play again</button><button class="btn secondary" id="closeVictoryBtn" type="button">View board</button></div>
+ </section>
+</div>
+<script>
+"use strict";
+const API="https://restcountries.com/v3.1/all?fields=name,cca2,flags,translations,independent,status";
+const LEVELS={easy:6,medium:8,hard:12};
+const TIME_LIMITS={easy:300,medium:180,hard:120};
+const FALLBACK=[
+ ["India","in"],["Japan","jp"],["Brazil","br"],["France","fr"],["Canada","ca"],["Kenya","ke"],["Italy","it"],["Mexico","mx"],["Australia","au"],["Germany","de"],["South Korea","kr"],["Egypt","eg"],["Argentina","ar"],["Norway","no"],["Thailand","th"],["Ghana","gh"],["Portugal","pt"],["New Zealand","nz"],["Greece","gr"],["Indonesia","id"],["Nigeria","ng"],["Spain","es"],["Sweden","se"],["Turkey","tr"],["Chile","cl"],["Morocco","ma"],["Peru","pe"],["Vietnam","vn"],["Switzerland","ch"],["South Africa","za"]
+].map(([name,cca2])=>({name,cca2,flag:`https://flags.restcountries.com/v5/w320/${cca2}.png`}));
+const $=id=>document.getElementById(id);
+let countries=[],countryInfo={},countryInfoPromise=null,level="easy",deck=[],first=null,second=null,locked=true,moves=0,score=0,matched=0,elapsed=0,timerId=null,started=false,hideTimeout=null,timeoutTransition=null;
+const shuffle=items=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const formatTime=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+function countryName(c){return c.translations?.eng?.common||c.name?.common||c.name?.official||"Unknown country"}
+function normalizeCountries(data){
+ return data.filter(c=>c.independent===true&&c.status==="official"&&/^[a-z]{2}$/i.test(c.cca2||"")&&c.flags?.png)
+ .map(c=>({name:countryName(c),cca2:c.cca2.toLowerCase(),flag:c.flags.png||`https://flags.restcountries.com/v5/w320/${c.cca2.toLowerCase()}.png`}))
+ .filter((c,i,a)=>a.findIndex(x=>x.cca2===c.cca2)===i);
+}
+
+async function loadCountries(){
+ countryInfoPromise=fetch("/api/country-info").then(response=>{if(!response.ok)throw new Error("Country information is unavailable.");return response.json()}).then(info=>{countryInfo=info}).catch(error=>console.warn("Could not load country information:",error));
+ // Render a playable board immediately from local data; the network API is optional.
+ countries=FALLBACK;
+ await startNewGame();
+ $("status").textContent="Ready! Match each country with its flag.";
+ // Update the pool in the background without interrupting the current game.
+ try{
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),7000);
+  const response=await fetch(API,{cache:"force-cache",signal:controller.signal});
+  clearTimeout(timeout);
+  if(!response.ok)throw new Error(`REST Countries returned ${response.status}`);
+  const parsed=normalizeCountries(await response.json());
+  if(parsed.length>=12){
+   countries=parsed;
+   $("status").textContent="Country list updated. Your current board is unchanged; New Game will use the updated list.";
+  }
+ }catch(error){
+  $("status").textContent="Ready to play with the built-in country list. The country API is unavailable.";
+ }
+}
+function buildDeck(selected){
+ const cards=[];
+ selected.forEach((country,index)=>{
+  cards.push({id:`c-${country.cca2}-${index}`,country,kind:"country"});
+  cards.push({id:`f-${country.cca2}-${index}`,country,kind:"flag"});
+ });
+ return shuffle(cards);
+}
+function render(){
+ const board=$("board");board.innerHTML="";
+ board.style.gridTemplateColumns=`repeat(${deck.length===12?4:4},minmax(0,1fr))`;
+ deck.forEach(card=>{
+  const button=document.createElement("button");button.type="button";button.className="game-card";button.dataset.id=card.id;
+  button.setAttribute("aria-label","Face-down card");button.setAttribute("aria-pressed","false");
+  const inner=document.createElement("span");inner.className="card-inner";
+  const back=document.createElement("span");back.className="face face-back";back.innerHTML='<span class="globe" aria-hidden="true">🌐</span>';
+  const front=document.createElement("span");front.className="face face-front";
+  if(card.kind==="country"){
+   const name=document.createElement("span");name.className="country-name";name.textContent=card.country.name;
+   const kind=document.createElement("span");kind.className="card-kind";front.append(name,kind);
+  }else{
+   const img=document.createElement("img");img.className="flag";img.src=card.country.flag;img.alt=`Flag of ${card.country.name}`;img.loading="eager";img.draggable=false;
+   const flagSources=[
+    card.country.flag,
+    `https://flags.restcountries.com/v5/w320/${card.country.cca2}.png`,
+    `https://flagcdn.com/w320/${card.country.cca2}.png`
+   ].filter((url,index,array)=>url&&array.indexOf(url)===index);
+   img.dataset.sourceIndex="0";
+   img.addEventListener("error",()=>{
+    const next=Number(img.dataset.sourceIndex||0)+1;
+    if(next<flagSources.length){img.dataset.sourceIndex=String(next);img.src=flagSources[next];return}
+    img.alt=`Flag image unavailable for ${card.country.name}`;img.style.display="none";
+    const label=document.createElement("span");label.className="country-name";label.textContent=card.country.name;front.prepend(label);
+   });
+   const kind=document.createElement("span");kind.className="card-kind";kind.textContent="";front.append(img,kind);
+  }
+  inner.append(back,front);button.append(inner);button.addEventListener("click",()=>flipCard(card,button));board.append(button);
+ });
+ updateStats();
+}
+function updateStats(){
+ $("score").textContent=score;$("matched").textContent=`${matched} / ${LEVELS[level]}`;$("moves").textContent=moves;
+ $("timer").textContent=formatTime(elapsed);$("maxTime").textContent=`${Math.floor(TIME_LIMITS[level]/60)}:00`;$("remaining").textContent=`${LEVELS[level]-matched} pairs`;
+}
+function startClock(){if(started)return;started=true;timerId=setInterval(()=>{elapsed++;updateStats();if(elapsed>=TIME_LIMITS[level])finishGame(false)},1000)}
+function flipCard(card,button){
+ if(locked||button.classList.contains("flipped")||button.classList.contains("matched"))return;
+ startClock();button.classList.add("flipped");button.setAttribute("aria-pressed","true");button.setAttribute("aria-label",card.kind==="country"?`Country: ${card.country.name}`:`Flag of ${card.country.name}`);
+ if(!first){first={card,button};$("status").textContent="Choose the matching card.";return}
+ second={card,button};moves++;locked=true;updateStats();
+ if(first.card.country.cca2===second.card.country.cca2&&first.card.kind!==second.card.kind){
+  first.button.classList.add("matched");second.button.classList.add("matched");
+  first.button.disabled=true;second.button.disabled=true;
+  first.button.setAttribute("aria-label",`Matched: ${first.card.country.name}`);
+  second.button.setAttribute("aria-label",`Matched: ${second.card.country.name}`);
+  matched++;score++;updateStats();$("status").textContent=`Correct match — ${first.card.country.name}!`;
+  first=null;second=null;locked=false;
+  if(matched===LEVELS[level])finishGame();
+ }else{
+  $("status").textContent="Not a match. Take another look…";
+  hideTimeout=setTimeout(()=>{
+   [first,second].forEach(item=>{item.button.classList.remove("flipped");item.button.setAttribute("aria-pressed","false");item.button.setAttribute("aria-label","Face-down card")});
+   first=null;second=null;locked=false;$("status").textContent="Try another pair.";
+  },300);
+ }
+}
+function showLoading(message="Please wait while we prepare your challenge."){
+ $("loadingMessage").textContent=message;
+ $("loadingOverlay").hidden=false;
+}
+function hideLoading(){
+ $("loadingOverlay").hidden=true;
+}
+function stopClock(){if(timerId){clearInterval(timerId);timerId=null}}
+function finishGame(won=true){
+ stopClock();locked=true;$("status").textContent=won?"Every country matched. Outstanding work!":"Time is up. A new challenge is loading.";
+ $("finalScore").textContent=score;$("finalMoves").textContent=moves;$("finalTime").textContent=formatTime(elapsed);
+ $("victoryTitle").textContent=won?"Brilliantly matched!":"Uh oh, time's up!";$("victoryMessage").textContent=won?"You matched every country with its national flag. World explorer, well played.":"Your next challenge is getting ready.";$("victory").querySelector(".mark").textContent=won?"🏆":"⏱️";
+ $("copyResultBtn").hidden=!won;$("copyResultBtn").textContent="Copy and Paste this Information to Club";
+ $("victory").hidden=false;$("playAgainBtn").focus();if(!won)timeoutTransition=setTimeout(()=>{$("victory").hidden=true;startNewGame()},1200);
+}
+function getCountryShareText(){
+ const matchedCountries=deck.filter(card=>card.kind==="country").map(card=>card.country);
+ const uniqueCountries=[...new Map(matchedCountries.map(country=>[country.cca2,country])).values()];
+ const country=uniqueCountries[Math.floor(Math.random()*uniqueCountries.length)];
+ if(!country)return "No country information is available for this game.";
+ const entry=countryInfo[country.cca2];
+ const fact=entry?.fact||`${country.name} is known around the world for its culture, landmarks, and history.`;
+ const name=entry?.name||country.name;
+ const flagUrl=`https://flags.restcountries.com/v5/w160/${encodeURIComponent(country.cca2)}.png`;
+ return `\`${fact}\`\n[National Flag of ${name}](${flagUrl})`;
+}
+async function copyCountryResults(){
+ const button=$("copyResultBtn");button.disabled=true;button.textContent="Preparing country fact…";
+ if(countryInfoPromise)await countryInfoPromise;
+ const text=getCountryShareText();
+ try{await navigator.clipboard.writeText(text)}catch{
+  const input=document.createElement("textarea");input.value=text;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
+  const copied=document.execCommand("copy");input.remove();if(!copied){button.disabled=false;button.textContent="Copy failed - select and copy manually";return}
+ }
+ button.disabled=false;button.textContent="Copied! Paste it in Club";
+}
+async function startNewGame(){
+ stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);first=null;second=null;locked=true;started=false;elapsed=0;moves=0;score=0;matched=0;
+ $("victory").hidden=true;
+ showLoading("Please wait while we load the countries and flags.");
+ $("status").textContent="Loading country flags…";
+ const count=LEVELS[level];const pool=shuffle(countries.length>=count?countries:FALLBACK);
+ const selected=pool.slice(0,count);
+ // Render immediately; each card already has an image fallback chain.
+ deck=buildDeck(selected);
+ document.querySelectorAll("[data-level]").forEach(btn=>{const active=btn.dataset.level===level;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active))});
+ render();locked=false;
+ $("status").textContent=`${count} countries selected. Find each matching flag to begin!`;
+ hideLoading();
+}
+function restartGame(){
+ stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);first=null;second=null;locked=true;started=false;elapsed=0;moves=0;score=0;matched=0;
+ deck=shuffle(deck.map(card=>({...card})));
+ $("victory").hidden=true;$("status").textContent="Board reset. Find the matching flags!";
+ render();locked=false;
+}
+document.querySelectorAll("[data-level]").forEach(btn=>btn.addEventListener("click",async()=>{if(level===btn.dataset.level)return;level=btn.dataset.level;await startNewGame()}));
+$("restartBtn").addEventListener("click",restartGame);
+$("newGameBtn").addEventListener("click",startNewGame);
+$("playAgainBtn").addEventListener("click",startNewGame);
+$("closeVictoryBtn").addEventListener("click",()=>{$("victory").hidden=true;$("newGameBtn").focus()});
+$("copyResultBtn").addEventListener("click",copyCountryResults);
+loadCountries().catch(error=>{
+ console.error("Game initialization failed:",error);
+ countries=FALLBACK;
+ deck=buildDeck(shuffle(FALLBACK).slice(0,LEVELS[level]));
+ render();locked=false;hideLoading();
+ $("status").textContent="Your game is ready using the built-in country list.";
+});
+</script>
+</body>
+</html>
