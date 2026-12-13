@@ -245,11 +245,12 @@ function hideLoading(){clearTimeout(loadingTimeout);loadingTimeout=null;const ov
 function stopClock(){if(timerId){clearInterval(timerId);timerId=null}}
 function expirePage(){stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);locked=true;deck=[];render();setText("status","Your Session Expired. Please click Start again in Discord and create a new challenge to play.");const overlay=$("victory");if(overlay){overlay.hidden=false;$("victoryTitle").textContent="Session expired";$("victoryMessage").textContent="Your Session Expired. Please click Start again in Discord and create a new challenge to play.";$("victory").querySelector(".mark").textContent="⌛";$("copyResultBtn").hidden=true;$("playAgainBtn").hidden=true;$("newGameBtn").hidden=true;$("restartBtn").disabled=true}}
 function finishGame(won=true){
- stopClock();locked=true;$("status").textContent=won?"Every country matched. Outstanding work!":"Time is up. A new challenge is loading.";
+ stopClock();locked=true;$("status").textContent=won?"Every country matched. Outstanding work!":"Time is up. Start a new game when you are ready.";
  $("finalScore").textContent=score;$("finalMoves").textContent=moves;$("finalTime").textContent=formatTime(elapsed);
  $("victoryTitle").textContent=won?"Brilliantly matched!":"Uh oh, time's up!";$("victoryMessage").textContent=won?"You matched every country with its national flag. World explorer, well played.":"Your next challenge is getting ready.";$("victory").querySelector(".mark").textContent=won?"🏆":"⏱️";
- $("copyResultBtn").hidden=activeMode!=="play";$("copyResultBtn").textContent="Copy and Paste this Information to Club";$("playAgainBtn").hidden=activeMode!=="practice";$("playAgainBtn").textContent="Start a new game";$("newGameBtn").hidden=true;$("restartBtn").disabled=true;document.querySelectorAll("[data-level]").forEach(button=>button.disabled=true);$("victory").hidden=false;
- if(!won){timeoutTransition=setTimeout(()=>{$("victory").hidden=true;void restartGame()},1800)}else if(activeMode==="play"){void submitWin()}else{$("playAgainBtn").focus()}
+ if(!won)$("victoryMessage").textContent="Time ran out. Start a new game whenever you are ready.";
+ $("copyResultBtn").hidden=!won||activeMode!=="play";$("copyResultBtn").textContent="Copy and Paste this Information to Club";$("playAgainBtn").hidden=won&&activeMode!=="practice";$("playAgainBtn").textContent="Start a new game";$("newGameBtn").hidden=true;$("restartBtn").disabled=true;document.querySelectorAll("[data-level]").forEach(button=>button.disabled=true);$("victory").hidden=false;
+ if(won&&activeMode==="play"){void submitWin()}else{$("playAgainBtn").focus()}
 }
 async function submitWin(){
  $("victoryMessage").textContent="Your completed board is being verified and your Mora reward is being queued.";

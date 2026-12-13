@@ -174,9 +174,9 @@ async function leaderboardImage(client) {
     const id = String(entry.userId);
     try {
       const user = await client.users.fetch(id);
-      names.set(id, user.globalName || user.username || entry.globalName || entry.username || "Player");
+      names.set(id, user.username || entry.username || "Player");
       try { avatars.set(id, await loadImage(user.displayAvatarURL({ extension: "png", size: 64 }))); } catch {}
-    } catch { names.set(id, entry.globalName || entry.username || "Player"); }
+    } catch { names.set(id, entry.username || "Player"); }
   }));
   const width = 1000, top = 112, rowHeight = 58, slots = 10, height = top + 54 + slots * rowHeight + 48;
   const canvas = createCanvas(width, height), ctx = canvas.getContext("2d");
@@ -197,12 +197,13 @@ async function leaderboardImage(client) {
     ctx.fillStyle = index < 3 ? ["#ffe39a", "#d5e0f0", "#d4a17d"][index] : "#8b9bb5"; ctx.font = "700 13px Sans"; ctx.textAlign = "center"; ctx.fillText(String(index + 1).padStart(2, "0"), 68, y + 30); ctx.textAlign = "left";
     ctx.save(); ctx.beginPath(); ctx.arc(112, y + 25, 16, 0, Math.PI * 2); ctx.clip();
     if (avatar) ctx.drawImage(avatar, 96, y + 9, 32, 32); else { ctx.fillStyle = "#324766"; ctx.fillRect(96, y + 9, 32, 32); ctx.fillStyle = "#f0d89f"; ctx.font = "700 14px Sans"; ctx.textAlign = "center"; ctx.fillText(String((names.get(id) || "P").slice(0, 1)).toUpperCase(), 112, y + 30); ctx.textAlign = "left"; }
-    ctx.restore(); ctx.fillStyle = index === 0 ? "#ffe39a" : "#edf2fb"; ctx.font = "600 14px Sans"; ctx.fillText(String(names.get(id) || entry.globalName || entry.username || "Player"), 136, y + 30, 300);
+    ctx.restore(); ctx.fillStyle = index === 0 ? "#ffe39a" : "#edf2fb"; ctx.font = "600 14px Sans"; ctx.fillText(String(names.get(id) || entry.username || "Player"), 136, y + 30, 300);
     const badge = (x, text, color = "#c1cde0") => { ctx.fillStyle = color; ctx.font = "600 11px Sans"; ctx.textAlign = "center"; ctx.fillText(String(text), x, y + 30); ctx.textAlign = "left"; };
     badge(500, String(entry.bestDifficulty || "easy").toUpperCase(), "#b8cde8"); badge(635, entry.bestMode === "practice" ? "PRACTICE" : "REWARDED"); badge(745, entry.bestMoves); badge(850, `${entry.bestTimeSeconds}s`); badge(930, entry.attempts);
   }
   const totalAttempts = all.reduce((sum, entry) => sum + (Number(entry.attempts) || 0), 0);
-  ctx.fillStyle = "#c1cde0"; ctx.font = "600 12px Sans"; ctx.textAlign = "center"; ctx.fillText(`Players: ${all.length}  |  Completed boards: ${totalAttempts}  |  Rankings reset daily at midnight IST`, width / 2, height - 18);
+  const totalMora = all.reduce((sum, entry) => sum + (Number(entry.totalReward) || 0), 0);
+  ctx.fillStyle = "#c1cde0"; ctx.font = "600 11px Sans"; ctx.textAlign = "center"; ctx.fillText(`Players: ${all.length}  |  Completed boards: ${totalAttempts}  |  Mora awarded: ${totalMora}  |  Rankings reset daily at midnight IST`, width / 2, height - 18);
   return canvas.toBuffer("image/png");
 }
 function rememberAnnouncementInteraction(sessionId, interaction) {
