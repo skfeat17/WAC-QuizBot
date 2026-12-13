@@ -202,6 +202,7 @@ async function createPaymentTransaction({
     reward,
     sourceChannelId = null,
     sourceMessageId = null,
+    deferNotifications = false,
 
     // Optional transaction ID; reused IDs are made unique for a fresh payout.
     transactionId = null,
@@ -250,7 +251,13 @@ async function createPaymentTransaction({
     // Save before sending staff DMs.
     await savePaymentTransaction(transaction);
 
-    await sendPaymentNotifications(client, transaction);
+    if (deferNotifications) {
+        sendPaymentNotifications(client, transaction).catch((error) => {
+            console.error("❌ Deferred payment notifications failed:", error?.message || error);
+        });
+    } else {
+        await sendPaymentNotifications(client, transaction);
+    }
 
     console.log(
         `💳 PAYMENT CREATED | ${transaction.transactionId} | ` +

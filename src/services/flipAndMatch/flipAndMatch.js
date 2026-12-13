@@ -358,18 +358,24 @@ async function page(token) {
     logActivity("PAGE ACCESS DENIED", session || { id: identity.sessionId, userId: identity.userId, username: identity.username }, `reason=${reason}`);
     return null;
   }
+  const clientId = crypto.randomUUID();
+  await redis.set(dbKey(`page-owner:${session.id}`), clientId, { ex: SESSION_TTL });
   logActivity("PAGE OPENED", session, `status=${session.status}`);
   const html = fs.readFileSync(path.join(__dirname, "flipAndMatch.html"), "utf8");
   const countryInfo = JSON.parse(fs.readFileSync(countryInfoPath, "utf8"));
   const safeJson = value => JSON.stringify(value).replace(/</g, "\\u003c");
-  return html.replace("__FLIP_MATCH_SESSION_JSON__", safeJson(token)).replace("__FLIP_MATCH_CONFIG_JSON__", safeJson(publicConfig())).replace("__COUNTRY_INFO_JSON__", safeJson(countryInfo));
+  return html.replace("__FLIP_MATCH_SESSION_JSON__", safeJson(token)).replace("__FLIP_MATCH_CLIENT_JSON__", safeJson(clientId)).replace("__FLIP_MATCH_CONFIG_JSON__", safeJson(publicConfig())).replace("__COUNTRY_INFO_JSON__", safeJson(countryInfo));
 }
 async function sessionFrom(body) {
   const identity = verify(body?.session);
   if (!identity) return { error: { status: 401, body: { error: "This game link expired. Start a new game from Discord." } } };
   const session = await redis.get(dbKey(`session:${identity.sessionId}`));
   if (!session || session.userId !== identity.userId) return { error: { status: 404, body: { error: "Game session not found." } } };
-  const ban = await isQuizBanned(redis, identity.userId);
+  const [pageOwner, ban] = await Promise.all([
+    redis.get(dbKey(`page-owner:${session.id}`)),
+    isQuizBanned(redis, identity.userId),
+  ]);
+  if (!body?.clientId || body.clientId !== pageOwner) return { error: { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } } };
   if (ban.banned) return { error: { status: 403, body: { error: `You are blocked from Country Flip & Match participation: ${ban.reason}` } } };
   if (session.status === "replaced") return { error: { status: 410, body: { error: "This session was replaced by a newer challenge. Please open the latest Flip & Match link." } } };
   if (Date.now() >= Number(session.expiresAt || (session.createdAt + SESSION_TTL_MS))) {
@@ -413,16 +419,20 @@ async function startAttempt(body) {
   const codes = shuffle(Object.keys(countryInfo)).slice(0, difficulty.pairs);
   const board = shuffle(codes.flatMap(code => [{ code, kind: "country" }, { code, kind: "flag" }]));
   session.status = "ready"; session.difficulty = body.difficulty; session.startedAt = null; session.board = board;
+  session.roundId = crypto.randomUUID();
   session.pendingCardIndex = null; session.matchedCardIndexes = []; session.matchedCodes = []; session.moves = 0;
+  if (await redis.get(dbKey(`page-owner:${session.id}`)) !== body.clientId) return { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } };
   await redis.set(dbKey(`session:${session.id}`), session, { ex: SESSION_TTL });
   logActivity("BOARD PREPARED", session, `difficulty=${body.difficulty} pairs=${difficulty.pairs} reward=${difficulty.reward}`);
-  return { status: 200, body: { difficulty: body.difficulty, ...difficulty, mode: session.mode, reward: session.mode === "play" ? difficulty.reward : 0, shareFact: session.shareFact, board: board.map(card => ({ ...card, name: countryInfo[card.code].name, flagUrl: `https://flags.restcountries.com/v5/w320/${encodeURIComponent(card.code)}.png` })) } };
+  return { status: 200, body: { difficulty: body.difficulty, ...difficulty, mode: session.mode, reward: session.mode === "play" ? difficulty.reward : 0, roundId: session.roundId, shareFact: session.shareFact, board: board.map(card => ({ ...card, name: countryInfo[card.code].name, flagUrl: `https://flags.restcountries.com/v5/w320/${encodeURIComponent(card.code)}.png` })) } };
 }
 async function shareFact(body) {
   const identity = verify(body?.session);
   if (!identity) return { status: 401, body: { error: "This game link expired. Start a new game from Discord." } };
   const session = await redis.get(dbKey(`session:${identity.sessionId}`));
   if (!session || session.userId !== identity.userId) return { status: 404, body: { error: "Game session not found." } };
+  const pageOwner = await redis.get(dbKey(`page-owner:${session.id}`));
+  if (!body?.clientId || body.clientId !== pageOwner || !body?.roundId || body.roundId !== session.roundId) return { status: 409, body: { error: "This board was replaced. Start a new game in the latest tab." } };
   const ban = await isQuizBanned(redis, identity.userId);
   if (ban.banned) return { status: 403, body: { error: `You are blocked from Country Flip & Match participation: ${ban.reason}` } };
   const settings = CONFIG.difficulties[session.difficulty];
@@ -457,9 +467,11 @@ async function beginAttempt(body) {
   const found = await sessionFrom(body);
   if (found.error) return found.error;
   const { session } = found;
+  if (!body.roundId || body.roundId !== session.roundId) return { status: 409, body: { error: "This board was replaced by a newer round. Start a new game." } };
   if (session.status === "playing" && session.startedAt) { logActivity("ROUND RESUMED", session, `difficulty=${session.difficulty}`); return { status: 200, body: { startedAt: session.startedAt, expiresAt: session.expiresAt } }; }
   if (session.status !== "ready") { logActivity("ROUND START REJECTED", session, `status=${session.status}`); return { status: 409, body: { error: "Prepare a new board before starting this round." } }; }
   session.status = "playing"; session.startedAt = Date.now();
+  if (await redis.get(dbKey(`page-owner:${session.id}`)) !== body.clientId) return { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } };
   await redis.set(dbKey(`session:${session.id}`), session, { ex: SESSION_TTL });
   logActivity("ROUND STARTED", session, `difficulty=${session.difficulty} timeLimit=${CONFIG.difficulties[session.difficulty].timeLimitSeconds}s`);
   return { status: 200, body: { startedAt: session.startedAt, expiresAt: session.expiresAt } };
@@ -468,6 +480,7 @@ async function revealCard(body) {
   const found = await sessionFrom(body);
   if (found.error) return found.error;
   const { session } = found;
+  if (!body.roundId || body.roundId !== session.roundId) return { status: 409, body: { error: "This board was replaced by a newer round. Start a new game." } };
   if (session.status !== "playing" || !session.startedAt) { logActivity("CARD SELECTION REJECTED", session, `status=${session.status}`); return { status: 409, body: { error: "Start the round before selecting cards." } }; }
   const settings = CONFIG.difficulties[session.difficulty];
   if (Date.now() - session.startedAt > settings.timeLimitSeconds * 1000) { logActivity("TIME EXPIRED", session, `difficulty=${session.difficulty} moves=${session.moves} matches=${session.matchedCodes.length}`); return { status: 409, body: { error: "Time is up. Start a new round." } }; }
@@ -484,6 +497,7 @@ async function revealCard(body) {
     session.matchedCardIndexes.push(firstIndex, secondIndex);
     session.matchedCodes.push(first.code);
   }
+  if (await redis.get(dbKey(`page-owner:${session.id}`)) !== body.clientId) return { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } };
   await redis.set(dbKey(`session:${session.id}`), session, { ex: SESSION_TTL });
   logActivity(matched ? "PAIR MATCHED" : "PAIR MISSED", session, `difficulty=${session.difficulty} moves=${session.moves} matches=${session.matchedCodes.length}/${settings.pairs}`);
   return { status: 200, body: { selected: true, matched, matchedCount: session.matchedCodes.length, moves: session.moves } };
@@ -543,20 +557,50 @@ async function completeAttempt(body) {
   const found = await sessionFrom(body);
   if (found.error) return found.error;
   const { session } = found;
+  if (!body.roundId || body.roundId !== session.roundId) return { status: 409, body: { error: "This board was replaced by a newer round. Start a new game." } };
+  if (await redis.get(dbKey(`page-owner:${session.id}`)) !== body.clientId) return { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } };
   if (session.status === "complete") {
     logActivity("COMPLETION RETRIED", session, `reward=${session.reward} tx=${session.transactionId}`);
-    if (session.reward > 0) await announceWinner(session);
+    if (session.reward > 0) void announceWinner(session);
     return { status: 200, body: { completed: true, practiceComplete: session.reward === 0, reward: session.reward || 0, transactionId: session.transactionId || null } };
   }
   if (session.status !== "playing") return { status: 409, body: { error: "Start this game from its Discord link first." } };
   const settings = CONFIG.difficulties[session.difficulty];
   const elapsedMs = Date.now() - Number(session.startedAt);
-  if (body.difficulty !== session.difficulty || session.matchedCodes.length !== settings.pairs || elapsedMs > settings.timeLimitSeconds * 1000 || elapsedMs < 1000) {
+  if (body.difficulty !== session.difficulty || elapsedMs > settings.timeLimitSeconds * 1000 || elapsedMs < 1000) {
     session.status = "incomplete";
     await redis.set(dbKey(`session:${session.id}`), session, { ex: SESSION_TTL });
     logActivity("COMPLETION REJECTED", session, `difficulty=${session.difficulty} elapsed=${Math.floor(elapsedMs / 1000)}s matches=${session.matchedCodes.length}/${settings.pairs}`);
     return { status: 400, body: { error: "The completed board could not be verified within the selected mode's time limit." } };
   }
+  if (Array.isArray(body.moveHistory)) {
+    if (body.moveHistory.length < settings.pairs || body.moveHistory.length > 300) return { status: 400, body: { error: "The completed board's move history is invalid. Start a new game to try again." } };
+    const used = new Set(), matchedCardIndexes = [], matchedCodes = [];
+    for (const [moveIndex, pair] of body.moveHistory.entries()) {
+      const indexes = Array.isArray(pair) ? pair.map(Number) : [];
+      if (indexes.length !== 2 || indexes[0] === indexes[1] || indexes.some(index => !Number.isInteger(index) || index < 0 || index >= session.board.length || used.has(index))) {
+        logActivity("COMPLETION REJECTED", session, "reason=invalid-move-history");
+        return { status: 400, body: { error: "The completed board's move history is invalid. Start a new game to try again." } };
+      }
+      const first = session.board[indexes[0]], second = session.board[indexes[1]];
+      if (first.code === second.code && first.kind !== second.kind) {
+        used.add(indexes[0]); used.add(indexes[1]);
+        matchedCardIndexes.push(indexes[0], indexes[1]);
+        matchedCodes.push(first.code);
+      }
+      logActivity(first.code === second.code && first.kind !== second.kind ? "PAIR MATCHED" : "PAIR MISSED", session, `difficulty=${session.difficulty} moves=${moveIndex + 1} matches=${matchedCodes.length}/${settings.pairs}`);
+    }
+    session.moves = body.moveHistory.length;
+    session.matchedCardIndexes = matchedCardIndexes;
+    session.matchedCodes = matchedCodes;
+  }
+  if (session.matchedCodes.length !== settings.pairs) {
+    session.status = "incomplete";
+    await redis.set(dbKey(`session:${session.id}`), session, { ex: SESSION_TTL });
+    logActivity("COMPLETION REJECTED", session, `difficulty=${session.difficulty} elapsed=${Math.floor(elapsedMs / 1000)}s matches=${session.matchedCodes.length}/${settings.pairs}`);
+    return { status: 400, body: { error: "The completed board could not be verified within the selected mode's time limit." } };
+  }
+  if (Array.isArray(body.moveHistory)) logActivity("MOVE HISTORY VERIFIED", session, `moves=${session.moves} matches=${session.matchedCodes.length}/${settings.pairs}`);
   const cooldown = getCooldownConfig();
   const immune = cooldown.immuneUserIds.includes(String(session.userId));
   const rewardActive = await eventRotation.isRewardActive("flipandmatch");
@@ -578,7 +622,7 @@ async function completeAttempt(body) {
   try {
     const latest = await redis.get(dbKey(`session:${session.id}`));
     if (latest?.status === "complete") {
-      if (latest.reward > 0) await announceWinner(latest);
+      if (latest.reward > 0) void announceWinner(latest);
       return { status: 200, body: { completed: true, practiceComplete: latest.reward === 0, reward: latest.reward || 0, transactionId: latest.transactionId || null } };
     }
     const stillRewardActive = await eventRotation.isRewardActive("flipandmatch");
@@ -603,6 +647,7 @@ async function completeAttempt(body) {
       reward: settings.reward,
       sourceChannelId: session.channelId,
       transactionId: `${transactionId}-${crypto.randomBytes(4).toString("hex")}`,
+      deferNotifications: true,
     });
     if (session.mode !== "practice" && cooldown.enabled && !immune && !session.cooldownHours) {
       const hours = cooldownHours(session.difficulty, "reward");
@@ -615,8 +660,8 @@ async function completeAttempt(body) {
     }
     session.status = "complete"; session.finishedAt = Date.now(); session.reward = settings.reward; session.transactionId = transaction.transactionId;
     await redis.set(dbKey(`session:${session.id}`), session, { ex: 30 * 24 * 60 * 60 });
-    await recordLeaderboardResult(session).catch(error => console.error("[FLIP & MATCH] Could not save reward leaderboard result:", error));
-    await announceWinner(session);
+    void recordLeaderboardResult(session).catch(error => console.error("[FLIP & MATCH] Could not save reward leaderboard result:", error));
+    void announceWinner(session);
     logActivity("CHALLENGE WON / REWARD QUEUED", session, `difficulty=${session.difficulty} reward=${settings.reward} tx=${transaction.transactionId}`);
     return { status: 200, body: { completed: true, reward: settings.reward, transactionId: transaction.transactionId } };
   } finally {

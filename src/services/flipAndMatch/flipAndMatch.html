@@ -77,6 +77,7 @@ button:focus:not(:focus-visible){outline:none}
 .loading-emblem::after{content:"";position:absolute;inset:-9px;border:2px solid transparent;border-top-color:var(--gold);border-right-color:var(--mint);border-radius:50%;animation:spin .9s linear infinite}
 .loading-dialog h2{margin:0 0 11px;color:var(--text);font:500 clamp(27px,5vw,36px)/1.15 Georgia,serif}
 .loading-dialog p{margin:0;color:#c4d1de;font-size:clamp(14px,2vw,17px)}
+.loading-dialog h2.verification-title{color:var(--text)}.loading-dialog p.verification-warning{color:var(--red);font-size:12px;font-weight:700}
 .loading-track{height:7px;margin:30px 0 15px;overflow:hidden;border-radius:99px;background:#ffffff18}
 .loading-progress{width:38%;height:100%;border-radius:99px;background:linear-gradient(90deg,#d6a85e,#ffe2a8,#8de0bd);animation:loading-slide 1.15s ease-in-out infinite}
 .loading-caption{color:#8fa3b8;font-size:9px;font-weight:800;letter-spacing:.17em}
@@ -134,7 +135,7 @@ button:focus:not(:focus-visible){outline:none}
   <h2 id="loadingTitle">Loading countries and flags</h2>
   <p id="loadingMessage">Please wait while we prepare your challenge.</p>
   <div class="loading-track" aria-hidden="true"><div class="loading-progress"></div></div>
-  <div class="loading-caption">GETTING THE WORLD READY</div>
+  <div class="loading-caption" id="loadingCaption">GETTING THE WORLD READY</div>
  </section>
 </div>
 <div class="overlay" id="victory" hidden>
@@ -156,6 +157,7 @@ button:focus:not(:focus-visible){outline:none}
 "use strict";
 const GAME_CONFIG=__FLIP_MATCH_CONFIG_JSON__;
 const SESSION=__FLIP_MATCH_SESSION_JSON__;
+const CLIENT_ID=__FLIP_MATCH_CLIENT_JSON__;
 const countryInfo=__COUNTRY_INFO_JSON__;
 const LEVELS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings])=>[name,settings.pairs]));
 const TIME_LIMITS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings])=>[name,settings.timeLimitSeconds]));
@@ -163,11 +165,11 @@ const REWARDS=Object.fromEntries(Object.entries(GAME_CONFIG).map(([name,settings
 let activeMode="play";
 const $=id=>document.getElementById(id);
 const setText=(id,value)=>{const element=$(id);if(element)element.textContent=String(value)};
-let level="easy",deck=[],first=null,second=null,locked=true,moves=0,score=0,matched=0,elapsed=0,timerId=null,sessionExpiryId=null,sessionExpiresAt=0,started=false,startPromise=null,verificationQueue=Promise.resolve(),verificationError=null,hideTimeout=null,timeoutTransition=null,loadingTimeout=null,lastTilePressAt=0,fastPressViolations=0,spamResetInProgress=false,preparedShareFact=null;
+let level="easy",deck=[],first=null,second=null,locked=true,moves=0,score=0,matched=0,elapsed=0,timerId=null,sessionExpiryId=null,sessionExpiresAt=0,started=false,startPromise=null,moveHistory=[],hideTimeout=null,timeoutTransition=null,loadingTimeout=null,lastTilePressAt=0,fastPressViolations=0,spamResetInProgress=false,preparedShareFact=null,activeRoundId=null;
 const formatTime=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
 async function postGame(endpoint,payload={}){
  const controller=new AbortController();let timeout;const timeoutMs=endpoint==="complete"?45000:8000;
- const request=(async()=>{const response=await fetch(`/api/flip-match/${endpoint}`,{method:"POST",cache:"no-store",headers:{"content-type":"application/json","cache-control":"no-cache"},body:JSON.stringify({session:SESSION,...payload}),signal:controller.signal});
+ const request=(async()=>{const response=await fetch(`/api/flip-match/${endpoint}`,{method:"POST",cache:"no-store",headers:{"content-type":"application/json","cache-control":"no-cache"},body:JSON.stringify({session:SESSION,clientId:CLIENT_ID,roundId:activeRoundId,...payload}),signal:controller.signal});
   const responseText=await response.text();let result={};if(responseText){try{result=JSON.parse(responseText)}catch{throw new Error(`The game server returned an invalid response (${response.status}). Please retry.`)}}if(!response.ok){const error=new Error(result.error||`The game request failed (${response.status}).`);error.status=response.status;error.payload=result;throw error}return result})();
  try{return await Promise.race([request,new Promise((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(new Error(endpoint==="complete"?"Reward verification is taking longer than expected. Please retry; the server may still finish processing it.":"The game server did not prepare a board in time. Check that the bot server is running, then retry."))},timeoutMs)})])}
  finally{clearTimeout(timeout)}
@@ -205,15 +207,6 @@ function ensureStarted(){
 }
 function flipVisual(index){const button=document.querySelector(`[data-index="${index}"]`),card=deck[index];button.classList.add("flipped");button.setAttribute("aria-pressed","true");button.setAttribute("aria-label",card.kind==="country"?`Country: ${card.country.name}`:`Flag of ${card.country.name}`);return button}
 function conceal(items){items.forEach(item=>{item.button.classList.remove("flipped");item.button.setAttribute("aria-pressed","false");item.button.setAttribute("aria-label","Face-down card")})}
-function verifyPair(firstIndex,secondIndex,expectedMatched){
- const request=verificationQueue.then(async()=>{
-  if(!await ensureStarted())throw new Error("The game could not connect to verify this match. Start a new round and try again.");
-  const result=await postGame("reveal",{cardIndexes:[firstIndex,secondIndex]});
-  if(Boolean(result.matched)!==Boolean(expectedMatched))throw new Error("The server's pair verification did not match the board. Start a fresh round before claiming a reward.");
- });
- verificationQueue=request.catch(error=>{verificationError=error});
- return request;
-}
 function flipCard(index,button){
  if(spamResetInProgress)return;
  const now=Date.now(),antiSpam=GAME_CONFIG.antiSpam||{},minGap=Math.max(0,Number(antiSpam.minimumPressIntervalMs)||0),threshold=Math.max(1,Number(antiSpam.violationsBeforeReset)||10);
@@ -223,25 +216,25 @@ function flipCard(index,button){
  const card=deck[index],pick={index,card,button};flipVisual(index);
  if(!started)void ensureStarted();
  if(!first){first=pick;setText("status","Choose the matching card.");return}
- second=pick;moves++;locked=true;
+ second=pick;moves++;locked=true;moveHistory.push([first.index,second.index]);
  if(first.card.country.cca2===second.card.country.cca2&&first.card.kind!==second.card.kind){
   const pairA=first,pairB=second;pairA.button.classList.add("matched");pairB.button.classList.add("matched");pairA.button.disabled=true;pairB.button.disabled=true;
   pairA.button.setAttribute("aria-label",`Matched: ${pairA.card.country.name}`);pairB.button.setAttribute("aria-label",`Matched: ${pairB.card.country.name}`);
   matched++;score++;updateStats();setText("status",`Correct match - ${card.country.name}!`);first=null;second=null;locked=false;
-  void verifyPair(pairA.index,pairB.index,true).catch(error=>setText("status",error.message));
   if(matched===LEVELS[level])finishGame(true);
  }else{
   setText("status","Not a match. Take another look...");
-  const pairA=first,pairB=second;void verifyPair(pairA.index,pairB.index,false).catch(error=>setText("status",error.message));
+  const pairA=first,pairB=second;
   hideTimeout=setTimeout(()=>{conceal([first,second]);first=null;second=null;locked=false;setText("status","Try another pair.")},450);
  }
 }
-async function resetAfterSpam(){if(spamResetInProgress)return;spamResetInProgress=true;locked=true;clearTimeout(hideTimeout);first=null;second=null;$("spamResetContinue").hidden=true;setText("spamResetMessage","Rapid presses were detected. Your board and progress are being reset.");$("spamResetDialog").hidden=false;try{stopClock();if(startPromise)await startPromise;await verificationQueue;verificationError=null;stopClock();started=false;const result=await postGame("start",{difficulty:level});if(!Array.isArray(result.board))throw new Error("The server did not prepare a fresh board.");activeMode=result.mode||activeMode;deck=result.board.map((item,index)=>({id:`${item.kind}-${item.code}-${index}`,country:{cca2:item.code,name:item.name,flag:item.flagUrl},kind:item.kind}));matched=0;moves=0;score=0;elapsed=0;fastPressViolations=0;lastTilePressAt=0;render();locked=false;setText("status","Your board was reset after rapid presses.");setText("spamResetMessage","The board is reset. Your score, matches, moves, and timer have been cleared.")}catch(error){locked=false;setText("spamResetMessage",`The board could not be reset: ${error.message}`);setText("status",error.message)}finally{$("spamResetContinue").hidden=false;spamResetInProgress=false}}
+async function resetAfterSpam(){if(spamResetInProgress)return;spamResetInProgress=true;locked=true;clearTimeout(hideTimeout);first=null;second=null;$("spamResetContinue").hidden=true;setText("spamResetMessage","Rapid presses were detected. Your board and progress are being reset.");$("spamResetDialog").hidden=false;try{stopClock();if(startPromise)await startPromise;stopClock();started=false;const result=await postGame("start",{difficulty:level});if(!Array.isArray(result.board))throw new Error("The server did not prepare a fresh board.");activeRoundId=result.roundId;activeMode=result.mode||activeMode;deck=result.board.map((item,index)=>({id:`${item.kind}-${item.code}-${index}`,country:{cca2:item.code,name:item.name,flag:item.flagUrl},kind:item.kind}));matched=0;moves=0;moveHistory=[];score=0;elapsed=0;fastPressViolations=0;lastTilePressAt=0;render();locked=false;setText("status","Your board was reset after rapid presses.");setText("spamResetMessage","The board is reset. Your score, matches, moves, and timer have been cleared.")}catch(error){locked=false;setText("spamResetMessage",`The board could not be reset: ${error.message}`);setText("status",error.message)}finally{$("spamResetContinue").hidden=false;spamResetInProgress=false}}
 function showLoading(message="Please wait while we prepare your challenge."){
  clearTimeout(loadingTimeout);setText("loadingMessage",message);const overlay=$("loadingOverlay");if(overlay)overlay.hidden=false;
  loadingTimeout=setTimeout(()=>{hideLoading();locked=false;setText("status","The game is taking too long to load. Check your connection, then press Restart to try again.")},10000);
 }
-function hideLoading(){clearTimeout(loadingTimeout);loadingTimeout=null;const overlay=$("loadingOverlay");if(overlay)overlay.hidden=true}
+function showVerificationLoading(){clearTimeout(loadingTimeout);loadingTimeout=null;document.querySelector(".loading-emblem").textContent=String.fromCodePoint(0x1F6E1,0xFE0F);$("loadingTitle").textContent="Verifying attempt";$("loadingTitle").classList.add("verification-title");$("loadingMessage").textContent="Please do not close this page. Closing it may prevent us from confirming your reward.";$("loadingMessage").classList.add("verification-warning");$("loadingCaption").textContent="VERIFYING YOUR REWARD";$("loadingOverlay").hidden=false}
+function hideLoading(){clearTimeout(loadingTimeout);loadingTimeout=null;const overlay=$("loadingOverlay");if(overlay)overlay.hidden=true;document.querySelector(".loading-emblem").textContent=String.fromCodePoint(0x1F30D);$("loadingTitle").textContent="Loading countries and flags";$("loadingTitle").classList.remove("verification-title");$("loadingMessage").classList.remove("verification-warning");$("loadingCaption").textContent="GETTING THE WORLD READY"}
 function stopClock(){if(timerId){clearInterval(timerId);timerId=null}}
 function expirePage(){stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);locked=true;deck=[];render();setText("status","Your Session Expired. Please click Start again in Discord and create a new challenge to play.");const overlay=$("victory");if(overlay){overlay.hidden=false;$("victoryTitle").textContent="Session expired";$("victoryMessage").textContent="Your Session Expired. Please click Start again in Discord and create a new challenge to play.";$("victory").querySelector(".mark").textContent="⌛";$("copyResultBtn").hidden=true;$("playAgainBtn").hidden=true;$("newGameBtn").hidden=true;$("restartBtn").disabled=true}}
 function finishGame(won=true){
@@ -249,13 +242,14 @@ function finishGame(won=true){
  $("finalScore").textContent=score;$("finalMoves").textContent=moves;$("finalTime").textContent=formatTime(elapsed);
  $("victoryTitle").textContent=won?"Brilliantly matched!":"Uh oh, time's up!";$("victoryMessage").textContent=won?"You matched every country with its national flag. World explorer, well played.":"Your next challenge is getting ready.";$("victory").querySelector(".mark").textContent=won?"🏆":"⏱️";
  if(!won)$("victoryMessage").textContent="Time ran out. Start a new game whenever you are ready.";
- $("copyResultBtn").hidden=!won||activeMode!=="play";$("copyResultBtn").textContent="Copy and Paste this Information to Club";$("playAgainBtn").hidden=won&&activeMode!=="practice";$("playAgainBtn").textContent="Start a new game";$("newGameBtn").hidden=true;$("restartBtn").disabled=true;document.querySelectorAll("[data-level]").forEach(button=>button.disabled=true);$("victory").hidden=false;
+ $("copyResultBtn").hidden=true;$("copyResultBtn").textContent="Copy and Paste this Information to Club";$("playAgainBtn").hidden=won&&activeMode!=="practice";$("playAgainBtn").textContent="Start a new game";$("newGameBtn").hidden=true;$("restartBtn").disabled=true;document.querySelectorAll("[data-level]").forEach(button=>button.disabled=true);$("victory").hidden=false;
  if(won&&activeMode==="play"){void submitWin()}else{$("playAgainBtn").focus()}
 }
 async function submitWin(){
- $("victoryMessage").textContent="Your completed board is being verified and your Mora reward is being queued.";
- try{await verificationQueue;if(verificationError)throw verificationError;const body=await postGame("complete",{difficulty:level});$("victoryMessage").textContent=body.practiceComplete?"Practice complete! No reward was claimed. Start a new game whenever you are ready.":`Verified! ${body.reward} Mora reward queued for your Discord account.`}
- catch(error){$("victoryMessage").textContent=`Board complete, but the reward could not be verified: ${error.message} Start another game from Discord to retry.`}
+ showVerificationLoading();$("victoryMessage").textContent="Your completed board is being verified and your Mora reward is being queued.";
+ try{await new Promise(resolve=>requestAnimationFrame(resolve));if(!await ensureStarted())throw new Error("The game clock could not be verified. Start a new game to try again.");const body=await postGame("complete",{difficulty:level,moveHistory});if(body.practiceComplete){$("victoryMessage").textContent="Practice complete! No reward was claimed. Start a new game whenever you are ready.";$("playAgainBtn").hidden=false;$("playAgainBtn").focus()}else{$("victoryMessage").textContent=`Verified! ${body.reward} Mora reward queued for your Discord account.`;$("copyResultBtn").hidden=false}}
+ catch(error){$("victoryTitle").textContent="Attempt not verified";$("victory").querySelector(".mark").textContent="⚠️";$("victoryMessage").textContent="We couldn't verify your attempt, so no reward was confirmed. Start a new game to try again.";$("copyResultBtn").hidden=true;$("playAgainBtn").hidden=false;$("playAgainBtn").focus();console.warn("[FLIP & MATCH] Attempt verification failed:",error)}
+ finally{hideLoading()}
 }
 async function getCountryShareText(){
  const country=preparedShareFact||await postGame("share-fact");
@@ -269,13 +263,13 @@ async function copyCountryResults(){
  finally{button.disabled=false}
 }
 async function startNewGame(){
- stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);first=null;second=null;locked=true;started=false;elapsed=0;moves=0;score=0;matched=0;
+ stopClock();clearTimeout(hideTimeout);clearTimeout(timeoutTransition);first=null;second=null;locked=true;started=false;elapsed=0;moves=0;moveHistory=[];score=0;matched=0;
  try{
   const victory=$("victory");if(victory)victory.hidden=true;showLoading("Please wait while we load the countries and flags.");setText("status","Loading country flags...");
-  if(startPromise)await startPromise;await verificationQueue;stopClock();started=false;verificationError=null;
+  if(startPromise)await startPromise;stopClock();started=false;
   const result=await postGame("start",{difficulty:level});
   if(!Array.isArray(result.board)||result.board.length!==LEVELS[level]*2)throw new Error("The server returned an incomplete board. Please start a new round.");
-  preparedShareFact=result.shareFact||null;
+  activeRoundId=result.roundId;preparedShareFact=result.shareFact||null;
   activeMode=result.mode||"play";deck=result.board.map((item,index)=>({id:`${item.kind}-${item.code}-${index}`,country:{cca2:item.code,name:item.name,flag:item.flagUrl},kind:item.kind}));
   setText("reward",activeMode==="practice"?"Practice mode":`${result.reward ?? REWARDS[level]} Mora`);
   document.querySelectorAll("[data-level]").forEach(button=>{const active=button.dataset.level===level;button.classList.toggle("active",active);button.setAttribute("aria-pressed",String(active))});
