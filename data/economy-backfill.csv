@@ -1,0 +1,4 @@
+date,source,amount
+# Use one row per historical payment. Dates use YYYY-MM-DD and source must be one of: world-quiz,world-puzzle,crossword,flip-match,live-events,salary
+# Example: 2026-12-13,flip-match,305
+# Delete the comment rows before importing. This is a fill-in template; importing requires a loader.

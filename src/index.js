@@ -28,6 +28,7 @@ const {
     handlePaymentButton,
     createPaymentTransaction,
 } = require("./services/paymentService");
+const { handleEconomyCommand } = require("./services/economy");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -349,6 +350,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
     // ==========================================
 
     if (interaction.isChatInputCommand()) {
+
+        if (interaction.commandName === "economy") {
+            await handleEconomyCommand(interaction);
+            return;
+        }
 
         if (interaction.commandName === "record") {
             const recordAdmins = (COMMAND_ACCESS.record || []).map(String);

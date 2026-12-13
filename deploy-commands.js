@@ -15,6 +15,7 @@ const {
     countUsernamesCommand,
 } = require("./src/services/countUsernames");
 const { weeklyCommand } = require("./src/services/weekly/weekly");
+const { economyCommand } = require("./src/services/economy");
 const {
     bossCommand,
 } = require("./src/services/boss/boss");
@@ -202,6 +203,7 @@ const commands = [
                 .setRequired(false)
         )
         .toJSON(),
+    economyCommand().toJSON(),
 
     // ==========================================
     // MYSTERY EVENT
