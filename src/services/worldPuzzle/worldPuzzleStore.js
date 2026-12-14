@@ -12,8 +12,8 @@ const redis = new Redis({
 const PREFIX = "wac:worldpuzzle:";
 const DIFFICULTIES = {
     easy: { reward: 10, timeLimitSeconds: 200, size: 3 },
-    medium: { reward: 20, timeLimitSeconds: 150, size: 4 },
-    hard: { reward: 30, timeLimitSeconds: 105, size: 5 },
+    medium: { reward: 15, timeLimitSeconds: 150, size: 4 },
+    hard: { reward: 20, timeLimitSeconds: 105, size: 5 },
 };
 
 const CONFIG_PATH = path.join(__dirname, "worldPuzzleConfig.json");
