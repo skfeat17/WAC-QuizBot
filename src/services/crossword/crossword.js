@@ -8,7 +8,7 @@ const eventRotation = require("../eventRotation");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
-const { COMMAND_ACCESS } = require("../COMMAND_ACCESS");
+const { hasCommandAccess } = require("../commandPermissions");
 const { getActiveRewardCooldowns, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours } = require("./crosswordCooldownAdmin");
 
 const PANEL = "crossword:play";
@@ -591,5 +591,5 @@ async function command(interaction) {
       : `No Crossword Challenge rewards found for **${query}**.`);
   }
 }
-function isAdmin(userId) { return (COMMAND_ACCESS.puzzle || []).map(String).includes(String(userId)); }
+function isAdmin(userId) { return hasCommandAccess("puzzle", userId); }
 module.exports = { panel, command, isAdmin, handleButton, verify, page, startAttempt, completeLevel, submitLevel, finishRun, resetLevel, requestHint, abandon, retryLevel, newRun, generateRunLayouts, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours };

@@ -1,6 +1,6 @@
 const { AttachmentBuilder, MessageFlags, SlashCommandBuilder } = require("discord.js");
 const { createCanvas } = require("@napi-rs/canvas");
-const COMMAND_ACCESS = require("./COMMAND_ACCESS").COMMAND_ACCESS;
+const { hasCommandAccess } = require("./commandPermissions");
 const { setEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("./paymentRedis");
 
 const TIME_ZONE = "Asia/Kolkata";
@@ -231,7 +231,7 @@ function drawEconomyDashboard(summary) {
     return canvas.toBuffer("image/png");
 }
 async function handleEconomyCommand(interaction) {
-    const allowed = (COMMAND_ACCESS.economy || []).map(String).includes(String(interaction.user.id));
+    const allowed = await hasCommandAccess("economy", interaction.user.id);
     if (!allowed) {
         await interaction.reply({ content: "You are not authorized to view or update the club economy report.", flags: MessageFlags.Ephemeral });
         return;

@@ -3,8 +3,6 @@
 // ==============================
 // USERS WHO CAN ACCESS COMMANDS
 // ==============================
-const COMMAND_ACCESS =
-    require("./services/COMMAND_ACCESS.js").COMMAND_ACCESS;
 // ==============================
 // BOSS MODE
 // ==============================
@@ -29,6 +27,8 @@ const {
     createPaymentTransaction,
 } = require("./services/paymentService");
 const { handleEconomyCommand } = require("./services/economy");
+const { handleAccessCommand } = require("./services/accessCommand");
+const { hasCommandAccess, readPermissions } = require("./services/commandPermissions");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -351,14 +351,18 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
     if (interaction.isChatInputCommand()) {
 
+        if (interaction.commandName === "access") {
+            await handleAccessCommand(interaction);
+            return;
+        }
+
         if (interaction.commandName === "economy") {
             await handleEconomyCommand(interaction);
             return;
         }
 
         if (interaction.commandName === "record") {
-            const recordAdmins = (COMMAND_ACCESS.record || []).map(String);
-            if (!recordAdmins.includes(String(interaction.user.id))) {
+            if (!await hasCommandAccess("record", interaction.user.id)) {
                 await interaction.reply({
                     content: "You are not authorized to view records or create payment transactions.",
                     flags: MessageFlags.Ephemeral,
@@ -443,9 +447,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         // ==========================================
         if (interaction.commandName === "weekly") {
             const action = interaction.options.getString("action", true);
-            const weeklyAdmins = COMMAND_ACCESS.weekly || COMMAND_ACCESS.dailyevent || [];
             const isAuthorizedStart = action === "start" &&
-                weeklyAdmins.map(String).includes(String(interaction.user.id));
+                await hasCommandAccess("weekly", interaction.user.id);
 
             try {
                 await interaction.deferReply(
@@ -525,15 +528,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
         if (interaction.commandName === "concentration") accessKey = "concentration";
         if (interaction.commandName === "flipandmatch") accessKey = "flipandmatch";
 
-        const allowedUsers =
-            COMMAND_ACCESS[accessKey] || [];
+        const allowedUsers = (await readPermissions())[accessKey] || [];
 
         if (["puzzle", "crossword", "concentration", "flipandmatch"].includes(interaction.commandName) && !allowedUsers.includes(interaction.user.id)) {
             const eventName = interaction.commandName === "puzzle" ? "World Puzzle" : interaction.commandName === "crossword" ? "Crossword Challenge" : interaction.commandName === "flipandmatch" ? "Flip & Match" : "Concentration Challenge";
             await interaction.reply({ content: `You are not authorized to manage the ${eventName} event.`, flags: MessageFlags.Ephemeral }); return;
         }
 
-        if (!allowedUsers.includes(interaction.user.id)) {
+        if (!allowedUsers.map(String).includes(String(interaction.user.id))) {
 
             await interaction.reply({
                 content:
@@ -611,14 +613,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 const action = interaction.options.getString("action", true);
 
                 // Same authorization convention as Weekly Quiz.
-                const bossAdmins =
-                    COMMAND_ACCESS.weekly ||
-                    COMMAND_ACCESS.dailyevent ||
-                    [];
-
-                const isAdmin = bossAdmins
-                    .map(String)
-                    .includes(String(interaction.user.id));
+                const isAdmin = await hasCommandAccess("boss", interaction.user.id);
 
                 const adminActions = [
                     "start",

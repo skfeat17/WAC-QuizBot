@@ -13,7 +13,7 @@ const {
 const R = require('./bossRedis');
 const E = require('./bossEmbeds');
 const questionData = require('./world_quiz_hard_only_v7.json');
-const { COMMAND_ACCESS } = require('../COMMAND_ACCESS');
+const { hasCommandAccess } = require('../commandPermissions');
 
 // --------------------------------------------------
 // CONFIGURATION
@@ -39,10 +39,6 @@ const QUESTION_TIME_MS = 10_000;
 const QUESTIONS_PER_ATTEMPT = 5;
 const RESULT_PAUSE_MS = 1200;
 
-const ADMIN_IDS = [
-    ...(COMMAND_ACCESS.weekly || []),
-    ...(COMMAND_ACCESS.dailyevent || []),
-].map(String);
 
 const activeTimers = new Map();
 const nextQuestionTimers = new Map();
@@ -107,9 +103,7 @@ function getOptions(question) {
         .join(' | ');
 }
 
-function isAdmin(userId) {
-    return ADMIN_IDS.includes(String(userId));
-}
+function isAdmin(userId) { return hasCommandAccess('boss', userId); }
 
 // --------------------------------------------------
 // QUESTIONS
@@ -877,7 +871,7 @@ async function handleBossCommand(interaction) {
     }
 
     // ADMIN CHECK
-    if (!isAdmin(interaction.user.id)) {
+    if (!await isAdmin(interaction.user.id)) {
         bossLog('UNAUTHORIZED COMMAND', {
             player,
             action,

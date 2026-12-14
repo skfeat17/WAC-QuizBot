@@ -19,9 +19,7 @@ const {
 } = require('./weeklyEmbeds');
 const { startWeeklyScheduler } = require('./weeklyScheduler');
 const { utcDateKey, scoreForAnswer } = require('./weeklyUtils');
-const { COMMAND_ACCESS } = require('../COMMAND_ACCESS');
-
-const ADMIN_IDS = COMMAND_ACCESS.weekly || COMMAND_ACCESS.dailyevent || [];
+const { hasCommandAccess } = require('../commandPermissions');
 const QUESTIONS_PER_ATTEMPT = 5;
 const QUESTION_TIME_MS = 15_000;
 const DIFFICULTY_SEQUENCE = ['easy', 'medium', 'easy', 'medium', 'hard'];
@@ -114,7 +112,7 @@ function saveParticipantInBackground(participant) {
         .finally(() => { if (participantWriteChains.get(userId) === next) participantWriteChains.delete(userId); });
     return next;
 }
-const isAdmin = (userId) => ADMIN_IDS.map(String).includes(String(userId));
+const isAdmin = (userId) => hasCommandAccess('weekly', userId);
 
 // Global rankings lock. This affects every participant, not just the admin
 // who toggles it. The value is stored in Redis so it survives restarts.
@@ -158,7 +156,7 @@ function unhideRankCommand() {
 }
 
 async function handleRankPrivacyCommand(interaction) {
-    if (!isAdmin(interaction.user.id)) {
+    if (!await isAdmin(interaction.user.id)) {
         weeklyLogs.blocked(interaction.user, 'not authorized to change global ranking visibility');
         return interaction.reply({
             content: '❌ Only weekly admins can change global ranking visibility.',
@@ -297,7 +295,7 @@ async function updateDailyRecordFromAttempt(attempt, extra = {}) {
 
 async function startWeekly(interaction) {
     weeklyLogs.action('START requested', weeklyLogs.formatUser(interaction.user));
-    if (!isAdmin(interaction.user.id)) {
+    if (!await isAdmin(interaction.user.id)) {
         weeklyLogs.blocked(interaction.user, 'not authorized to start the weekly competition');
         return interaction.editReply({
             content: '❌ You are not authorized to manage the weekly competition.',
@@ -2102,8 +2100,7 @@ async function handleWeeklyCommand(interaction) {
     // index.js normally acknowledges /weekly before any other command routing.
     // Keep this fallback for direct calls, without acknowledging twice.
     if (!interaction.deferred && !interaction.replied) {
-        const weeklyAdmins = COMMAND_ACCESS.weekly || COMMAND_ACCESS.dailyevent || [];
-        const isAuthorizedStart = action === 'start' && weeklyAdmins.map(String).includes(String(interaction.user.id));
+        const isAuthorizedStart = action === 'start' && await isAdmin(interaction.user.id);
         await interaction.deferReply(isAuthorizedStart ? {} : { flags: MessageFlags.Ephemeral });
     }
 
@@ -2114,7 +2111,7 @@ async function handleWeeklyCommand(interaction) {
     if (action === 'start') return startWeekly(interaction);
 
     if (action === 'leader') {
-        if (!isAdmin(interaction.user.id)) {
+        if (!await isAdmin(interaction.user.id)) {
             weeklyLogs.blocked(interaction.user, `not authorized for /weekly ${action}`);
             return interaction.editReply({ content: '❌ This command is restricted to weekly admins.', embeds: [], components: [] });
         }
@@ -2154,7 +2151,7 @@ async function handleWeeklyCommand(interaction) {
     }
 
     if (action === 'resetday' || action === 'reset') {
-        if (!isAdmin(interaction.user.id)) {
+        if (!await isAdmin(interaction.user.id)) {
             return interaction.editReply({ content: '❌ This command is restricted to weekly admins.', embeds: [], components: [] });
         }
 
@@ -2238,7 +2235,7 @@ async function handleWeeklyCommand(interaction) {
     }
 
     if (action === 'deleteuser') {
-        if (!isAdmin(interaction.user.id)) {
+        if (!await isAdmin(interaction.user.id)) {
             return interaction.reply({ content: '❌ This command is restricted to weekly admins.', flags: MessageFlags.Ephemeral });
         }
 
@@ -2271,7 +2268,7 @@ async function handleWeeklyCommand(interaction) {
     }
 
     if (action === 'end') {
-        if (!isAdmin(interaction.user.id)) {
+        if (!await isAdmin(interaction.user.id)) {
             return interaction.editReply({
                 content: '❌ You are not authorized to manage the weekly competition.',
                 embeds: [],
