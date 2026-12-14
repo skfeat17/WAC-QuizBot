@@ -68,8 +68,8 @@ async function puzzlePanel() {
         name: "🎁 Rewards",
         value:
             "🟢 Easy: 10 <:mora:772774919607025665> (3×3)\n" +
-            "🟡 Medium: 20 <:mora:772774919607025665> (4×4)\n" +
-            "🔴 Hard: 30 <:mora:772774919607025665> (5×5)",
+            "🟡 Medium: 15 <:mora:772774919607025665> (4×4)\n" +
+            "🔴 Hard: 20 <:mora:772774919607025665> (5×5)",
         inline: true
     }
 ).setFooter({
