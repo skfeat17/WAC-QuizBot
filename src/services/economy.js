@@ -9,7 +9,6 @@ const SOURCES = [
     { id: "world-puzzle", label: "World Puzzle Event" },
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
-    { id: "concentration", label: "World Concentration Challenge" },
     { id: "live-events", label: "Weekly Live Events" },
     { id: "salary", label: "Salary Payments" },
 ];
@@ -91,7 +90,6 @@ function sourceFor(entry) {
     if (text.includes("salary")) return "salary";
     if (text.includes("live event") || text.includes("weekly live")) return "live-events";
     if (text.includes("crossword")) return "crossword";
-    if (text.includes("concentration")) return "concentration";
     if (text.includes("flip & match") || text.includes("flip and match") || text.includes("flipandmatch")) return "flip-match";
     if (text.includes("puzzle")) return "world-puzzle";
     if (text.includes("quiz") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
