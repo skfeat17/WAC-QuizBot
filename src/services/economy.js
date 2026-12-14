@@ -1,7 +1,7 @@
 const { AttachmentBuilder, MessageFlags, SlashCommandBuilder } = require("discord.js");
 const { createCanvas } = require("@napi-rs/canvas");
 const COMMAND_ACCESS = require("./COMMAND_ACCESS").COMMAND_ACCESS;
-const { addEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("./paymentRedis");
+const { setEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("./paymentRedis");
 
 const TIME_ZONE = "Asia/Kolkata";
 const SOURCES = [
@@ -25,10 +25,10 @@ const numberFormat = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }
 function economyCommand() {
     return new SlashCommandBuilder()
         .setName("economy")
-        .setDescription("View the club Mora economy dashboard or record a manual payment")
+        .setDescription("View the club Mora economy dashboard or set a manual payment amount")
         .addStringOption(option => option
-            .setName("add")
-            .setDescription("Record an external payment")
+            .setName("source")
+            .setDescription("Payment source to set")
             .setRequired(false)
             .addChoices(
                 { name: "Live Event", value: "live-event" },
@@ -36,15 +36,15 @@ function economyCommand() {
             )
         )
         .addIntegerOption(option => option
-            .setName("amount")
-            .setDescription("Mora amount for the manual payment record")
+            .setName("set")
+            .setDescription("Set the source amount for the chosen date")
             .setRequired(false)
-            .setMinValue(1)
+            .setMinValue(0)
             .setMaxValue(2_147_483_647)
         )
         .addStringOption(option => option
             .setName("date")
-            .setDescription("Payment date in YYYY-MM-DD format (defaults to today)")
+            .setDescription("Payment date in DD-MM-YYYY format (defaults to today)")
             .setRequired(false)
         );
 }
@@ -237,22 +237,25 @@ async function handleEconomyCommand(interaction) {
         return;
     }
 
-    const source = interaction.options.getString("add");
-    const amount = interaction.options.getInteger("amount");
+    const source = interaction.options.getString("source");
+    const amount = interaction.options.getInteger("set");
     const date = interaction.options.getString("date");
     if (Boolean(source) !== (amount !== null) || (date && !source)) {
-        await interaction.reply({ content: "To record a payment, choose **add** and provide its **amount**. You can also provide a historical **date**. Leave all options empty to view the dashboard.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "To set a payment, choose **source** and provide **set**. Add **date** as YYYY-MM-DD, or leave all options empty to view the dashboard.", flags: MessageFlags.Ephemeral });
         return;
     }
     let createdAt;
     if (date) {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-            await interaction.reply({ content: "Use a valid payment date in YYYY-MM-DD format.", flags: MessageFlags.Ephemeral });
+        const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(date);
+        if (!match) {
+            await interaction.reply({ content: "Use a valid payment date in DD-MM-YYYY format.", flags: MessageFlags.Ephemeral });
             return;
         }
-        createdAt = Date.parse(`${date}T06:30:00.000Z`);
-        if (!Number.isFinite(createdAt) || localDate(createdAt) !== date) {
-            await interaction.reply({ content: "Use a valid payment date in YYYY-MM-DD format.", flags: MessageFlags.Ephemeral });
+        const [, day, month, year] = match;
+        const dateKey = `${year}-${month}-${day}`;
+        createdAt = Date.parse(`${dateKey}T06:30:00.000Z`);
+        if (!Number.isFinite(createdAt) || localDate(createdAt) !== dateKey) {
+            await interaction.reply({ content: "Use a valid payment date in DD-MM-YYYY format.", flags: MessageFlags.Ephemeral });
             return;
         }
     }
@@ -260,9 +263,9 @@ async function handleEconomyCommand(interaction) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
         if (source) {
-            const entry = await addEconomyEntry({ source, amount, createdBy: interaction.user.id, createdAt });
+            const entry = await setEconomyEntry({ source, amount, createdBy: interaction.user.id, createdAt });
             const label = source === "salary" ? "Salary Payment" : "Weekly Live Event";
-            await interaction.editReply(`Recorded **${numberFormat.format(entry.reward)} Mora** for **${label}** on <t:${Math.floor(entry.createdAt / 1000)}:D>. It will appear in the economy dashboard and future reports.`);
+            await interaction.editReply(`Set **${label}** to **${numberFormat.format(entry.reward)} Mora** on <t:${Math.floor(entry.createdAt / 1000)}:D>. Any existing manually set amount for this source and date was replaced.`);
             return;
         }
 

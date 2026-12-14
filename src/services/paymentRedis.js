@@ -77,6 +77,27 @@ async function addEconomyEntry({ source, amount, createdBy, createdAt = Date.now
     return entry;
 }
 
+async function setEconomyEntry({ source, amount, createdBy, createdAt = Date.now() }) {
+    const dateKey = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+    }).format(new Date(Number(createdAt)));
+    const existing = (await getEconomyEntries()).filter(entry => {
+        if (!entry.manual || entry.source !== source) return false;
+        const entryDate = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(new Date(Number(entry.createdAt)));
+        return entryDate === dateKey;
+    });
+    if (!existing.length) return addEconomyEntry({ source, amount, createdBy, createdAt });
+    const updated = await updateEconomyEntry(existing[0].transactionId, {
+        reward: Number(amount), createdBy: String(createdBy), createdAt: Number(createdAt),
+    });
+    for (const duplicate of existing.slice(1)) {
+        await updateEconomyEntry(duplicate.transactionId, { reward: 0 });
+    }
+    return updated;
+}
+
 async function getEconomyEntries() {
     const ids = (await redis.smembers(ECONOMY_ENTRY_INDEX_KEY)) || [];
     const entries = [];
@@ -138,6 +159,15 @@ async function getPaymentTransaction(transactionId) {
     return await redis.get(transactionKey(transactionId));
 }
 
+async function updateEconomyEntry(transactionId, updates) {
+    const key = `${PREFIX}economy-entry:${transactionId}`;
+    const entry = await redis.get(key);
+    if (!entry) return null;
+    const updated = { ...entry, ...updates, updatedAt: Date.now() };
+    await redis.set(key, updated);
+    return updated;
+}
+
 async function updatePaymentTransaction(transactionId, updates) {
     const transaction = await getPaymentTransaction(transactionId);
 
@@ -164,7 +194,9 @@ module.exports = {
     savePaymentTransaction,
     getPaymentTransaction,
     getPaymentTransactions,
+    updateEconomyEntry,
     addEconomyEntry,
+    setEconomyEntry,
     getEconomyEntries,
     backfillEconomyEntriesThrough,
     backfillAllEconomyEntries,
