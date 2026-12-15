@@ -564,8 +564,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 if (action === "switch") {
                     const current = await eventRotation.switchCurrentEvent(group);
                     const activeGame = current.activeGames[group];
-                    const pairedGame = eventRotation.GROUPS[group].games.find(game => game !== activeGame);
-                    await interaction.editReply(`Rotation within **${eventRotation.GROUPS[group].name}** switched. **${eventRotation.GAME_NAMES[activeGame]}** rewards are now ON; **${eventRotation.GAME_NAMES[pairedGame]}** rewards are OFF until the next switch or daily rotation.`);
+                    const offGames = eventRotation.GROUPS[group].games.filter(game => game !== activeGame).map(game => eventRotation.GAME_NAMES[game]);
+                    await interaction.editReply(`Rotation within **${eventRotation.GROUPS[group].name}** switched. **${eventRotation.GAME_NAMES[activeGame]}** rewards are now ON; **${offGames.join("** and **")}** rewards are OFF until the next switch or daily rotation.`);
                     return;
                 }
                 const enabled = action === "on";

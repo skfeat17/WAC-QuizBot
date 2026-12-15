@@ -4,6 +4,9 @@ const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: proces
 const KEY = "wac:event-rotation:enabled";
 const OVERRIDE_KEY = "wac:event-rotation:override";
 const ZONE = "Asia/Kolkata";
+// Change to "00:05" temporarily to verify the daily automatic rotation in development.
+const ROTATION_SWITCH_TIME = "00:00";
+// Keep this at one minute only for a short development rollover test.
 const SLOT_MS = 24 * 60 * 60 * 1000;
 const GROUPS = {
     puzzle: { name: "Puzzle + Quiz", games: ["puzzle", "mystery"] },
@@ -12,11 +15,13 @@ const GROUPS = {
 const GAME_NAMES = { puzzle: "Puzzle", mystery: "Quiz", crossword: "Crossword", concentration: "Concentration", flipandmatch: "Flip & Match" };
 
 function dayWindow(now = Date.now()) {
+    const [switchHour, switchMinute] = ROTATION_SWITCH_TIME.split(":").map(Number);
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(now);
     const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
     const day = `${values.year}-${values.month}-${values.day}`;
-    const midnight = new Date(`${day}T00:00:00+05:30`).getTime();
-    const start = now < midnight ? midnight - SLOT_MS : midnight;
+    const boundary = new Date(`${day}T${String(switchHour).padStart(2, "0")}:${String(switchMinute).padStart(2, "0")}:00+05:30`).getTime();
+    const dayStart = new Date(`${day}T00:00:00+05:30`).getTime();
+    const start = now < boundary ? dayStart - SLOT_MS + ((now - (dayStart - SLOT_MS)) % SLOT_MS) : boundary + Math.floor((now - boundary) / SLOT_MS) * SLOT_MS;
     return { start, end: start + SLOT_MS };
 }
 

@@ -215,7 +215,7 @@ const commands = [
         .setName("rotation")
         .setDescription("Manage reward rotation groups")
         .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Quiz", value: "puzzle" }, { name: "Crossword + Flip & Match", value: "concentration" }))
-        .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active group").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
+        .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active game").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
         .toJSON(),
 
     new SlashCommandBuilder()
