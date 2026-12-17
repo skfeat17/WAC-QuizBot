@@ -17,7 +17,7 @@ function logActivity(activity, user, details = '') {
     const username = String(user?.username || user?.id || 'system').replace(/[\r\n|]/g, ' ').trim();
     const globalName = String(user?.globalName || user?.global_name || username).replace(/[\r\n|]/g, ' ').trim();
     const suffix = typeof details === 'string' ? details : JSON.stringify(details);
-    console.log(`🎫 [GOLDEN TICKET GIVEAWAY] ${activity} | ${globalName} (${username}) | ${suffix}`);
+    console.log(`🎫 [GOLDEN TICKET GIVEAWAY] ${globalName}(${username}) | ${activity} | ${suffix}`);
 }
 
 function logActivityById(activity, userId, details = '') {
