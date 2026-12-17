@@ -1,39 +1,38 @@
 {
-  "generatedAt": "2026-12-17T09:08:26.022Z",
+  "generatedAt": "2026-12-17T12:05:25.350Z",
   "giveaways": [
+    {
+      "giveawayId": "92362031f1",
+      "status": "active",
+      "guildId": "1550797709240434769",
+      "channelId": "1582880129284317185",
+      "entriesCloseAt": "2026-12-18T10:30:00.000Z",
+      "participantCount": 1,
+      "totalEntries": 4,
+      "participants": [
+        {
+          "userId": "1242132608574292118",
+          "username": "skfeat",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T09:27:48.042Z"
+        }
+      ]
+    },
     {
       "giveawayId": "fda6076ee8",
       "status": "active",
       "guildId": "1116542113274929233",
       "channelId": "1520280046001197086",
       "entriesCloseAt": "2026-12-18T06:30:00.000Z",
-      "participantCount": 42,
-      "totalEntries": 68,
+      "participantCount": 47,
+      "totalEntries": 75,
       "participants": [
-        {
-          "userId": "1084911690979745934",
-          "username": "hollow1235",
-          "entries": 6,
-          "eventsParticipated": 5,
-          "eventEntries": {
-            "flipandmatch": 1,
-            "mystery": 1,
-            "puzzle": 3
-          },
-          "joinedAt": "2026-12-17T07:54:50.215Z"
-        },
-        {
-          "userId": "1545514978776195105",
-          "username": "northern_king__27599",
-          "entries": 5,
-          "eventsParticipated": 4,
-          "eventEntries": {
-            "flipandmatch": 1,
-            "mystery": 1,
-            "puzzle": 2
-          },
-          "joinedAt": "2026-12-17T07:55:31.450Z"
-        },
         {
           "userId": "1161273612167295047",
           "username": "creole.19",
@@ -45,6 +44,30 @@
             "puzzle": 1
           },
           "joinedAt": "2026-12-17T07:54:43.749Z"
+        },
+        {
+          "userId": "1084911690979745934",
+          "username": "hollow1235",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T07:54:50.215Z"
+        },
+        {
+          "userId": "1545514978776195105",
+          "username": "northern_king__27599",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T07:55:31.450Z"
         },
         {
           "userId": "1427238334241050634",
@@ -71,6 +94,17 @@
           "joinedAt": "2026-12-17T07:55:10.821Z"
         },
         {
+          "userId": "1360297707713073376",
+          "username": "everlastingblaze.",
+          "entries": 3,
+          "eventsParticipated": 2,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T09:59:16.197Z"
+        },
+        {
           "userId": "1324626311804747854",
           "username": "hydra0010807",
           "entries": 3,
@@ -91,6 +125,26 @@
             "puzzle": 1
           },
           "joinedAt": "2026-12-17T08:06:04.045Z"
+        },
+        {
+          "userId": "1463923124834926781",
+          "username": "dex092123",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "mystery": 1
+          },
+          "joinedAt": "2026-12-17T10:05:44.815Z"
+        },
+        {
+          "userId": "1547136661530484816",
+          "username": "kazemigo",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "mystery": 1
+          },
+          "joinedAt": "2026-12-17T09:55:40.918Z"
         },
         {
           "userId": "370627033526697984",
@@ -123,6 +177,16 @@
           "joinedAt": "2026-12-17T08:02:59.148Z"
         },
         {
+          "userId": "1504490917661245571",
+          "username": "sorara_9",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "mystery": 1
+          },
+          "joinedAt": "2026-12-17T08:18:46.202Z"
+        },
+        {
           "userId": "347239842457059329",
           "username": "stormx8",
           "entries": 2,
@@ -131,6 +195,14 @@
             "puzzle": 1
           },
           "joinedAt": "2026-12-17T08:03:44.331Z"
+        },
+        {
+          "userId": "1423778573415747697",
+          "username": "_.darkrai_.",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T11:35:04.434Z"
         },
         {
           "userId": "948885841265176576",
@@ -293,14 +365,6 @@
           "joinedAt": "2026-12-17T07:54:44.818Z"
         },
         {
-          "userId": "1504490917661245571",
-          "username": "sorara_9",
-          "entries": 1,
-          "eventsParticipated": 0,
-          "eventEntries": [],
-          "joinedAt": "2026-12-17T08:18:46.202Z"
-        },
-        {
           "userId": "1435646405564694601",
           "username": "space_shift_",
           "entries": 1,
@@ -339,6 +403,14 @@
           "eventsParticipated": 0,
           "eventEntries": [],
           "joinedAt": "2026-12-17T07:55:48.625Z"
+        },
+        {
+          "userId": "1412675648400658502",
+          "username": "viiiii_13",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T10:04:32.693Z"
         },
         {
           "userId": "820883815760789504",

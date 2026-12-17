@@ -30,6 +30,7 @@ const { handleEconomyCommand } = require("./services/economy");
 const { handleAccessCommand } = require("./services/accessCommand");
 const { hasCommandAccess, readPermissions } = require("./services/commandPermissions");
 const goldenTicket = require("./services/goldenTicket/goldenTicketLoyalty");
+const evaluateWinners = require("./services/evaluateWinners");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -368,6 +369,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
             return;
         }
 
+        if (interaction.commandName === "evaluate") {
+            await evaluateWinners.handleCommand(interaction);
+            return;
+        }
+
         if (interaction.commandName === "access") {
             await handleAccessCommand(interaction);
             return;
@@ -588,7 +594,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 const enabled = action === "on";
                 await eventRotation.setGroupEnabled(group, enabled);
                 const current = await eventRotation.currentWindow();
-                await interaction.editReply(`Rotation for **${eventRotation.GROUPS[group].name}** is now **${enabled ? "ON" : "OFF"}**. ${enabled ? `Active game: **${eventRotation.GAME_NAMES[current.activeGames[group]]}**.` : "Both games in this group can reward players."}`);
+                const allGames = eventRotation.GROUPS[group].games.map(game => eventRotation.GAME_NAMES[game]);
+                await interaction.editReply(`Rotation for **${eventRotation.GROUPS[group].name}** is now **${enabled ? "ON" : "OFF"}**. ${enabled ? `Active game: **${eventRotation.GAME_NAMES[current.activeGames[group]]}**.` : `All games in this group can reward players: ${allGames.join(", ")}.`}`);
             } catch (error) {
                 console.error("[ROTATION] Command failed:", error);
                 await interaction.editReply("Could not update the reward rotation. Please try again.").catch(() => {});
@@ -1694,6 +1701,16 @@ ${line}`
     if (interaction.isButton() ||
         interaction.isStringSelectMenu() ||
         interaction.isModalSubmit()) {
+        if (interaction.isModalSubmit() && interaction.customId?.startsWith("evaluate:")) {
+            try { await evaluateWinners.handleModal(interaction); }
+            catch (error) { console.error("[evaluate] modal failed:", error); if (!interaction.replied) await interaction.reply({ content: "Could not process this winner batch.", flags: MessageFlags.Ephemeral }).catch(() => {}); }
+            return;
+        }
+        if (interaction.isButton() && interaction.customId?.startsWith("evaluate:")) {
+            try { await evaluateWinners.handleComponent(interaction, client); }
+            catch (error) { console.error("[evaluate] button failed:", error); if (!interaction.replied) await interaction.reply({ content: "Could not process this winner action.", flags: MessageFlags.Ephemeral }).catch(() => {}); }
+            return;
+        }
         // ==========================================
         // WEEKLY WORLD QUIZ BUTTONS
         // ==========================================

@@ -9,8 +9,8 @@ const ROTATION_SWITCH_TIME = "00:00";
 // Keep this at one minute only for a short development rollover test.
 const SLOT_MS = 24 * 60 * 60 * 1000;
 const GROUPS = {
-    puzzle: { name: "Puzzle + Quiz", games: ["puzzle", "mystery"] },
-    concentration: { name: "Crossword + Flip & Match", games: ["crossword", "flipandmatch"] },
+    puzzle: { name: "Puzzle + Crossword + Flip & Match", games: ["puzzle", "crossword", "flipandmatch"] },
+    quiz: { name: "Quiz", games: ["mystery"] },
 };
 const GAME_NAMES = { puzzle: "Puzzle", mystery: "Quiz", crossword: "Crossword", concentration: "Concentration", flipandmatch: "Flip & Match" };
 
@@ -38,13 +38,12 @@ function normalizeGame(value) {
     throw new Error(`Unknown rotation game: ${value}`);
 }
 
-function groupForGame(game) { return ["puzzle", "mystery"].includes(game) ? "puzzle" : "concentration"; }
+function groupForGame(game) { return game === "mystery" ? "quiz" : "puzzle"; }
 
 function normalizeGroup(value) {
     const group = String(value).toLowerCase();
-    if (["puzzle", "quiz", "mystery", "puzzle_quiz", "puzzle-and-quiz"].includes(group)) return "puzzle";
-    // Keep the persisted/internal group key for compatibility with existing callers.
-    if (["concentration", "crossword", "flipandmatch", "flip-and-match", "crossword_concentration", "concentration-and-crossword", "crossword_flipandmatch"].includes(group)) return "concentration";
+    if (["quiz", "mystery"].includes(group)) return "quiz";
+    if (["puzzle", "crossword", "flipandmatch", "flip-and-match", "puzzle_crossword_flipandmatch"].includes(group)) return "puzzle";
     throw new Error(`Unknown rotation group: ${value}`);
 }
 
@@ -54,13 +53,16 @@ async function currentWindow(now = Date.now()) {
     let saved;
     try { saved = typeof override === "string" ? JSON.parse(override) : override; } catch { saved = null; }
     const defaults = {
-        puzzle: Math.floor(base.start / SLOT_MS) % 2 === 1 ? "puzzle" : "mystery",
-        concentration: Math.floor(base.start / SLOT_MS) % 2 === 1 ? "crossword" : "flipandmatch",
+        puzzle: GROUPS.puzzle.games[Math.floor(base.start / SLOT_MS) % GROUPS.puzzle.games.length],
+        quiz: "mystery",
     };
     const activeGames = { ...defaults };
     if (saved?.start === base.start && saved.games && typeof saved.games === "object") {
         for (const group of Object.keys(GROUPS)) {
-            const savedGame = saved.games[group] === "concentration" && group === "concentration" ? "flipandmatch" : saved.games[group];
+            const legacySaved = group === "puzzle" && saved.games.puzzle === "mystery"
+                ? (saved.games.concentration === "concentration" ? "flipandmatch" : saved.games.concentration || null)
+                : saved.games[group];
+            const savedGame = legacySaved === "concentration" ? "flipandmatch" : legacySaved;
             if (GROUPS[group].games.includes(savedGame)) activeGames[group] = savedGame;
         }
     }
@@ -93,14 +95,16 @@ async function notice(event) {
     const current = await currentWindow();
     const ts = Math.floor(current.end / 1000);
     if (current.activeGames[group] === game) return `Reward rotation: **${GAME_NAMES[game]}** rewards are active until <t:${ts}:F> (<t:${ts}:R>).`;
-    return `Practice is available, but **${GAME_NAMES[game]}** rewards are off rotation. Rewards return <t:${ts}:F> (<t:${ts}:R>).`;
+    const activeGame = current.activeGames[group];
+    return `• Reward unlocks <t:${ts}:F> (<t:${ts}:R>)\n• **${GAME_NAMES[activeGame]}** is unlocked for rewards.`;
 }
 async function switchCurrentEvent(group) {
     const selected = normalizeGroup(group);
     const current = await currentWindow();
     const games = { ...current.activeGames };
-    const [first, second] = GROUPS[selected].games;
-    games[selected] = games[selected] === first ? second : first;
+    const choices = GROUPS[selected].games;
+    const currentIndex = choices.indexOf(games[selected]);
+    games[selected] = choices[(currentIndex + 1 + choices.length) % choices.length];
     await redis.set(OVERRIDE_KEY, JSON.stringify({ start: current.start, games }));
     await setGroupEnabled(selected, true);
     return { ...current, activeGames: games, selectedGroup: selected };

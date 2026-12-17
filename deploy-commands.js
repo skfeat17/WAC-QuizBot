@@ -17,6 +17,7 @@ const {
 const { weeklyCommand } = require("./src/services/weekly/weekly");
 const { economyCommand } = require("./src/services/economy");
 const { accessCommand } = require("./src/services/accessCommand");
+const { command: evaluateCommand } = require("./src/services/evaluateWinners");
 const { command: ticketGiveawayCommand } = require("./src/services/goldenTicket/goldenTicketLoyalty");
 const {
     bossCommand,
@@ -215,7 +216,7 @@ const commands = [
     new SlashCommandBuilder()
         .setName("rotation")
         .setDescription("Manage reward rotation groups")
-        .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Quiz", value: "puzzle" }, { name: "Crossword + Flip & Match", value: "concentration" }))
+        .addStringOption(option => option.setName("group").setDescription("Choose a rotation group").setRequired(true).addChoices({ name: "Puzzle + Crossword + Flip & Match", value: "puzzle" }))
         .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active game").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
         .toJSON(),
 
@@ -480,6 +481,7 @@ const commands = [
     weeklyCommand().toJSON(),
     bossCommand().toJSON(),
     ticketGiveawayCommand.toJSON(),
+    evaluateCommand.toJSON(),
 ];
 commands.push(banCommand.toJSON());
 // ==========================================
