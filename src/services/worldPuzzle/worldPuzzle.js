@@ -11,6 +11,7 @@ const store = require("./worldPuzzleStore");
 const puzzlePool = require("./worldPuzzlePool");
 const eventRotation = require("../eventRotation");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
+const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 function BASE_URL() {
     const configured = process.env.WORLD_PUZZLE_URL || process.env.PUBLIC_URL ||
@@ -415,6 +416,10 @@ async function getAttemptHistory(sessionToken, view, difficulty) {
 
 async function completeAttempt(body) {
     const attempt = await store.getAttempt(String(body.attemptId || ""));
+    if (attempt && ["solved", "practice-completed", "rotation-practice-completed"].includes(attempt.status)) {
+        if (attempt.status === "solved") await goldenTicketLoyalty.recordCompletion({ event: "puzzle", userId: attempt.userId, completionId: attempt.id, completedAt: attempt.solvedAt });
+        return { status: 200, body: { completed: true, attemptId: attempt.id, practiceComplete: attempt.status !== "solved" } };
+    }
     if (!attempt || attempt.status !== "playing") {
         if (attempt) logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: attempt.status, attemptId: attempt.id });
         return { status: 404, body: { error: "This puzzle attempt is invalid or already finished." } };
@@ -441,6 +446,7 @@ async function completeAttempt(body) {
     await store.clearActiveAttempt(attempt.userId, attempt.id);
     try { await store.saveAttemptHistory(attempt); }
     catch (error) { console.error("🧩 [WORLD PUZZLE] Could not save attempt history:", error); }
+    await goldenTicketLoyalty.recordCompletion({ event: "puzzle", userId: attempt.userId, completionId: attempt.id, completedAt: attempt.solvedAt });
     await store.saveAnswerCode(code, attempt);
     await store.setSessionAttempt(attempt.sessionId, attempt.id);
     logPuzzleActivity("PUZZLE SOLVED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, reward: attempt.reward, attemptId: attempt.id });

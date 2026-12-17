@@ -11,6 +11,20 @@ async function readPermissions() {
         const initial = Object.fromEntries(Object.entries(COMMAND_ACCESS).map(([command, ids]) => [command, [...new Set((ids || []).map(String))]]));
         await redis.set(KEY, initial, { nx: true });
         saved = await redis.get(KEY);
+    } else {
+        // Seed newly added command names without resetting saved grants or revocations.
+        const merged = { ...saved };
+        let changed = false;
+        for (const [command, ids] of Object.entries(COMMAND_ACCESS)) {
+            if (!Object.prototype.hasOwnProperty.call(merged, command)) {
+                merged[command] = [...new Set((ids || []).map(String))];
+                changed = true;
+            }
+        }
+        if (changed) {
+            await redis.set(KEY, merged);
+            saved = merged;
+        }
     }
     return saved || {};
 }

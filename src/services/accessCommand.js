@@ -11,6 +11,7 @@ function accessCommand() {
         .setDescription("Manage command permissions")
         .addStringOption(option => option.setName("action").setDescription("Permission action").setRequired(true).addChoices(...ACTIONS.map(value => ({ name: value, value }))))
         .addStringOption(option => option.setName("command").setDescription("Command permission (choose all to apply to all commands)").setRequired(false).addChoices({ name: "all", value: "all" }, ...commandChoices))
+        .addStringOption(option => option.setName("command_name").setDescription("Manual command name, without the slash (for example: ticket-giveaway)").setRequired(false))
         .addUserOption(option => option.setName("user").setDescription("Discord user").setRequired(false));
 }
 
@@ -20,12 +21,15 @@ async function handleAccessCommand(interaction) {
         return;
     }
     const action = interaction.options.getString("action", true);
-    const command = interaction.options.getString("command");
+    const selectedCommand = interaction.options.getString("command");
+    const manualCommand = interaction.options.getString("command_name");
+    const command = manualCommand?.trim().replace(/^\/+/, "").toLowerCase() || selectedCommand;
     const user = interaction.options.getUser("user");
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
         if (action === "grant" || action === "revoke") {
             if (!command || !user) return interaction.editReply("For **grant** or **revoke**, choose both **command** and **user**.");
+            if (manualCommand && !/^[a-z0-9][a-z0-9-]{0,31}$/.test(command)) return interaction.editReply("Use a valid command name: lowercase letters, numbers, and hyphens only.");
             const targets = command === "all" ? commandChoices.map(choice => choice.value) : [command];
             let changedCount = 0;
             for (const target of targets) {

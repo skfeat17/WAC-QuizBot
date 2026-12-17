@@ -29,6 +29,7 @@ const {
 const { handleEconomyCommand } = require("./services/economy");
 const { handleAccessCommand } = require("./services/accessCommand");
 const { hasCommandAccess, readPermissions } = require("./services/commandPermissions");
+const goldenTicket = require("./services/goldenTicket/goldenTicketLoyalty");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -321,6 +322,7 @@ client.once(Events.ClientReady, async (client) => {
     console.log(`✅ ${client.user.tag} is online!`);
     worldPuzzle.startPoolRefillWorker();
     startWeeklyScheduler(client);
+    await goldenTicket.recover(client);
 });
 
 
@@ -330,6 +332,16 @@ client.once(Events.ClientReady, async (client) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
 
+    if (interaction.isButton() || interaction.isStringSelectMenu()) {
+        if (interaction.customId?.startsWith("goldenticket:")) {
+            try {
+                if (interaction.isButton()) await goldenTicket.handleButton(interaction);
+                else await goldenTicket.handleSelectMenu(interaction);
+            }
+            catch (error) { console.error("[Golden Ticket] button failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Golden Ticket action failed. Please try again.", flags: MessageFlags.Ephemeral }).catch(() => {}); }
+            return;
+        }
+    }
     if (interaction.isButton()) {
         try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
         catch (error) { console.error("🧩 [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
@@ -350,6 +362,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
     // ==========================================
 
     if (interaction.isChatInputCommand()) {
+
+        if (interaction.commandName === "ticket-giveaway") {
+            await goldenTicket.handleCommand(interaction);
+            return;
+        }
 
         if (interaction.commandName === "access") {
             await handleAccessCommand(interaction);
@@ -1629,6 +1646,7 @@ ${line}`
 
         return;
     }
+
 
     // ==========================================
     // DAILY QUIZ MODAL

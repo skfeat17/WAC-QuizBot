@@ -8,6 +8,7 @@ const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { redis } = require("../crossword/crosswordStore");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
 const eventRotation = require("../eventRotation");
+const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 const PREFIX = "flip-and-match:";
 const START_BUTTON = `${PREFIX}start`;
@@ -560,6 +561,7 @@ async function completeAttempt(body) {
   if (!body.roundId || body.roundId !== session.roundId) return { status: 409, body: { error: "This board was replaced by a newer round. Start a new game." } };
   if (await redis.get(dbKey(`page-owner:${session.id}`)) !== body.clientId) return { status: 409, body: { error: "This game is open in a newer page. Continue playing in the latest tab." } };
   if (session.status === "complete") {
+    if (session.mode !== "practice") await goldenTicketLoyalty.recordCompletion({ event: "flipandmatch", userId: session.userId, completionId: session.id, completedAt: session.finishedAt });
     logActivity("COMPLETION RETRIED", session, `reward=${session.reward} tx=${session.transactionId}`);
     if (session.reward > 0) void announceWinner(session);
     return { status: 200, body: { completed: true, practiceComplete: session.reward === 0, reward: session.reward || 0, transactionId: session.transactionId || null } };
@@ -660,6 +662,7 @@ async function completeAttempt(body) {
     }
     session.status = "complete"; session.finishedAt = Date.now(); session.reward = settings.reward; session.transactionId = transaction.transactionId;
     await redis.set(dbKey(`session:${session.id}`), session, { ex: 30 * 24 * 60 * 60 });
+    await goldenTicketLoyalty.recordCompletion({ event: "flipandmatch", userId: session.userId, completionId: session.id, completedAt: session.finishedAt });
     void recordLeaderboardResult(session).catch(error => console.error("[FLIP & MATCH] Could not save reward leaderboard result:", error));
     void announceWinner(session);
     logActivity("CHALLENGE WON / REWARD QUEUED", session, `difficulty=${session.difficulty} reward=${settings.reward} tx=${transaction.transactionId}`);

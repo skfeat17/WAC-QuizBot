@@ -1,0 +1,37 @@
+const PREFIX = 'wac:golden-ticket:loyalty:v1:';
+
+module.exports = {
+    PREFIX,
+    HISTORY_LIMIT: 50,
+    EVENTS: ['puzzle', 'mystery', 'crossword', 'flipandmatch'],
+    EVENT_LABELS: {
+        puzzle: 'World Puzzle',
+        mystery: 'Mystery Quiz',
+        crossword: 'Crossword',
+        flipandmatch: 'Flip & Match',
+    },
+    OWNER_ID: '1242132608574292118',
+    WINNER_COUNT: 1,
+    keys: {
+        active: `${PREFIX}active`,
+        awaitingDraw: `${PREFIX}awaiting-draw`,
+        startLock: (guildId) => `${PREFIX}start-lock:${guildId}`,
+        completed: `${PREFIX}completed`,
+        recent: `${PREFIX}recent`,
+        giveaway: (id) => `${PREFIX}giveaway:${id}`,
+        participants: (id) => `${PREFIX}participants:${id}`,
+        participant: (id, userId) => `${PREFIX}participant:${id}:${userId}`,
+        entries: (id) => `${PREFIX}entries:${id}`,
+        completions: (id) => `${PREFIX}completions:${id}`,
+        draws: (id) => `${PREFIX}draws:${id}`,
+        winners: (id) => `${PREFIX}winners:${id}`,
+        originalDraw: (id) => `${PREFIX}original-draw:${id}`,
+        originalDrawIndex: (id) => `${PREFIX}original-draw-indexed:${id}`,
+        recentIndex: (id) => `${PREFIX}recent-indexed:${id}`,
+        dmSent: (id) => `${PREFIX}owner-dm-sent:${id}`,
+        dmLock: (id) => `${PREFIX}owner-dm-lock:${id}`,
+        expiryDmSent: (id) => `${PREFIX}expiry-dm-sent:${id}`,
+        expiryDmLock: (id) => `${PREFIX}expiry-dm-lock:${id}`,
+        announcementSent: (id) => `${PREFIX}winner-announcement-sent:${id}`,
+    },
+};

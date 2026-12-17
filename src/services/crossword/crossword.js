@@ -10,6 +10,7 @@ const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
 const { hasCommandAccess } = require("../commandPermissions");
 const { getActiveRewardCooldowns, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours } = require("./crosswordCooldownAdmin");
+const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 const PANEL = "crossword:play";
 const REWARD_MODE = "crossword:play:reward";
@@ -378,10 +379,13 @@ async function finishRun(body, client) {
   if (!saved || saved.id !== identity.id || saved.userId !== identity.userId) return { status: 409, body: { error: "This run cannot be ended from its current state." } };
   const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Crossword participation: ${ban.reason}` } };
   const finishResultKey = key(`run-finish:${saved.id}:${saved.runNo || 0}`), priorResult = await redis.get(finishResultKey);
-  if (priorResult?.finished) return { status: 200, body: priorResult };
+  if (priorResult?.finished) {
+    if ((saved.clearedLevels || []).length > 0 && saved.finishedAt) await goldenTicketLoyalty.recordCompletion({ event: "crossword", mode: saved.mode, userId: saved.userId, completionId: `${saved.id}:${saved.runNo || 0}`, completedAt: saved.finishedAt });
+    return { status: 200, body: priorResult };
+  }
   if (!["playing", "ready", "pendingSubmit"].includes(saved.status)) return { status: 409, body: { error: "This run cannot be ended from its current state." } };
   if (saved.status === "playing" && Date.now() > saved.levelDeadline) { saved.status = "failed"; await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 }); return { status: 400, body: { error: "Time is up. Retry the same crossword or get a new one.", timedOut: true } }; }
-  if (saved.mode === "practice") { saved.status = "complete"; saved.finishedAt = Date.now(); const result = { finished: true, practice: true, totalReward: 0, level: saved.level + 1 }; await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 }); await redis.set(finishResultKey, result, { ex: 315360000 }); return { status: 200, body: result }; }
+  if (saved.mode === "practice") { saved.status = "complete"; saved.finishedAt = Date.now(); const result = { finished: true, practice: true, totalReward: 0, level: saved.level + 1 }; await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 }); await redis.set(finishResultKey, result, { ex: 315360000 }); if ((saved.clearedLevels || []).length > 0) await goldenTicketLoyalty.recordCompletion({ event: "crossword", mode: "practice", userId: saved.userId, completionId: `${saved.id}:${saved.runNo || 0}`, completedAt: saved.finishedAt }); return { status: 200, body: result }; }
   const announcementKey = key(`early-announcement:${saved.id}:${saved.runNo || 0}`);
   const claimed = await redis.set(announcementKey, { userId: saved.userId, level: saved.level + 1, submittedAt: Date.now() }, { ex: 315360000, nx: true });
   if (!claimed) return { status: 409, body: { error: "This run was already submitted." } };
@@ -405,6 +409,7 @@ async function finishRun(body, client) {
     catch (statsError) { console.warn("[CROSSWORD] Could not update daily reward stats:", statsError.message); }
     const result = { finished: true, totalReward, level: endingLevel, elapsedSeconds, paymentQueued: true, transactionId: payment.transactionId || null, learntWord: saved.learntWord || null };
     await redis.set(finishResultKey, result, { ex: 315360000 });
+    if ((saved.clearedLevels || []).length > 0) await goldenTicketLoyalty.recordCompletion({ event: "crossword", userId: saved.userId, completionId: `${saved.id}:${saved.runNo || 0}`, completedAt: saved.finishedAt });
     return { status: 200, body: result };
   } catch (error) {
     await redis.del(announcementKey).catch(() => { });

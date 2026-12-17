@@ -33,6 +33,7 @@ const {
     MYSTERY_EVENT_COOLDOWN_IMMUNE,
 } = require("./mysteryDailyEventRedis");
 const eventRotation = require("./eventRotation");
+const goldenTicketLoyalty = require("./goldenTicket/goldenTicketLoyalty");
 
 const {
     generateMysteryQuestionBatch,
@@ -981,6 +982,7 @@ async function handleMysteryAnswer(interaction) {
     // --------------------------------------------------------
 
     if (attempt.answered) {
+        if (attempt.correct) await goldenTicketLoyalty.recordCompletion({ event: "mystery", userId, completionId: attempt.attemptId, completedAt: attempt.answeredAt });
         return true;
     }
 
@@ -1142,6 +1144,7 @@ async function handleMysteryAnswer(interaction) {
         attemptId,
         answeredAttempt
     );
+    if (isCorrect) await goldenTicketLoyalty.recordCompletion({ event: "mystery", userId, completionId: attemptId, completedAt: answeredAttempt.answeredAt });
 
     const disabledButtons =
         buildDisabledAnswerButtons(answeredAttempt);
