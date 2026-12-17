@@ -106,14 +106,16 @@ async function drawWithPastWinnerPenalty(participants, winnerCount, excluded = [
         const entries = originalEntries.get(userId) || 0;
         const pastWins = wins.get(userId) || 0;
         const penalty = Math.pow(0.9, pastWins);
-        return { ...person, entries, weight: entries > 0 ? Math.max(1, Math.round(entries * penalty * 100)) : 0 };
+        // Square-root weighting keeps entries valuable while reducing their advantage.
+        const weight = entries > 0 ? Math.max(1, Math.round(Math.sqrt(entries) * penalty * 10_000)) : 0;
+        return { ...person, entries, weight };
     });
     const result = weightedDraw(adjusted, winnerCount, excluded);
     const restoreActualEntries = (winner) => {
         const { weight, ...record } = winner;
         return {
             ...record,
-            weightedEntries: (Number(weight) || 0) / 100,
+            weightedEntries: (Number(weight) || 0) / 10_000,
             entries: originalEntries.get(String(winner.userId)) || 0,
             pastWins: wins.get(String(winner.userId)) || 0,
         };
