@@ -15,8 +15,9 @@ function announcement(g, stats = {}) {
         .setColor(GOLD)
         .setTitle(`${TICKET} GOLDEN TICKET GIVEAWAY`)
         .setDescription(
-            'Join and get **1 Golden Entry**.\n' +
-            'Earn **+1 entry** for every WAC daily world event you complete after joining!'
+            'The Golden Ticket gives the winner **10% off on their next store purchase**. It can be used once and expires at the start of the next week.(Sunday UTC)\n\n' +
+            'Join and get **1 Entry**.\n' +
+            'Earn **+1 entry** for every **WAC Daily World Event** you complete after joining!'
         )
         .addFields(
             { name: `${PEOPLE} Participants`, value: String(stats.participants ?? 0), inline: true },
