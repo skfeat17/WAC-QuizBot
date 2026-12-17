@@ -3,6 +3,7 @@ const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const redis = require('./goldenTicketRedis');
 const { weightedDraw, parseEndTime } = require('./goldenTicketUtils');
 const { hasCommandAccess } = require('../commandPermissions');
+const { isQuizBanned, createBanNoticeEmbed } = require('../quizBan');
 const {
     keys, EVENTS, EVENT_LABELS, HISTORY_LIMIT, OWNER_ID, WINNER_COUNT,
 } = require('./goldenTicketLoyaltyConfig');
@@ -58,6 +59,18 @@ async function participantRecords(id) {
     const ids = (await redis.smembers(keys.participants(id))) || [];
     const records = await Promise.all(ids.map((userId) => redis.get(keys.participant(id, userId))));
     return records.filter(Boolean);
+}
+
+async function eligibleParticipantRecords(id) {
+    const records = await participantRecords(id);
+    const checks = await Promise.all(records.map(async (participant) => ({
+        participant,
+        ban: await isQuizBanned(redis, participant.userId),
+    })));
+    for (const { participant, ban } of checks) {
+        if (ban.banned) logActivityById('WINNER ELIGIBILITY BLOCKED BY EVENT BAN', participant.userId, `giveaway=${id} reason=${ban.reason}`);
+    }
+    return checks.filter(({ ban }) => !ban.banned).map(({ participant }) => participant);
 }
 
 async function challengeStats(id) {
@@ -137,6 +150,11 @@ async function handleJoin(interaction, id) {
         return interaction.reply({ content: 'This challenge is not available in this server or thread.', flags: MessageFlags.Ephemeral });
     }
     const userId = String(interaction.user.id);
+    const ban = await isQuizBanned(redis, userId);
+    if (ban.banned) {
+        logActivity('JOIN BLOCKED BY EVENT BAN', interaction.user, `giveaway=${id} reason=${ban.reason}`);
+        return interaction.reply({ embeds: [createBanNoticeEmbed(ban, 'Golden Ticket Giveaway')], flags: MessageFlags.Ephemeral });
+    }
     const now = Date.now();
     const result = Number(await redis.eval(
         "local raw=redis.call('GET',KEYS[1]); if not raw then return -1 end; local g=cjson.decode(raw); if g.status~='active' or tonumber(g.joinEndsAt)<=tonumber(ARGV[2]) then return -1 end; if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return 0 end; local p={userId=ARGV[1],username=ARGV[3],joinedAt=tonumber(ARGV[2]),entries=1,eventEntries={},participations=0}; redis.call('SADD',KEYS[2],ARGV[1]); redis.call('SET',KEYS[3],cjson.encode(p)); redis.call('ZADD',KEYS[4],1,ARGV[1]); return 1",
@@ -228,6 +246,11 @@ async function recordCompletion({ event, mode, userId, completionId, completedAt
     const identity = String(completionId || '');
     const timestamp = Number(completedAt);
     if (!EVENTS.includes(eventName) || !normalizedUserId || !identity || !Number.isFinite(timestamp)) return 0;
+    const ban = await isQuizBanned(redis, normalizedUserId);
+    if (ban.banned) {
+        logActivityById('EVENT ENTRY BLOCKED BY EVENT BAN', normalizedUserId, `event=${eventName} reason=${ban.reason}`);
+        return 0;
+    }
     let awards = 0;
     for (const id of await activeIds()) {
         const result = Number(await redis.eval(
@@ -352,7 +375,7 @@ async function finishChallenge(id, reason = 'admin_end', { postPublicResult = tr
     const stats = await challengeStats(id);
     let draw = await redis.get(keys.originalDraw(id));
     if (!draw) {
-        const participants = await participantRecords(id);
+        const participants = await eligibleParticipantRecords(id);
         const drawn = await drawWithPastWinnerPenalty(participants, WINNER_COUNT);
         const candidate = { type: 'original', reason, timestamp: Date.now(), winners: drawn.winners, details: drawn.drawDetails, participantCount: stats.participants, totalEntries: stats.entries };
         await redis.set(keys.originalDraw(id), candidate, { nx: true });
@@ -456,7 +479,7 @@ async function handleCommand(interaction) {
             const id = g.id;
             const draws = await redis.lrange(keys.draws(id), 0, -1) || [];
             const excluded = draws.flatMap(item => item.winners || []).map(winner => winner.userId);
-            const participants = await participantRecords(id);
+            const participants = await eligibleParticipantRecords(id);
             const drawn = await drawWithPastWinnerPenalty(participants, 1, excluded);
             const record = { type: 'reroll', requestedBy: interaction.user.id, timestamp: Date.now(), winners: drawn.winners, details: drawn.drawDetails };
             await redis.rpush(keys.draws(id), record);
