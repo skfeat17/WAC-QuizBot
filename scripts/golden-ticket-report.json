@@ -1,0 +1,386 @@
+{
+  "generatedAt": "2026-12-17T09:08:26.022Z",
+  "giveaways": [
+    {
+      "giveawayId": "fda6076ee8",
+      "status": "active",
+      "guildId": "1116542113274929233",
+      "channelId": "1520280046001197086",
+      "entriesCloseAt": "2026-12-18T06:30:00.000Z",
+      "participantCount": 42,
+      "totalEntries": 68,
+      "participants": [
+        {
+          "userId": "1084911690979745934",
+          "username": "hollow1235",
+          "entries": 6,
+          "eventsParticipated": 5,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 3
+          },
+          "joinedAt": "2026-12-17T07:54:50.215Z"
+        },
+        {
+          "userId": "1545514978776195105",
+          "username": "northern_king__27599",
+          "entries": 5,
+          "eventsParticipated": 4,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 2
+          },
+          "joinedAt": "2026-12-17T07:55:31.450Z"
+        },
+        {
+          "userId": "1161273612167295047",
+          "username": "creole.19",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T07:54:43.749Z"
+        },
+        {
+          "userId": "1427238334241050634",
+          "username": "nyx_luna09",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T07:54:56.496Z"
+        },
+        {
+          "userId": "1529068298887495740",
+          "username": "siya056444",
+          "entries": 4,
+          "eventsParticipated": 3,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T07:55:10.821Z"
+        },
+        {
+          "userId": "1324626311804747854",
+          "username": "hydra0010807",
+          "entries": 3,
+          "eventsParticipated": 2,
+          "eventEntries": {
+            "mystery": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T08:55:14.593Z"
+        },
+        {
+          "userId": "832509222071566336",
+          "username": "rosyruth.07",
+          "entries": 3,
+          "eventsParticipated": 2,
+          "eventEntries": {
+            "flipandmatch": 1,
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T08:06:04.045Z"
+        },
+        {
+          "userId": "370627033526697984",
+          "username": "leafdrink",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "mystery": 1
+          },
+          "joinedAt": "2026-12-17T08:22:04.355Z"
+        },
+        {
+          "userId": "1416699784714260551",
+          "username": "maakiichuu",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "mystery": 1
+          },
+          "joinedAt": "2026-12-17T08:20:21.454Z"
+        },
+        {
+          "userId": "1156952775024984114",
+          "username": "ophelia_barbara123",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T08:02:59.148Z"
+        },
+        {
+          "userId": "347239842457059329",
+          "username": "stormx8",
+          "entries": 2,
+          "eventsParticipated": 1,
+          "eventEntries": {
+            "puzzle": 1
+          },
+          "joinedAt": "2026-12-17T08:03:44.331Z"
+        },
+        {
+          "userId": "948885841265176576",
+          "username": ".diablo_noir",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:10:24.492Z"
+        },
+        {
+          "userId": "479647694701199361",
+          "username": "5kyee",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:03:24.463Z"
+        },
+        {
+          "userId": "1416464721212604577",
+          "username": "almight_08",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:30.325Z"
+        },
+        {
+          "userId": "1133064407337934990",
+          "username": "anastasya_feodorovna_snezhnaya",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:07.751Z"
+        },
+        {
+          "userId": "905089066314383390",
+          "username": "chel1771",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:37.861Z"
+        },
+        {
+          "userId": "733227568408428654",
+          "username": "dazzel.d",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:48.460Z"
+        },
+        {
+          "userId": "762592759755571231",
+          "username": "einnie2087",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:21:25.497Z"
+        },
+        {
+          "userId": "893538679878983720",
+          "username": "harshil_gyl",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:19:50.656Z"
+        },
+        {
+          "userId": "1517126632983367735",
+          "username": "hatguy._",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T09:02:50.482Z"
+        },
+        {
+          "userId": "1416078835560222893",
+          "username": "hezzzjab_90544",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:24:27.783Z"
+        },
+        {
+          "userId": "1529200242530975855",
+          "username": "islamizback",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:26:51.569Z"
+        },
+        {
+          "userId": "759810328791482428",
+          "username": "kairi_the_boke",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:49:24.631Z"
+        },
+        {
+          "userId": "852856739865821224",
+          "username": "kaneki9435",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:46.765Z"
+        },
+        {
+          "userId": "1028850289899479152",
+          "username": "kazuki_hikaruyuki",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:20:51.760Z"
+        },
+        {
+          "userId": "1116403651880173660",
+          "username": "kybern7811",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:56:38.663Z"
+        },
+        {
+          "userId": "777456158113005598",
+          "username": "ladyamethystia",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:56:02.004Z"
+        },
+        {
+          "userId": "1475437824118624367",
+          "username": "littletofuuu",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:16.413Z"
+        },
+        {
+          "userId": "1415610566306959381",
+          "username": "nezumiiroyonko",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:01:38.571Z"
+        },
+        {
+          "userId": "1104798545418129459",
+          "username": "nyxie972",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:35.773Z"
+        },
+        {
+          "userId": "1567568054076973218",
+          "username": "raven404142",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:44.818Z"
+        },
+        {
+          "userId": "1504490917661245571",
+          "username": "sorara_9",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:18:46.202Z"
+        },
+        {
+          "userId": "1435646405564694601",
+          "username": "space_shift_",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:15.656Z"
+        },
+        {
+          "userId": "1444263944712880178",
+          "username": "srr_dev",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:48.715Z"
+        },
+        {
+          "userId": "521179419289714710",
+          "username": "toxicofficial._",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T09:02:53.136Z"
+        },
+        {
+          "userId": "738602800807804978",
+          "username": "tsundrone_",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:05:13.796Z"
+        },
+        {
+          "userId": "858576914411552789",
+          "username": "vegeta_n.1",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:48.625Z"
+        },
+        {
+          "userId": "820883815760789504",
+          "username": "w.b.u",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:52.778Z"
+        },
+        {
+          "userId": "763640341223178250",
+          "username": "waynata",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:55:01.089Z"
+        },
+        {
+          "userId": "715152515791978597",
+          "username": "wild.kohaku.appeared",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T08:23:46.374Z"
+        },
+        {
+          "userId": "1528689564510851072",
+          "username": "yoihen9862",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:54:40.956Z"
+        },
+        {
+          "userId": "1509554681980915753",
+          "username": "zizi04929",
+          "entries": 1,
+          "eventsParticipated": 0,
+          "eventEntries": [],
+          "joinedAt": "2026-12-17T07:56:27.227Z"
+        }
+      ]
+    }
+  ]
+}

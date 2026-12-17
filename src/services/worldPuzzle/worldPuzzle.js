@@ -417,7 +417,6 @@ async function getAttemptHistory(sessionToken, view, difficulty) {
 async function completeAttempt(body) {
     const attempt = await store.getAttempt(String(body.attemptId || ""));
     if (attempt && ["solved", "practice-completed", "rotation-practice-completed"].includes(attempt.status)) {
-        if (attempt.status === "solved") await goldenTicketLoyalty.recordCompletion({ event: "puzzle", userId: attempt.userId, completionId: attempt.id, completedAt: attempt.solvedAt });
         return { status: 200, body: { completed: true, attemptId: attempt.id, practiceComplete: attempt.status !== "solved" } };
     }
     if (!attempt || attempt.status !== "playing") {
@@ -446,7 +445,6 @@ async function completeAttempt(body) {
     await store.clearActiveAttempt(attempt.userId, attempt.id);
     try { await store.saveAttemptHistory(attempt); }
     catch (error) { console.error("🧩 [WORLD PUZZLE] Could not save attempt history:", error); }
-    await goldenTicketLoyalty.recordCompletion({ event: "puzzle", userId: attempt.userId, completionId: attempt.id, completedAt: attempt.solvedAt });
     await store.saveAnswerCode(code, attempt);
     await store.setSessionAttempt(attempt.sessionId, attempt.id);
     logPuzzleActivity("PUZZLE SOLVED", { id: attempt.userId, username: attempt.username }, { difficulty: attempt.difficulty, moves, timeSeconds, reward: attempt.reward, attemptId: attempt.id });
@@ -495,7 +493,11 @@ async function redeemCode({ userId, username, displayName, client, channelId = n
         const paymentUsername = username || claim.username;
         const transaction = await createPaymentTransaction({ client, winnerId: userId, displayName: paymentUsername, username: paymentUsername, eventName: "World Picture Tile Puzzle", eventType: "World Puzzle", reward: claim.reward, sourceChannelId: channelId, sourceMessageId: messageId, transactionId: `WJP-${claim.id}` });
         claim.transactionId = transaction.transactionId;
-    } catch (error) { console.error("\u{1F9E9} [WORLD PUZZLE] Payment queue failed:", error); }
+        await goldenTicketLoyalty.recordCompletion({ event: "puzzle", userId, completionId: claim.id, completedAt: claim.solvedAt, reward: claim.reward, transactionId: transaction.transactionId });
+    } catch (error) {
+        console.error("\u{1F9E9} [WORLD PUZZLE] Payment queue failed:", error);
+        return { error: "Could not queue the Mora reward. Please try claiming it again." };
+    }
     logPuzzleActivity("REWARD CLAIMED", { id: userId, username: displayName || username }, { difficulty: claim.difficulty, moves: claim.moves, timeSeconds: claim.timeSeconds, reward: claim.reward, attemptId: claim.id });
     return { claim };
 }

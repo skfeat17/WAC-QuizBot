@@ -105,7 +105,7 @@ async function drawWithPastWinnerPenalty(participants, winnerCount, excluded = [
         const userId = String(person.userId);
         const entries = originalEntries.get(userId) || 0;
         const pastWins = wins.get(userId) || 0;
-        const penalty = Math.pow(0.9, pastWins);
+        const penalty = Math.pow(0.95, pastWins);
         // Square-root weighting keeps entries valuable while reducing their advantage.
         const weight = entries > 0 ? Math.max(1, Math.round(Math.sqrt(entries) * penalty * 10_000)) : 0;
         return { ...person, entries, weight };
@@ -241,13 +241,14 @@ async function handleButton(interaction) {
     return true;
 }
 
-async function recordCompletion({ event, mode, userId, completionId, completedAt = Date.now() }) {
+async function recordCompletion({ event, mode, reward, transactionId, userId, completionId, completedAt = Date.now() }) {
     if (String(mode || '').toLowerCase() === 'practice') return 0;
     const eventName = String(event || '').toLowerCase();
     const normalizedUserId = String(userId || '');
     const identity = String(completionId || '');
     const timestamp = Number(completedAt);
     if (!EVENTS.includes(eventName) || !normalizedUserId || !identity || !Number.isFinite(timestamp)) return 0;
+    if (mode === 'practice' || !(Number(reward) > 0) || !transactionId) return 0;
     const ban = await isQuizBanned(redis, normalizedUserId);
     if (ban.banned) {
         logActivityById('EVENT ENTRY BLOCKED BY EVENT BAN', normalizedUserId, `event=${eventName} reason=${ban.reason}`);

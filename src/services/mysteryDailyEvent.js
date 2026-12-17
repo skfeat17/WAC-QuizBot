@@ -982,7 +982,6 @@ async function handleMysteryAnswer(interaction) {
     // --------------------------------------------------------
 
     if (attempt.answered) {
-        if (attempt.correct) await goldenTicketLoyalty.recordCompletion({ event: "mystery", userId, completionId: attempt.attemptId, completedAt: attempt.answeredAt });
         return true;
     }
 
@@ -1144,7 +1143,6 @@ async function handleMysteryAnswer(interaction) {
         attemptId,
         answeredAttempt
     );
-    if (isCorrect) await goldenTicketLoyalty.recordCompletion({ event: "mystery", userId, completionId: attemptId, completedAt: answeredAttempt.answeredAt });
 
     const disabledButtons =
         buildDisabledAnswerButtons(answeredAttempt);
@@ -1331,6 +1329,8 @@ async function processMysteryAnswerAfterResponse({
                 console.log(
                     `💳 PAYMENT CREATED | ${transaction.transactionId}`
                 );
+
+                await goldenTicketLoyalty.recordCompletion({ event: "mystery", userId: interaction.user.id, completionId: attemptId, completedAt: attempt.answeredAt, reward, transactionId: transaction.transactionId });
 
                 await recordMora(
                     "mystery",
