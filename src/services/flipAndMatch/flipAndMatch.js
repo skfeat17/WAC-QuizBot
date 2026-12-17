@@ -240,12 +240,13 @@ async function command(interaction) {
   if (action === "panel") return interaction.editReply(panel());
   if (action === "start") {
     await redis.set(dbKey("event"), { active: true, startedAt: Date.now(), startedBy: interaction.user.id });
-    await eventRotation.setGroupEnabled("concentration", true);
+    // The three-event daily rotation is controlled by /rotation. Starting this
+    // event must not enable rewards when another event owns the current slot.
     return interaction.editReply({ content: "", ...panel() });
   }
   if (action === "end") {
     await redis.set(dbKey("event"), { active: false, endedAt: Date.now(), endedBy: interaction.user.id });
-    await eventRotation.setGroupEnabled("concentration", false);
+    // Ending the event leaves the daily rotation schedule unchanged.
     return interaction.editReply("Country Flip & Match reward mode is now off. Existing sessions may finish until their links expire.");
   }
   if (action === "clearcooldown") {

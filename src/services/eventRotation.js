@@ -52,8 +52,9 @@ async function currentWindow(now = Date.now()) {
     const override = await redis.get(OVERRIDE_KEY);
     let saved;
     try { saved = typeof override === "string" ? JSON.parse(override) : override; } catch { saved = null; }
+    const rotationDay = Math.floor((base.start - Date.parse("2026-01-01T00:00:00+05:30")) / SLOT_MS);
     const defaults = {
-        puzzle: GROUPS.puzzle.games[Math.floor(base.start / SLOT_MS) % GROUPS.puzzle.games.length],
+        puzzle: GROUPS.puzzle.games[((rotationDay % GROUPS.puzzle.games.length) + GROUPS.puzzle.games.length) % GROUPS.puzzle.games.length],
         quiz: "mystery",
     };
     const activeGames = { ...defaults };
