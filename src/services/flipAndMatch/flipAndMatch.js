@@ -333,7 +333,7 @@ async function handleButton(interaction) {
     const rotationPractice = !rewardActive;
     const readyEmbed = new EmbedBuilder().setColor(mode === "practice" ? 0xf1c40f : 0x5865f2).setTitle(rotationPractice ? "Flip & Match is off rotation" : remaining ? "You are on Flip & Match reward cooldown" : "Your Flip & Match challenge is ready")
       .setDescription(rotationPractice ? await eventRotation.notice("flipandmatch") : remaining ? `Practice is ready. Your reward cooldown resets <t:${resetTimestamp}:F> (<t:${resetTimestamp}:R>).` : "Open your private game and match every country with its national flag before time runs out.")
-.setFooter({ text: mode === "practice" ? "Practice mode has no reward. You can still play while waiting." : "Your verified reward announcement will be posted when you finish." });
+      .setFooter(mode === "practice" ? null : { text: "Your verified reward announcement will be posted when you finish." });
     session.mode = mode;
     await redis.set(dbKey(`session:${id}`), session, { ex: SESSION_TTL });
     rememberAnnouncementInteraction(id, interaction);
