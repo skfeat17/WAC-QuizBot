@@ -96,7 +96,11 @@ async function notice(event) {
     const ts = Math.floor(current.end / 1000);
     if (current.activeGames[group] === game) return `Reward rotation: **${GAME_NAMES[game]}** rewards are active until <t:${ts}:F> (<t:${ts}:R>).`;
     const activeGame = current.activeGames[group];
-    return `• Reward unlocks <t:${ts}:F> (<t:${ts}:R>)\n• **${GAME_NAMES[activeGame]}** is unlocked for rewards.`;
+    const order = GROUPS[group].games;
+    const steps = (order.indexOf(game) - order.indexOf(activeGame) + order.length) % order.length;
+    const unlockAt = current.end + Math.max(0, steps - 1) * SLOT_MS;
+    const unlockTs = Math.floor(unlockAt / 1000);
+    return `• Reward unlocks <t:${unlockTs}:R> (<t:${unlockTs}:F>)\n• **${GAME_NAMES[activeGame]}** is unlocked for rewards.`;
 }
 async function switchCurrentEvent(group) {
     const selected = normalizeGroup(group);
