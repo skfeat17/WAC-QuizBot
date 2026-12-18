@@ -32,6 +32,7 @@ const { hasCommandAccess, readPermissions } = require("./services/commandPermiss
 const goldenTicket = require("./services/goldenTicket/goldenTicketLoyalty");
 const ticketCooldown = require("./services/goldenTicket/ticketCooldown");
 const participationReward = require("./services/participationReward/participationReward");
+const worldBattle = require("./services/worldBattle/worldBattle");
 const evaluateWinners = require("./services/evaluateWinners");
 
 require("dotenv").config();
@@ -346,6 +347,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         }
     }
     if (interaction.isButton()) {
+        try { if (await worldBattle.handleButton(interaction)) return; }
+        catch (error) { console.error("[World Battle] button failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Battle action failed. Please try again.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await participationReward.handleButton(interaction)) return; }
         catch (error) { console.error("[Participation Reward] button failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Could not process this reward claim.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
@@ -385,6 +388,11 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         if (interaction.commandName === "participate-reward") {
             await participationReward.handleCommand(interaction);
+            return;
+        }
+
+        if (interaction.commandName === "battle") {
+            await worldBattle.handleCommand(interaction);
             return;
         }
 

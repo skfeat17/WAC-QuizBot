@@ -21,6 +21,7 @@ const { command: evaluateCommand } = require("./src/services/evaluateWinners");
 const { command: ticketGiveawayCommand } = require("./src/services/goldenTicket/goldenTicketLoyalty");
 const { cooldownCommand: ticketCooldownCommand, managerCommand: ticketManagerCommand } = require("./src/services/goldenTicket/ticketCooldown");
 const participationReward = require("./src/services/participationReward/participationReward");
+const worldBattle = require("./src/services/worldBattle/worldBattle");
 const {
     bossCommand,
 } = require("./src/services/boss/boss");
@@ -486,6 +487,7 @@ const commands = [
     ticketCooldownCommand.toJSON(),
     ticketManagerCommand.toJSON(),
     participationReward.command.toJSON(),
+    worldBattle.command.toJSON(),
     evaluateCommand.toJSON(),
 ];
 commands.push(banCommand.toJSON());

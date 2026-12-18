@@ -31,7 +31,7 @@ function buildEmbed(event, participantCount) {
     return new EmbedBuilder()
         .setColor(0xF1C40F)
         .setTitle('🎉 Event Participation Reward')
-        .setDescription(`**🏷️ Event:** ${event.eventName}\n\n🙏 Thank you for participating in our event! Please claim your reward below.`)
+        .setDescription(`**🏷️ Event:** ${event.eventName}\n\nThank you for participating in our event! 💝`)
         .addFields(
             { name: '⏳ Expires', value: `<t:${Math.floor(event.expiresAt / 1000)}:R>`, inline: true },
             { name: '👥 Participants', value: String(participantCount), inline: true },

@@ -111,6 +111,7 @@ const COMMAND_ACCESS = {
     ],
     "ticket-manager": [],
     "participate-reward": [],
+    battle: [],
     puzzle: [
         "1242132608574292118", // me
         "1295671787375296542",
