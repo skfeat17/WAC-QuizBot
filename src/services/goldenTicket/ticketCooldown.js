@@ -37,7 +37,7 @@ async function handleCooldown(interaction) {
         const now = Date.now();
         const record = await redis.hget(COOLDOWN_KEY, String(interaction.user.id));
         const until = Number(record?.until) || 0;
-        if (until <= now) return interaction.reply({ content: 'You are eligible to win :tickets: **Golden Ticket** again now.', flags: MessageFlags.Ephemeral });
+        if (until <= now) return interaction.reply({ content: "You don't have any active :ticket: **Golden Ticket** cooldown", flags: MessageFlags.Ephemeral });
         return interaction.reply({ content: `You are eligible to win :tickets: **Golden Ticket** again after <t:${Math.floor(until / 1000)}:F> (<t:${Math.floor(until / 1000)}:R>).`, flags: MessageFlags.Ephemeral });
     } catch (error) {
         console.error('[Ticket cooldown] check failed:', error);
