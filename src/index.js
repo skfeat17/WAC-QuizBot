@@ -30,6 +30,8 @@ const { handleEconomyCommand } = require("./services/economy");
 const { handleAccessCommand } = require("./services/accessCommand");
 const { hasCommandAccess, readPermissions } = require("./services/commandPermissions");
 const goldenTicket = require("./services/goldenTicket/goldenTicketLoyalty");
+const ticketCooldown = require("./services/goldenTicket/ticketCooldown");
+const participationReward = require("./services/participationReward/participationReward");
 const evaluateWinners = require("./services/evaluateWinners");
 
 require("dotenv").config();
@@ -344,6 +346,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
         }
     }
     if (interaction.isButton()) {
+        try { if (await participationReward.handleButton(interaction)) return; }
+        catch (error) { console.error("[Participation Reward] button failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "Could not process this reward claim.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await worldPuzzle.handlePuzzleComponent(interaction)) return; }
         catch (error) { console.error("🧩 [WORLD PUZZLE] component failed:", error); if (!interaction.replied && !interaction.deferred) await interaction.reply({ content: "World Puzzle action failed.", flags: MessageFlags.Ephemeral }).catch(() => {}); return; }
         try { if (await flipAndMatch.handleButton(interaction)) return; }
@@ -366,6 +370,21 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         if (interaction.commandName === "ticket-giveaway") {
             await goldenTicket.handleCommand(interaction);
+            return;
+        }
+
+        if (interaction.commandName === "ticket-cooldown") {
+            await ticketCooldown.handleCooldown(interaction);
+            return;
+        }
+
+        if (interaction.commandName === "ticket-manager") {
+            await ticketCooldown.handleManager(interaction);
+            return;
+        }
+
+        if (interaction.commandName === "participate-reward") {
+            await participationReward.handleCommand(interaction);
             return;
         }
 

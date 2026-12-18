@@ -19,6 +19,8 @@ const { economyCommand } = require("./src/services/economy");
 const { accessCommand } = require("./src/services/accessCommand");
 const { command: evaluateCommand } = require("./src/services/evaluateWinners");
 const { command: ticketGiveawayCommand } = require("./src/services/goldenTicket/goldenTicketLoyalty");
+const { cooldownCommand: ticketCooldownCommand, managerCommand: ticketManagerCommand } = require("./src/services/goldenTicket/ticketCooldown");
+const participationReward = require("./src/services/participationReward/participationReward");
 const {
     bossCommand,
 } = require("./src/services/boss/boss");
@@ -480,7 +482,10 @@ const commands = [
 
     weeklyCommand().toJSON(),
     bossCommand().toJSON(),
-    ticketGiveawayCommand.toJSON(),
+    // ticketGiveawayCommand.toJSON(),
+    ticketCooldownCommand.toJSON(),
+    ticketManagerCommand.toJSON(),
+    participationReward.command.toJSON(),
     evaluateCommand.toJSON(),
 ];
 commands.push(banCommand.toJSON());

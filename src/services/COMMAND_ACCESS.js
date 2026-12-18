@@ -109,6 +109,8 @@ const COMMAND_ACCESS = {
         "1242132608574292118", // me
         "1295671787375296542", // ani
     ],
+    "ticket-manager": [],
+    "participate-reward": [],
     puzzle: [
         "1242132608574292118", // me
         "1295671787375296542",
