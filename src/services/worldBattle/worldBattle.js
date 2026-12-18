@@ -44,7 +44,7 @@ const command = new SlashCommandBuilder()
     .addUserOption(o => o.setName('user3').setDescription('Eligible player 3').setRequired(false))
     .addUserOption(o => o.setName('user4').setDescription('Eligible player 4').setRequired(false))
     .addUserOption(o => o.setName('user5').setDescription('Eligible player 5').setRequired(false))
-    .addBooleanOption(o => o.setName('development_mode').setDescription('Add a simulated bot opponent (you will play)').setRequired(false));
+
 
 function optionText(option) { return typeof option === 'object' ? String(option.label ?? option.text ?? option.name ?? '') : String(option); }
 function topicLabel(value) { return TOPICS.find(t => t.value === value)?.name || 'Mixed World Topics'; }
