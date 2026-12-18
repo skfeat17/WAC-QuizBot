@@ -44,13 +44,19 @@ const REGIONS = [
     { name: 'Oceania', value: 'oceania' },
     { name: 'Antarctica', value: 'antarctica' },
 ];
-const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const DIFFICULTIES = [
+    { name: 'Mixed', value: 'mixed' },
+    { name: 'Easy', value: 'easy' },
+    { name: 'Medium', value: 'medium' },
+    { name: 'Hard', value: 'hard' },
+];
 
 const command = new SlashCommandBuilder()
     .setName('battle')
     .setDescription('Start a real-time World Battle')
     .addStringOption(o => o.setName('region').setDescription('World region').setRequired(true).addChoices(...REGIONS))
     .addStringOption(o => o.setName('topic').setDescription('World topic').setRequired(true).addChoices(...TOPICS))
+    .addStringOption(o => o.setName('difficulty').setDescription('Question difficulty').setRequired(true).addChoices(...DIFFICULTIES))
     .addIntegerOption(o => o.setName('questions').setDescription('Number of questions (default 10)').setMinValue(1).setMaxValue(MAX_QUESTIONS).setRequired(false))
     .addIntegerOption(o => o.setName('time_limit').setDescription('Seconds allowed per question (default 15)').setMinValue(5).setMaxValue(120).setRequired(false))
     .addUserOption(o => o.setName('user1').setDescription('Eligible player 1').setRequired(false))
@@ -63,6 +69,7 @@ const command = new SlashCommandBuilder()
 function optionText(option) { return typeof option === 'object' ? String(option.label ?? option.text ?? option.name ?? '') : String(option); }
 function topicLabel(value) { return TOPICS.find(t => t.value === value)?.name || 'Mixed World Topics'; }
 function regionLabel(value) { return REGIONS.find(r => r.value === value)?.name || 'World'; }
+function difficultyLabel(value) { return DIFFICULTIES.find(d => d.value === value)?.name || 'Mixed'; }
 async function save(match) { await redis.set(matchKey(match.id), match, { ex: 86_400 }); }
 async function recordAnswer(matchId, questionIndex, userId, answer) {
     const result = await redis.eval(
@@ -96,7 +103,7 @@ function lobbyEmbed(match) {
     const accepted = humans.filter(p => p.joined).length;
     const firstPlayer = humans[0];
     return new EmbedBuilder().setColor(0x5865F2).setTitle('🌍 World Battle')
-        .setDescription(`**Region:** ${regionLabel(match.region)}\n**Topic:** ${topicLabel(match.topic)}\n**Difficulty:** Mixed\n**Questions:** ${match.questionCount}\n**Time per question:** ${match.timeLimitSeconds}s\n\nEligible players: ${humans.map(p => `<@${p.userId}>`).join(', ')}${match.developmentMode ? ', 🤖 WAC Bot' : ''}\n\nEach listed player must press **Accept**. Then the first player ${firstPlayer ? `<@${firstPlayer.userId}>` : ''} can press **Begin**. Questions and answers are private.`)
+        .setDescription(`**Region:** ${regionLabel(match.region)}\n**Topic:** ${topicLabel(match.topic)}\n**Difficulty:** ${difficultyLabel(match.difficulty)}\n**Questions:** ${match.questionCount}\n**Time per question:** ${match.timeLimitSeconds}s\n\nEligible players: ${humans.map(p => `<@${p.userId}>`).join(', ')}${match.developmentMode ? ', 🤖 WAC Bot' : ''}\n\nEach listed player must press **Accept**. Then the first player ${firstPlayer ? `<@${firstPlayer.userId}>` : ''} can press **Begin**. Questions and answers are private.`)
         .addFields({ name: '✅ Accepted', value: `${accepted}/${humans.length}`, inline: true })
         .setFooter({ text: `Battle ${match.id}` });
 }
@@ -142,8 +149,7 @@ function finalEmbed(match) {
 }
 
 async function startQuestion(match) {
-    const difficulty = DIFFICULTIES[crypto.randomInt(DIFFICULTIES.length)];
-    let question = await generateQuiz(match.region, match.topic, difficulty);
+    const question = await generateQuiz(match.region, match.topic, match.difficulty);
     if (!question || typeof question.question !== 'string' || !Array.isArray(question.options) || question.options.length < 2 || !Number.isInteger(Number(question.correctAnswer))) {
         throw new Error('The shared quiz pool returned an invalid battle question.');
     }
@@ -243,6 +249,7 @@ async function handleCommand(interaction) {
     const developmentMode = interaction.options.getBoolean('development_mode') ?? false;
     const region = interaction.options.getString('region', true);
     const topic = interaction.options.getString('topic', true);
+    const difficulty = interaction.options.getString('difficulty', true);
     const questionCount = interaction.options.getInteger('questions') || 10;
     const timeLimitSeconds = interaction.options.getInteger('time_limit') || 15;
     const selected = [1, 2, 3, 4, 5].map(n => interaction.options.getUser(`user${n}`)).filter(Boolean);
@@ -256,7 +263,7 @@ async function handleCommand(interaction) {
     await interaction.deferReply();
     try {
         const id = crypto.randomBytes(8).toString('hex');
-        const match = { id, guildId: interaction.guildId, channelId: interaction.channelId, createdBy: interaction.user.id, region, topic, questionCount, timeLimitSeconds, timeLimitMs: timeLimitSeconds * 1000, developmentMode, players, status: 'lobby', questionIndex: 0, usedQuestionIds: [], createdAt: Date.now() };
+        const match = { id, guildId: interaction.guildId, channelId: interaction.channelId, createdBy: interaction.user.id, region, topic, difficulty, questionCount, timeLimitSeconds, timeLimitMs: timeLimitSeconds * 1000, developmentMode, players, status: 'lobby', questionIndex: 0, usedQuestionIds: [], createdAt: Date.now() };
         const message = await interaction.editReply({ embeds: [lobbyEmbed(match)], components: lobbyButtons(match) });
         match.messageId = message.id;
         await save(match);
