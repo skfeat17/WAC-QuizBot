@@ -1,6 +1,6 @@
 const {
     createPaymentTransaction,
-} = require("../paymentService");
+} = require("../paymentSystem/paymentService");
 
 async function notifyPaymentStaff({
     client,

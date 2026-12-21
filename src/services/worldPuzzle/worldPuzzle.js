@@ -1,4 +1,4 @@
-﻿const crypto = require("crypto");
+const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { createHmac, timingSafeEqual } = crypto;
@@ -9,8 +9,8 @@ const {
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const store = require("./worldPuzzleStore");
 const puzzlePool = require("./worldPuzzlePool");
-const eventRotation = require("../eventRotation");
-const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
+const eventRotation = require("../Utils/eventRotation");
+const { isQuizBanned, createBanNoticeEmbed } = require("../Utils/quizBan");
 const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 function BASE_URL() {
@@ -489,7 +489,7 @@ async function redeemCode({ userId, username, displayName, client, channelId = n
     if (!claim) { logPuzzleActivity("REWARD CLAIM FAILED", { id: userId, username }, { reason: "already claimed or expired" }); return { error: "That code is invalid, expired, or already claimed." }; }
     if (claim.wrongUser) { logPuzzleActivity("REWARD CLAIM FAILED", { id: userId, username }, { reason: "different player" }); return { error: "This answer code belongs to another Discord account." }; }
     try {
-        const { createPaymentTransaction } = require("../paymentService");
+        const { createPaymentTransaction } = require("../paymentSystem/paymentService");
         const paymentUsername = username || claim.username;
         const transaction = await createPaymentTransaction({ client, winnerId: userId, displayName: paymentUsername, username: paymentUsername, eventName: "World Picture Tile Puzzle", eventType: "World Puzzle", reward: claim.reward, sourceChannelId: channelId, sourceMessageId: messageId, transactionId: `WJP-${claim.id}` });
         claim.transactionId = transaction.transactionId;

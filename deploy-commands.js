@@ -1,6 +1,6 @@
-﻿// deploy-commands.js
+// deploy-commands.js
 require("dotenv").config();
-const { banCommand } = require("./src/services/quizBan");
+const { banCommand } = require("./src/services/Utils/quizBan");
 const {
     REST,
     Routes,
@@ -9,19 +9,20 @@ const {
 
 const {
     resolveCommand,
-} = require("./src/services/resolve");
+} = require("./src/services/Utils/resolve");
 
 const {
     countUsernamesCommand,
-} = require("./src/services/countUsernames");
+} = require("./src/services/Utils/countUsernames");
 const { weeklyCommand } = require("./src/services/weekly/weekly");
-const { economyCommand } = require("./src/services/economy");
-const { accessCommand } = require("./src/services/accessCommand");
-const { command: evaluateCommand } = require("./src/services/evaluateWinners");
+const { economyCommand } = require("./src/services/Utils/economy");
+const { accessCommand } = require("./src/services/commandAccess/accessCommand");
+const { command: evaluateCommand } = require("./src/services/Utils/evaluateWinners");
 const { command: ticketGiveawayCommand } = require("./src/services/goldenTicket/goldenTicketLoyalty");
 const { cooldownCommand: ticketCooldownCommand, managerCommand: ticketManagerCommand } = require("./src/services/goldenTicket/ticketCooldown");
 const participationReward = require("./src/services/participationReward/participationReward");
 const worldBattle = require("./src/services/worldBattle/worldBattle");
+const { worldQuizCommand } = require("./src/services/worldQuiz/worldQuiz");
 const {
     bossCommand,
 } = require("./src/services/boss/boss");
@@ -213,7 +214,7 @@ const commands = [
     accessCommand().toJSON(),
 
     // ==========================================
-    // MYSTERY EVENT
+    // WORLD QUIZ EVENT
     // ==========================================
 
     new SlashCommandBuilder()
@@ -223,116 +224,7 @@ const commands = [
         .addStringOption(option => option.setName("action").setDescription("Turn the group on/off or switch the active game").setRequired(true).addChoices({ name: "On", value: "on" }, { name: "Off", value: "off" }, { name: "Switch", value: "switch" }))
         .toJSON(),
 
-    new SlashCommandBuilder()
-        .setName("mysteryevent")
-        .setDescription(
-            "Manage the 24/7 World Mystery Event"
-        )
-
-        // /mysteryevent start
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName("start")
-                .setDescription(
-                    "Start the 24/7 World Mystery Event"
-                )
-        )
-
-        // /mysteryevent kill
-        .addSubcommand(subcommand =>
-            subcommand
-                .setName("kill")
-                .setDescription(
-                    "Deactivate the active Mystery Event"
-                )
-        )
-
-        // /mysteryevent cooldown list
-        .addSubcommandGroup(group =>
-            group
-                .setName("cooldown")
-                .setDescription(
-                    "Manage Mystery Event cooldowns"
-                )
-
-                .addSubcommand(subcommand =>
-                    subcommand
-                        .setName("list")
-                        .setDescription(
-                            "List all active Mystery cooldowns"
-                        )
-                )
-
-                // /mysteryevent cooldown set
-                .addSubcommand(subcommand =>
-                    subcommand
-                        .setName("set")
-                        .setDescription(
-                            "Set a user's Mystery cooldown"
-                        )
-                        .addUserOption(option =>
-                            option
-                                .setName("user")
-                                .setDescription(
-                                    "User to set"
-                                )
-                                .setRequired(true)
-                        )
-                        .addNumberOption(option =>
-                            option
-                                .setName("hours")
-                                .setDescription(
-                                    "Cooldown duration in hours"
-                                )
-                                .setRequired(true)
-                                .setMinValue(0)
-                        )
-                )
-
-                // /mysteryevent cooldown check
-                .addSubcommand(subcommand =>
-                    subcommand
-                        .setName("check")
-                        .setDescription(
-                            "Check a user's Mystery cooldown"
-                        )
-                        .addUserOption(option =>
-                            option
-                                .setName("user")
-                                .setDescription(
-                                    "User to check"
-                                )
-                                .setRequired(true)
-                        )
-                )
-
-                // /mysteryevent cooldown clear
-                .addSubcommand(subcommand =>
-                    subcommand
-                        .setName("clear")
-                        .setDescription(
-                            "Clear a user's Mystery cooldown"
-                        )
-                        .addUserOption(option =>
-                            option
-                                .setName("user")
-                                .setDescription(
-                                    "User to clear"
-                                )
-                                .setRequired(false)
-                        )
-                        .addBooleanOption(option =>
-                            option
-                                .setName("all")
-                                .setDescription(
-                                    "Clear all Mystery cooldowns"
-                                )
-                                .setRequired(false)
-                        )
-                )
-        )
-
-        .toJSON(),
+    worldQuizCommand().toJSON(),
 
     // ==========================================
     // OTHER COMMANDS
@@ -505,12 +397,27 @@ const rest = new REST({
             `🔄 Registering ${commands.length} global slash commands...`
         );
 
+        const existing = await rest.get(
+            Routes.applicationCommands(process.env.CLIENT_ID)
+        );
+
+        const entryPointCommands = Array.isArray(existing)
+            ? existing.filter(cmd => cmd.type === 4)
+            : [];
+
+        const payload = [...commands];
+        for (const entryCmd of entryPointCommands) {
+            if (!payload.some(cmd => cmd.type === 4 && cmd.name === entryCmd.name)) {
+                payload.push(entryCmd);
+            }
+        }
+
         await rest.put(
             Routes.applicationCommands(
                 process.env.CLIENT_ID
             ),
             {
-                body: commands,
+                body: payload,
             }
         );
 

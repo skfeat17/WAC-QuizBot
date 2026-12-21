@@ -6,8 +6,8 @@ const path = require("path");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
 const { redis } = require("../crossword/crosswordStore");
-const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
-const eventRotation = require("../eventRotation");
+const { isQuizBanned, createBanNoticeEmbed } = require("../Utils/quizBan");
+const eventRotation = require("../Utils/eventRotation");
 const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 const PREFIX = "flip-and-match:";
@@ -635,7 +635,7 @@ async function completeAttempt(body) {
       await recordLeaderboardResult(session).catch(error => console.error("[FLIP & MATCH] Could not save practice leaderboard result:", error));
       return { status: 200, body: { completed: true, practiceComplete: true, reward: 0, transactionId: null } };
     }
-    const { createPaymentTransaction, getPaymentTransaction } = require("../paymentService");
+    const { createPaymentTransaction, getPaymentTransaction } = require("../paymentSystem/paymentService");
     const transactionId = `FAM-${session.id.slice(0, 12)}`;
     // The payment record may have been saved just before a process restart.
     // Reuse it on retry so one completed board cannot create a second payout.

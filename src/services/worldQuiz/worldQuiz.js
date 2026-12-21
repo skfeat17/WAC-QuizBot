@@ -1,5 +1,6 @@
 
 const {
+    SlashCommandBuilder,
     ActionRowBuilder,
     ButtonBuilder,
     ButtonStyle,
@@ -31,13 +32,13 @@ const {
     getMysteryAttempt,
 
     MYSTERY_EVENT_COOLDOWN_IMMUNE,
-} = require("./mysteryDailyEventRedis");
-const eventRotation = require("./eventRotation");
-const goldenTicketLoyalty = require("./goldenTicket/goldenTicketLoyalty");
+} = require("./worldQuizRedis");
+const eventRotation = require("../Utils/eventRotation");
+const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
 const {
     generateMysteryQuestionBatch,
-} = require("./mysteryDailyEventAI");
+} = require("./worldQuizAI");
 
 // ============================================================
 // PAYMENT & STATISTICS
@@ -45,12 +46,12 @@ const {
 
 const {
     createPaymentTransaction,
-} = require("./paymentService");
+} = require("../paymentSystem/paymentService");
 
 const {
     recordParticipation,
     recordMora,
-} = require("./statsService");
+} = require("../statsService");
 
 
 // ============================================================
@@ -1360,6 +1361,157 @@ async function processMysteryAnswerAfterResponse({
     }
 }
 
+async function postWorldQuizPanel(interaction) {
+    return interaction.editReply({
+        embeds: [await buildMysteryEventEmbed()],
+        components: [buildRevealButton()],
+    });
+}
+
+// ============================================================
+// SLASH COMMAND DEFINITION & DURATION PARSER
+// ============================================================
+
+const MAX_COOLDOWN_SECONDS = 10 * 365 * 24 * 60 * 60; // 10 years
+
+const DURATION_UNITS_SECONDS = {
+    s: 1,
+    sec: 1,
+    secs: 1,
+    second: 1,
+    seconds: 1,
+    m: 60,
+    min: 60,
+    mins: 60,
+    minute: 60,
+    minutes: 60,
+    h: 3600,
+    hr: 3600,
+    hrs: 3600,
+    hour: 3600,
+    hours: 3600,
+    d: 86400,
+    day: 86400,
+    days: 86400,
+    w: 7 * 86400,
+    wk: 7 * 86400,
+    wks: 7 * 86400,
+    week: 7 * 86400,
+    weeks: 7 * 86400,
+    mo: 30 * 86400,
+    mon: 30 * 86400,
+    mos: 30 * 86400,
+    month: 30 * 86400,
+    months: 30 * 86400,
+    y: 365 * 86400,
+    yr: 365 * 86400,
+    yrs: 365 * 86400,
+    year: 365 * 86400,
+    years: 365 * 86400,
+};
+
+function parseDurationSeconds(input) {
+    const raw = String(input ?? "").trim().toLowerCase();
+    if (!raw) return null;
+
+    const tokenPattern = /(\d+)\s*([a-z]+)/g;
+    let total = 0;
+    let matchedAny = false;
+    let cursor = 0;
+    let match;
+
+    while ((match = tokenPattern.exec(raw)) !== null) {
+        const gap = raw.slice(cursor, match.index);
+        if (gap.trim().length > 0) return null;
+
+        const amount = Number(match[1]);
+        const unitSeconds = DURATION_UNITS_SECONDS[match[2]];
+        if (!Number.isSafeInteger(amount) || amount <= 0 || !unitSeconds) {
+            return null;
+        }
+
+        total += amount * unitSeconds;
+        if (!Number.isSafeInteger(total) || total > MAX_COOLDOWN_SECONDS) {
+            return null;
+        }
+
+        cursor = match.index + match[0].length;
+        matchedAny = true;
+    }
+
+    if (!matchedAny || raw.slice(cursor).trim().length > 0) {
+        return null;
+    }
+
+    return total > 0 ? total : null;
+}
+
+function formatDurationSeconds(seconds) {
+    let remaining = Math.max(0, Math.floor(Number(seconds) || 0));
+    if (remaining === 0) return "0s";
+
+    const units = [
+        ["y", 365 * 86400],
+        ["mo", 30 * 86400],
+        ["d", 86400],
+        ["h", 3600],
+        ["m", 60],
+        ["s", 1],
+    ];
+
+    const parts = [];
+    for (const [label, size] of units) {
+        if (remaining >= size) {
+            const count = Math.floor(remaining / size);
+            remaining %= size;
+            parts.push(`${count}${label}`);
+        }
+    }
+
+    return parts.join(" ");
+}
+
+function worldQuizCommand() {
+    return new SlashCommandBuilder()
+        .setName("world-quiz")
+        .setDescription("Manage the 24/7 World Quiz Event")
+        .addStringOption(option =>
+            option
+                .setName("action")
+                .setDescription("Choose what to do with the World Quiz Event")
+                .setRequired(true)
+                .addChoices(
+                    { name: "Start", value: "start" },
+                    { name: "Kill", value: "kill" },
+                    { name: "Post Panel", value: "panel" },
+                    { name: "Cooldown", value: "cooldown" }
+                )
+        )
+        .addStringOption(option =>
+            option
+                .setName("cooldown-action")
+                .setDescription("Cooldown action (used when action is Cooldown)")
+                .setRequired(false)
+                .addChoices(
+                    { name: "List", value: "list" },
+                    { name: "Set", value: "set" },
+                    { name: "Remove", value: "remove" }
+                )
+        )
+        .addUserOption(option =>
+            option
+                .setName("user")
+                .setDescription("Target user for cooldown actions")
+                .setRequired(false)
+        )
+        .addStringOption(option =>
+            option
+                .setName("time")
+                .setDescription("Duration like 10s, 10m, 10h, 2d, 1mo, 1y (supports combos like 1h 30m)")
+                .setRequired(false)
+        );
+}
+
 // ============================================================
 // COOLDOWN ADMIN HELPERS
 // ============================================================
@@ -1372,6 +1524,32 @@ async function listMysteryCooldown(userId) {
     const ttl = await getMysteryCooldown(userId);
 
     return ttl > 0 ? ttl : 0;
+}
+
+async function setMysteryUserCooldownSeconds(userId, seconds) {
+    const numericSeconds = Math.floor(Number(seconds));
+
+    if (
+        !userId ||
+        !Number.isSafeInteger(numericSeconds) ||
+        numericSeconds <= 0 ||
+        numericSeconds > MAX_COOLDOWN_SECONDS
+    ) {
+        throw new Error(
+            "Invalid cooldown duration. Provide a duration between 1s and 10y."
+        );
+    }
+
+    const result = await setMysteryCooldown(userId, numericSeconds);
+
+    return {
+        success: true,
+        userId,
+        seconds: result.cooldownSeconds,
+        cooldownSeconds: result.cooldownSeconds,
+        duration: formatDurationSeconds(result.cooldownSeconds),
+        result,
+    };
 }
 
 async function setMysteryUserCooldown(
@@ -1402,28 +1580,7 @@ async function setMysteryUserCooldown(
         (numericHours * 60 * 60) +
         (numericMinutes * 60);
 
-    const result = await setMysteryCooldown(
-        userId,
-        seconds
-    );
-
-    return {
-        success: true,
-        userId,
-        hours: numericHours,
-        minutes: numericMinutes,
-        seconds,
-        duration: [
-            numericHours > 0
-                ? `${numericHours} hour${numericHours === 1 ? "" : "s"}`
-                : null,
-
-            numericMinutes > 0
-                ? `${numericMinutes} minute${numericMinutes === 1 ? "" : "s"}`
-                : null,
-        ].filter(Boolean).join(" "),
-        result,
-    };
+    return setMysteryUserCooldownSeconds(userId, seconds);
 }
 
 async function checkMysteryCooldown(userId) {
@@ -1445,6 +1602,11 @@ async function clearAllMysteryUserCooldowns() {
 // ============================================================
 
 module.exports = {
+    worldQuizCommand,
+    parseDurationSeconds,
+    formatDurationSeconds,
+    postWorldQuizPanel,
+
     MYSTERY_EVENT_ID,
 
     EVENT_NAME,
@@ -1466,6 +1628,7 @@ module.exports = {
     listAllMysteryUserCooldowns,
     listMysteryCooldown,
     setMysteryUserCooldown,
+    setMysteryUserCooldownSeconds,
     checkMysteryCooldown,
     clearMysteryUserCooldown,
     clearAllMysteryUserCooldowns,

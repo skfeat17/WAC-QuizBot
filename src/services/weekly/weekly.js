@@ -19,7 +19,7 @@ const {
 } = require('./weeklyEmbeds');
 const { startWeeklyScheduler } = require('./weeklyScheduler');
 const { utcDateKey, scoreForAnswer } = require('./weeklyUtils');
-const { hasCommandAccess } = require('../commandPermissions');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 const QUESTIONS_PER_ATTEMPT = 5;
 const QUESTION_TIME_MS = 15_000;
 const DIFFICULTY_SEQUENCE = ['easy', 'medium', 'easy', 'medium', 'hard'];

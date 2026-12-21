@@ -4,7 +4,7 @@ const {
     SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder,
     ButtonStyle, MessageFlags, WebhookClient,
 } = require('discord.js');
-const { hasCommandAccess } = require('../commandPermissions');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 const { generateQuiz } = require('../ai');
 
 const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });

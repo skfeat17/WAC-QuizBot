@@ -2,8 +2,8 @@ const crypto = require('node:crypto');
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const redis = require('./goldenTicketRedis');
 const { weightedDraw, parseEndTime } = require('./goldenTicketUtils');
-const { hasCommandAccess } = require('../commandPermissions');
-const { isQuizBanned, createBanNoticeEmbed } = require('../quizBan');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
+const { isQuizBanned, createBanNoticeEmbed } = require('../Utils/quizBan');
 const {
     keys, EVENTS, EVENT_LABELS, HISTORY_LIMIT, OWNER_ID, WINNER_COUNT,
 } = require('./goldenTicketLoyaltyConfig');

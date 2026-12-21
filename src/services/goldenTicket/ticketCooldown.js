@@ -1,6 +1,6 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
 const redis = require('./goldenTicketRedis');
-const { hasCommandAccess } = require('../commandPermissions');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 const COOLDOWN_KEY = 'wac:ticket-cooldown:v1:users';
 
 const cooldownCommand = new SlashCommandBuilder()

@@ -17,7 +17,7 @@ const BLOCKED_QUIZ_USERS = new Set([]);
 const {
     handleBanCommand,
     isQuizBanned,
-} = require("./services/quizBan");
+} = require("./services/Utils/quizBan");
 const {
     handleKahootCommand,
     handleKahootInteraction,
@@ -25,15 +25,15 @@ const {
 const {
     handlePaymentButton,
     createPaymentTransaction,
-} = require("./services/paymentService");
-const { handleEconomyCommand } = require("./services/economy");
-const { handleAccessCommand } = require("./services/accessCommand");
-const { hasCommandAccess, readPermissions } = require("./services/commandPermissions");
+} = require("./services/paymentSystem/paymentService");
+const { handleEconomyCommand } = require("./services/Utils/economy");
+const { handleAccessCommand } = require("./services/commandAccess/accessCommand");
+const { hasCommandAccess, readPermissions } = require("./services/commandAccess/commandPermissions");
 const goldenTicket = require("./services/goldenTicket/goldenTicketLoyalty");
 const ticketCooldown = require("./services/goldenTicket/ticketCooldown");
 const participationReward = require("./services/participationReward/participationReward");
 const worldBattle = require("./services/worldBattle/worldBattle");
-const evaluateWinners = require("./services/evaluateWinners");
+const evaluateWinners = require("./services/Utils/evaluateWinners");
 
 require("dotenv").config();
 const { Redis } = require("@upstash/redis");
@@ -96,7 +96,7 @@ function createQuizBanNoticeEmbed(ban, eventLabel = "quiz") {
 }
 const http = require("http");
 const worldPuzzle = require("./services/worldPuzzle/worldPuzzle");
-const eventRotation = require("./services/eventRotation");
+const eventRotation = require("./services/Utils/eventRotation");
 const crossword = require("./services/crossword/crossword");
 const concentration = require("./services/concentration/concentration");
 const flipAndMatch = require("./services/flipAndMatch/flipAndMatch");
@@ -226,27 +226,12 @@ const {
 
 const {
     handleResolve,
-} = require("./services/resolve");
+} = require("./services/Utils/resolve");
 
-const {
-    dailyeventCooldownCommand,
-    handleDailyEventCooldown,
-} = require("./services/dailyEventCooldownAdmin");
-const {
-    treasureCooldownCommand,
-    handleTreasureCooldown,
-} = require("./services/treasureCooldownAdmin");
 const {
     handleCountUsernames,
     handleCountUsernamesCopy,
-} = require("./services/countUsernames");
-const {
-    startTreasureChestEvent,
-    handleTreasureChestButton,
-} = require("./services/treasureChestEvent");
-const {
-    clearAllTreasureCooldowns,
-} = require("./services/treasureChestEventredis");
+} = require("./services/Utils/countUsernames");
 const {
     Client,
     GatewayIntentBits,
@@ -260,27 +245,20 @@ const {
 
 const { generateQuiz } = require("./services/ai");
 const {
-    startDailyQuiz,
-    handleDailyQuizButton,
-    handleDailyQuizCountrySelect,
-    handleDailyQuizAnswer,
-    killDailyQuiz,
-    killDailyQuizHistory,
-} = require("./services/dailyQuiz");
-const {
     startMysteryEvent,
     killMysteryEvent,
+    postWorldQuizPanel,
+    parseDurationSeconds,
+    formatDurationSeconds,
     handleMysteryReveal,
     handleMysteryAnswer,
     handleMysteryNewQuestion,
 
     listAllMysteryUserCooldowns,
-    listMysteryCooldown,
-    setMysteryUserCooldown,
+    setMysteryUserCooldownSeconds,
     checkMysteryCooldown,
     clearMysteryUserCooldown,
-    clearAllMysteryUserCooldowns,
-} = require("./services/mysteryDailyEvent");
+} = require("./services/worldQuiz/worldQuiz");
 
 const {
     handleStatsCommand,
@@ -366,7 +344,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
     }
 
     // ==========================================
-    // /quiz + /dailyquiz COMMAND
+    // /quiz COMMAND
     // ==========================================
 
     if (interaction.isChatInputCommand()) {
@@ -556,21 +534,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             accessKey = `kill:${subcommand}`;
         }
 
-        if (interaction.commandName === "mysteryevent") {
-            const subcommand =
-                interaction.options.getSubcommand();
-
-            const subcommandGroup =
-                interaction.options.getSubcommandGroup(false);
-
-            if (subcommandGroup === "cooldown") {
-                accessKey = "mysteryevent:cooldown";
-            } else if (subcommand === "kill") {
-                accessKey = "mysteryevent:kill";
-            } else if (subcommand === "start") {
-                accessKey = "mysteryevent";
-            }
-        }
+        if (interaction.commandName === "world-quiz") accessKey = "world-quiz";
 
         if (interaction.commandName === "rotation") accessKey = "rotation";
 
@@ -763,53 +727,30 @@ client.on(Events.InteractionCreate, async (interaction) => {
             return;
         }
         // ==========================================
-        // /mysteryevent
+        // /world-quiz
         // ==========================================
 
-        if (
-            interaction.commandName === "mysteryevent"
-        ) {
-            const subcommand =
-                interaction.options.getSubcommand();
+        if (interaction.commandName === "world-quiz") {
+            const action = interaction.options.getString("action", true);
 
-            const subcommandGroup =
-                interaction.options.getSubcommandGroup(false);
-
-            // ==========================================
-            // /mysteryevent start
-            // ==========================================
-
-            if (
-                !subcommandGroup &&
-                subcommand === "start"
-            ) {
+            // /world-quiz action:start
+            if (action === "start") {
                 try {
                     await interaction.deferReply();
 
-                    const result =
-                        await startMysteryEvent(
-                            interaction
-                        );
+                    const result = await startMysteryEvent(interaction);
 
                     if (!result.success && result.reason === "already_active") {
                         await interaction.editReply({
-                            content:
-                                "⚠️ A Mystery Event is already active.",
+                            content: "⚠️ A World Quiz Event is already active.",
                         });
-
-                        return;
                     }
-
                 } catch (error) {
-                    console.error(
-                        "❌ Mystery Event start failed:",
-                        error
-                    );
+                    console.error("❌ World Quiz start failed:", error);
 
                     if (interaction.deferred || interaction.replied) {
                         await interaction.editReply({
-                            content:
-                                "❌ Failed to start the Mystery Event.",
+                            content: "❌ Failed to start the World Quiz Event.",
                         });
                     }
                 }
@@ -817,50 +758,33 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // ==========================================
-            // /mysteryevent kill
-            // ==========================================
-
-            if (
-                !subcommandGroup &&
-                subcommand === "kill"
-            ) {
+            // /world-quiz action:kill
+            if (action === "kill") {
                 try {
                     await interaction.deferReply({
                         flags: MessageFlags.Ephemeral,
                     });
 
-                    const result =
-                        await killMysteryEvent();
+                    const result = await killMysteryEvent();
 
                     if (!result.success) {
                         await interaction.editReply({
-                            content:
-                                "ℹ️ There is no active Mystery Event to terminate.",
+                            content: "ℹ️ There is no active World Quiz Event to terminate.",
                         });
-
                         return;
                     }
 
                     await interaction.editReply({
                         content:
-                            "🛑 **Mystery Event forcefully terminated.**\n\n" +
+                            "🛑 **World Quiz Event forcefully terminated.**\n\n" +
                             "📦 Question pool and question history were preserved.",
                     });
-
                 } catch (error) {
-                    console.error(
-                        "❌ Mystery Event kill failed:",
-                        error
-                    );
+                    console.error("❌ World Quiz kill failed:", error);
 
-                    if (
-                        interaction.deferred ||
-                        interaction.replied
-                    ) {
+                    if (interaction.deferred || interaction.replied) {
                         await interaction.editReply({
-                            content:
-                                "❌ Failed to terminate the Mystery Event.",
+                            content: "❌ Failed to terminate the World Quiz Event.",
                         });
                     }
                 }
@@ -868,88 +792,87 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // ==========================================
-            // /mysteryevent cooldown
-            // ==========================================
+            // /world-quiz action:panel
+            if (action === "panel") {
+                try {
+                    await interaction.deferReply();
+                    await postWorldQuizPanel(interaction);
+                } catch (error) {
+                    console.error("❌ World Quiz panel post failed:", error);
 
-            if (
-                subcommandGroup === "cooldown"
-            ) {
+                    if (interaction.deferred || interaction.replied) {
+                        await interaction.editReply({
+                            content: "❌ Failed to post the World Quiz Event panel.",
+                        });
+                    }
+                }
+
+                return;
+            }
+
+            // /world-quiz action:cooldown
+            if (action === "cooldown") {
                 try {
                     await interaction.deferReply({
                         flags: MessageFlags.Ephemeral,
                     });
 
-                    const user =
-                        interaction.options.getUser(
-                            "user"
-                        );
+                    const cooldownAction = interaction.options.getString("cooldown-action");
+                    const user = interaction.options.getUser("user");
+                    const timeInput = interaction.options.getString("time");
 
-                    // ----------------------------------
-                    // LIST ALL ACTIVE COOLDOWNS
-                    // ----------------------------------
+                    if (!cooldownAction) {
+                        await interaction.editReply({
+                            content: "❌ Please select a **cooldown-action**: `list`, `set`, or `remove`.",
+                        });
+                        return;
+                    }
 
-                    if (subcommand === "list") {
-                        const cooldowns =
-                            await listAllMysteryUserCooldowns();
+                    if (cooldownAction === "list") {
+                        if (user) {
+                            const cooldown = Number(await checkMysteryCooldown(user.id));
+
+                            if (cooldown <= 0) {
+                                await interaction.editReply({
+                                    content: `🌍 <@${user.id}> has **no active World Quiz cooldown**.`,
+                                });
+                                return;
+                            }
+
+                            const expiresUnix = Math.floor(Date.now() / 1000) + cooldown;
+                            await interaction.editReply({
+                                content:
+                                    "🌍 **World Quiz Cooldown**\n" +
+                                    `👤 User: <@${user.id}>\n` +
+                                    `⏳ Remaining: **${formatDurationSeconds(cooldown)}**\n` +
+                                    `🕐 Expires: <t:${expiresUnix}:F> (<t:${expiresUnix}:R>)`,
+                            });
+                            return;
+                        }
+
+                        const cooldowns = await listAllMysteryUserCooldowns();
 
                         if (!cooldowns.length) {
                             await interaction.editReply({
                                 content:
-                                    "🔮 **MYSTERY ACTIVE COOLDOWNS**\
-\
-" +
-                                    "No users currently have an active Mystery cooldown.",
+                                    "🌍 **WORLD QUIZ ACTIVE COOLDOWNS**\n\n" +
+                                    "No users currently have an active World Quiz cooldown.",
                             });
-
                             return;
                         }
 
-                        const formatTime = (seconds) => {
-                            const total = Math.max(0, Number(seconds));
-                            const hours = Math.floor(total / 3600);
-                            const minutes = Math.floor((total % 3600) / 60);
-                            const secs = total % 60;
-
-                            if (hours > 0) {
-                                return `${hours}h ${minutes}m ${secs}s`;
-                            }
-
-                            if (minutes > 0) {
-                                return `${minutes}m ${secs}s`;
-                            }
-
-                            return `${secs}s`;
-                        };
-
-                        const lines = [
-                            "🔮 **DAILY MYSTERY EVENT ACTIVE COOLDOWNS**\n\n",
-                            "",
-                        ];
+                        const lines = ["🌍 **WORLD QUIZ ACTIVE COOLDOWNS**\n"];
 
                         for (const cooldown of cooldowns) {
-                            lines.push(
-                                `👤 <@${cooldown.userId}> - `,
-                                `⏳**${formatTime(cooldown.ttl)}**\n`,
-                                ""
-                            );
+                            lines.push(`👤 <@${cooldown.userId}> — ⏳ **${formatDurationSeconds(cooldown.ttl)}**`);
                         }
 
-                        lines.push(
+                        lines.push(`\n👥 **Active Cooldowns: ${cooldowns.length}**`);
 
-                            `\n\n👥 **Active Cooldowns: ${cooldowns.length}**`
-                        );
-
-                        // Discord messages are limited to 2000 characters.
                         const chunks = [];
                         let current = "";
-
                         for (const line of lines) {
-                            const next = current
-                                ? `${current}\
-${line}`
-                                : line;
-
+                            const next = current ? `${current}\n${line}` : line;
                             if (next.length > 1900) {
                                 chunks.push(current);
                                 current = line;
@@ -957,208 +880,79 @@ ${line}`
                                 current = next;
                             }
                         }
+                        if (current) chunks.push(current);
 
-                        if (current) {
-                            chunks.push(current);
-                        }
-
-                        await interaction.editReply({
-                            content: chunks.shift(),
-                        });
-
+                        await interaction.editReply({ content: chunks.shift() });
                         for (const chunk of chunks) {
                             await interaction.followUp({
                                 content: chunk,
                                 flags: MessageFlags.Ephemeral,
                             });
                         }
-
                         return;
                     }
 
-                    // ----------------------------------
-                    // CHECK ONE USER
-                    // ----------------------------------
-
-                    if (subcommand === "check") {
-                        const cooldown =
-                            await checkMysteryCooldown(
-                                user.id
-                            );
-
-                        if (Number(cooldown) <= 0) {
+                    if (cooldownAction === "set") {
+                        if (!user || !timeInput) {
                             await interaction.editReply({
-                                content:
-                                    `🔮 <@${user.id}> has **no active Mystery cooldown**.`,
+                                content: "❌ For **set**, provide both **user** and **time** (e.g. `10s`, `10m`, `10h`, `2d`, `1mo`, `1y`).",
                             });
-
                             return;
                         }
 
-                        const expiresAt =
-                            Date.now() +
-                            Number(cooldown) * 1000;
-
-                        await interaction.editReply({
-                            content:
-                                `🔮 **Mystery Cooldown Check**\
-\
-` +
-                                `👤 User: <@${user.id}>\
-` +
-                                `⏳ Remaining: **${cooldown}s**\
-` +
-                                `🕐 Expires: <t:${Math.floor(expiresAt / 1000)}:F>`,
-                        });
-
-                        return;
-                    }
-
-                    // ----------------------------------
-                    // SET ONE USER
-                    // ----------------------------------
-
-                    if (subcommand === "set") {
-                        const hours =
-                            interaction.options.getNumber(
-                                "hours"
-                            );
-
-                        const result =
-                            await setMysteryUserCooldown(
-                                user.id,
-                                hours
-                            );
-
-                        const expiresAt =
-                            Date.now() +
-                            Number(result.cooldownSeconds) * 1000;
-
-                        await interaction.editReply({
-                            content:
-                                `🔮 **Mystery Cooldown Set**\
-\
-` +
-                                `👤 User: <@${user.id}>\
-` +
-                                `⏳ Duration: **${hours} hour(s)**\
-` +
-                                `🕐 Expires: <t:${Math.floor(expiresAt / 1000)}:F>`,
-                        });
-
-                        return;
-                    }
-
-                    // ----------------------------------
-                    // CLEAR ONE / ALL
-                    // ----------------------------------
-
-                    if (subcommand === "clear") {
-                        const clearAll =
-                            interaction.options.getBoolean(
-                                "all"
-                            ) || false;
-
-                        if (clearAll) {
-                            const deleted =
-                                await clearAllMysteryUserCooldowns();
-
+                        const seconds = parseDurationSeconds(timeInput);
+                        if (!seconds) {
                             await interaction.editReply({
                                 content:
-                                    `🧹 **MYSTERY COOLDOWNS CLEARED**\
-\
-` +
-                                    `🗑️ Removed **${deleted}** cooldown(s).`,
+                                    "❌ Invalid **time** format. Examples: `10s`, `10m`, `10h`, `2d`, `1mo`, `1y`, or `1h 30m`.\n" +
+                                    "(`m` = minutes, `mo` = months, max `10y`)",
                             });
-
                             return;
                         }
 
+                        const result = await setMysteryUserCooldownSeconds(user.id, seconds);
+
+                        if (result.cooldownSeconds === 0) {
+                            await interaction.editReply({
+                                content: `ℹ️ <@${user.id}> is immune to World Quiz cooldowns.`,
+                            });
+                            return;
+                        }
+
+                        const expiresUnix = Math.floor(Date.now() / 1000) + Number(result.cooldownSeconds);
+
+                        await interaction.editReply({
+                            content:
+                                "🌍 **World Quiz Cooldown Set**\n" +
+                                `👤 User: <@${user.id}>\n` +
+                                `⏳ Duration: **${formatDurationSeconds(result.cooldownSeconds)}**\n` +
+                                `🕐 Expires: <t:${expiresUnix}:F> (<t:${expiresUnix}:R>)`,
+                        });
+                        return;
+                    }
+
+                    if (cooldownAction === "remove") {
                         if (!user) {
                             await interaction.editReply({
-                                content:
-                                    "❌ Select a user or enable **all**.",
+                                content: "❌ Please select a **user** whose cooldown you want to remove.",
                             });
-
                             return;
                         }
 
-                        const deleted =
-                            await clearMysteryUserCooldown(
-                                user.id
-                            );
+                        const deleted = await clearMysteryUserCooldown(user.id);
 
                         await interaction.editReply({
-                            content:
-                                deleted
-                                    ? `🧹 Cleared Mystery cooldown for <@${user.id}>.`
-                                    : `ℹ️ <@${user.id}> did not have an active Mystery cooldown.`,
+                            content: deleted
+                                ? `🧹 Removed World Quiz cooldown for <@${user.id}>.`
+                                : `ℹ️ <@${user.id}> did not have an active World Quiz cooldown.`,
                         });
-
                         return;
                     }
-
                 } catch (error) {
-                    console.error(
-                        "❌ Mystery cooldown command failed:",
-                        error
-                    );
+                    console.error("❌ World Quiz cooldown command failed:", error);
 
                     await interaction.editReply({
-                        content:
-                            "❌ Failed to process the Mystery cooldown command.",
-                    });
-                }
-
-                return;
-            }
-
-            // ==========================================
-            // /mysteryevent
-            // ==========================================
-
-            if (
-                !subcommandGroup &&
-                !subcommand
-            ) {
-                try {
-                    await interaction.deferReply({
-                        flags: MessageFlags.Ephemeral,
-                    });
-
-                    const result =
-                        await startMysteryEvent({
-                            channel:
-                                interaction.channel,
-                        });
-
-                    if (
-                        !result.success &&
-                        result.reason === "already_active"
-                    ) {
-                        await interaction.editReply({
-                            content:
-                                "⚠️ A Mystery Event is already active.",
-                        });
-
-                        return;
-                    }
-
-                    await interaction.editReply({
-                        content:
-                            "🔮 **Mystery Event activated!**\n\n" +
-                            "The Daily World Mystery Drop is now live.",
-                    });
-
-                } catch (error) {
-                    console.error(
-                        "❌ Mystery Event start failed:",
-                        error
-                    );
-
-                    await interaction.editReply({
-                        content:
-                            "❌ Failed to start the Mystery Event.",
+                        content: "❌ Failed to process the World Quiz cooldown command.",
                     });
                 }
 
@@ -1198,112 +992,6 @@ ${line}`
 
 
         // ==========================================
-        // /dailyeventcooldown COMMAND
-        // ==========================================     
-        if (interaction.commandName === "dailyeventcooldown") {
-            try {
-                await interaction.deferReply({
-                    flags: MessageFlags.Ephemeral,
-                });
-
-                await handleDailyEventCooldown(interaction);
-            } catch (error) {
-                console.error(
-                    "❌ Daily Event Cooldown command failed:",
-                    error?.message || error
-                );
-
-                try {
-                    if (interaction.deferred || interaction.replied) {
-                        await interaction.editReply({
-                            content:
-                                "❌ Failed to retrieve Daily Event cooldowns.",
-                        });
-                    }
-                } catch (replyError) {
-                    console.error(
-                        "❌ Could not send cooldown error:",
-                        replyError?.message || replyError
-                    );
-                }
-            }
-
-            return;
-        }
-        // ==========================================
-        // /treasurecooldown COMMAND
-        // ==========================================       
-        if (interaction.commandName === "treasurecooldown") {
-            try {
-                await interaction.deferReply({
-                    flags: MessageFlags.Ephemeral,
-                });
-
-                await handleTreasureCooldown(interaction);
-            } catch (error) {
-                console.error(
-                    "❌ Treasure Cooldown command failed:",
-                    error?.message || error
-                );
-
-                try {
-                    if (interaction.deferred || interaction.replied) {
-                        await interaction.editReply({
-                            content:
-                                "❌ Failed to process Treasure Cooldown command.",
-                        });
-                    }
-                } catch (replyError) {
-                    console.error(
-                        "❌ Could not send Treasure Cooldown error:",
-                        replyError?.message || replyError
-                    );
-                }
-            }
-
-            return;
-        }
-        // ==========================================
-        // /kill treasure COMMAND
-        // ==========================================
-        if (
-            interaction.commandName === "kill" &&
-            interaction.options.getSubcommand() === "treasure"
-        ) {
-            try {
-                const deleted =
-                    await clearAllTreasureCooldowns();
-
-                await interaction.reply({
-                    content:
-                        `🧹 **TREASURE HISTORY CLEARED**\n\n` +
-                        `🗑️ Removed **${deleted}** treasure cooldown(s).\n` +
-                        `🏝️ Everyone can use \`/treasure\` again.`,
-                });
-            } catch (error) {
-                console.error(
-                    "❌ Failed to clear treasure history:",
-                    error
-                );
-
-                await interaction.reply({
-                    content:
-                        "❌ Failed to clear Treasure history.",
-                    flags: MessageFlags.Ephemeral,
-                });
-            }
-
-            return;
-        }
-        // ==========================================
-        // /treasure COMMAND
-        // ==========================================
-        if (interaction.commandName === "treasure") {
-            await startTreasureChestEvent(interaction);
-            return;
-        }
-
-        // ==========================================
         // /resolve
         // ==========================================
 
@@ -1321,111 +1009,6 @@ ${line}`
         if (interaction.commandName === "countusernames") {
 
             await handleCountUsernames(interaction);
-
-            return;
-        }
-
-        // ==========================================
-        // /kill
-        // ==========================================
-
-        if (interaction.commandName === "kill") {
-
-            const subcommand =
-                interaction.options.getSubcommand();
-
-            // ==========================================
-            // /kill history
-            // ==========================================
-
-            if (subcommand === "history") {
-
-                console.log("🔥 /kill history reached");
-
-                await interaction.deferReply({
-                    flags: MessageFlags.Ephemeral,
-                });
-
-                const deleted =
-                    await killDailyQuizHistory();
-
-                if (deleted === false) {
-
-                    console.log(
-                        "🔥 /kill history reached deleted false"
-                    );
-
-                    await interaction.editReply({
-                        content:
-                            "❌ Failed to clear Daily Quiz participation history.",
-                    });
-
-                    return;
-                }
-
-                await interaction.editReply({
-                    content:
-                        `✅ Cleared **${deleted}** Daily Quiz participation record(s).\n\n` +
-                        `Everyone can participate again.`,
-                });
-
-                console.log(
-                    "🔥 /kill history reached deleted true"
-                );
-
-                return;
-            }
-
-            // ==========================================
-            // /kill dailyquiz
-            // ==========================================
-
-            if (
-                interaction.options.getSubcommand() ===
-                "dailyevent"
-            ) {
-
-
-                // Acknowledge immediately so Discord does not expire
-                // the interaction while killDailyQuiz() is working.
-                await interaction.deferReply({
-                    flags: MessageFlags.Ephemeral,
-                });
-
-                const killed =
-                    await killDailyQuiz();
-
-                if (!killed) {
-
-                    await interaction.editReply({
-                        content:
-                            "ℹ️ There is no active Daily Quiz to terminate.",
-                    });
-
-                    return;
-                }
-
-                await interaction.editReply({
-                    content:
-                        "🛑 **Daily Quiz forcefully terminated.** You can start a new `/dailyquiz` now.",
-                });
-
-                return;
-            }
-        }
-
-        // ==========================================
-        // /dailyquiz
-        // ==========================================
-
-        if (
-            interaction.commandName ===
-            "dailyevent"
-        ) {
-
-            await startDailyQuiz(
-                interaction
-            );
 
             return;
         }
@@ -1683,45 +1266,6 @@ ${line}`
 
 
     // ==========================================
-    // DAILY QUIZ MODAL
-    // ==========================================
-
-    if (interaction.isModalSubmit()) {
-
-        if (
-            interaction.customId.startsWith(
-                "dailyquiz_submit_"
-            )
-        ) {
-
-            await handleDailyQuizAnswer(
-                interaction
-            );
-
-            return;
-        }
-    }
-
-    // ==========================================
-    // DAILY QUIZ COUNTRY DROPDOWN
-    // ==========================================
-
-    if (interaction.isStringSelectMenu()) {
-
-        if (
-            interaction.customId ===
-            "dailyquiz_country"
-        ) {
-
-            await handleDailyQuizCountrySelect(
-                interaction
-            );
-
-            return;
-        }
-    }
-
-    // ==========================================
     // BUTTON INTERACTION
     // ==========================================
 
@@ -1902,14 +1446,6 @@ ${line}`
             return;
         }
         // ------------------------------------------
-        // TREASURE CHEST BUTTON
-        // ------------------------------------------
-        if (interaction.customId.startsWith("treasure_open_")
-        ) {
-            await handleTreasureChestButton(interaction);
-            return;
-        }
-        // ------------------------------------------
         // COPY USERNAMES BUTTON
         // ------------------------------------------
 
@@ -1919,28 +1455,6 @@ ${line}`
         ) {
 
             await handleCountUsernamesCopy(
-                interaction
-            );
-
-            return;
-        }
-
-        // ------------------------------------------
-        // DAILY QUIZ
-        // ------------------------------------------
-        if (
-            interaction.customId.startsWith("dailyquiz_option_")
-        ) {
-            await handleDailyQuizAnswer(interaction);
-            return;
-        }
-
-        if (
-            interaction.customId ===
-            "dailyquiz_answer"
-        ) {
-
-            await handleDailyQuizButton(
                 interaction
             );
 

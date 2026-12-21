@@ -13,7 +13,7 @@ const {
 const R = require('./bossRedis');
 const E = require('./bossEmbeds');
 const questionData = require('./world_quiz_hard_only_v7.json');
-const { hasCommandAccess } = require('../commandPermissions');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 
 // --------------------------------------------------
 // CONFIGURATION

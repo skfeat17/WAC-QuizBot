@@ -2,7 +2,7 @@
   "cooldownsEnabled": true,
   "cooldownRanges": {
     "easy": { "min": 4, "max": 5 },
-    "medium": { "min": 5, "max": 10 },
+    "medium": { "min": 7, "max": 10 },
     "hard": { "min": 10, "max": 12 }
   },
   "immuneUserIds": []

@@ -1,8 +1,8 @@
 const crypto = require('node:crypto');
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, InteractionContextType, ApplicationIntegrationType } = require('discord.js');
 const { Redis } = require('@upstash/redis');
-const { createPaymentTransaction } = require('../paymentService');
-const { hasCommandAccess } = require('../commandPermissions');
+const { createPaymentTransaction } = require('../paymentSystem/paymentService');
+const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 
 const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
 const PREFIX = 'wac:participation-reward:v1:';

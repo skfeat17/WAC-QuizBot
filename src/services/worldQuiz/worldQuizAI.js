@@ -1,4 +1,4 @@
-// mysteryEventAI.js
+// worldQuizAI.js
 require("dotenv").config();
 
 const { GoogleGenAI } = require("@google/genai");
@@ -13,7 +13,7 @@ const {
     saveQuestionContexts,
     saveQuestionSubjects,
     addMysteryQuestionsToPool,
-} = require("./mysteryDailyEventRedis");
+} = require("./worldQuizRedis");
 
 const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY,

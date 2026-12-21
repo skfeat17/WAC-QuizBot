@@ -1,7 +1,7 @@
 const { AttachmentBuilder, MessageFlags, SlashCommandBuilder } = require("discord.js");
 const { createCanvas } = require("@napi-rs/canvas");
-const { hasCommandAccess } = require("./commandPermissions");
-const { setEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("./paymentRedis");
+const { hasCommandAccess } = require("../commandAccess/commandPermissions");
+const { setEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("../paymentSystem/paymentRedis");
 
 const TIME_ZONE = "Asia/Kolkata";
 const SOURCES = [

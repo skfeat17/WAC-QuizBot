@@ -4,8 +4,8 @@ const path = require("path");
 const { redis, key } = require("../crossword/crosswordStore");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
-const eventRotation = require("../eventRotation");
+const { isQuizBanned, createBanNoticeEmbed } = require("../Utils/quizBan");
+const eventRotation = require("../Utils/eventRotation");
 
 const PREFIX = "concentration:";
 const SESSION_PREFIX = `${PREFIX}session:`;
@@ -101,7 +101,7 @@ async function saveFinalResult(session, client) {
     if (session.score > 0 && session.mode !== "practice") {
       existingPayment = await redis.get(paymentKey);
       if (!existingPayment?.transactionId) {
-        const { createPaymentTransaction } = require("../paymentService");
+        const { createPaymentTransaction } = require("../paymentSystem/paymentService");
         const reward = Number(session.score) * moraPerCorrectWord();
         const transaction = await createPaymentTransaction({ client, winnerId: session.userId, displayName: session.globalName || session.username, username: session.username, eventName: "World Concentration Challenge", eventType: "Concentration Challenge", reward, sourceChannelId: session.sourceChannelId, transactionId: `CONC-${session.id.slice(0, 10)}` });
         await redis.set(paymentKey, { transactionId: transaction.transactionId, reward, createdAt: Date.now() }, { ex: 315360000 });

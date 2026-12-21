@@ -2,7 +2,7 @@ const {
     ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags,
     ModalBuilder, SlashCommandBuilder, TextInputBuilder, TextInputStyle,
 } = require("discord.js");
-const { hasCommandAccess } = require("./commandPermissions");
+const { hasCommandAccess } = require("../commandAccess/commandPermissions");
 const { Redis } = require("@upstash/redis");
 
 const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
@@ -115,7 +115,7 @@ async function handleComponent(interaction, client) {
             try {
                 if (!winner.userId) { failed++; continue; }
                 const user = await client.users.fetch(winner.userId);
-                await require("./paymentService").createPaymentTransaction({
+                await require("../paymentSystem/paymentService").createPaymentTransaction({
                     client,
                     winnerId: winner.userId,
                     displayName: user.globalName || user.username,

@@ -4,11 +4,11 @@ const path = require("path");
 const { redis, key } = require("./crosswordStore");
 const { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi } = require("./crosswordPool");
 const CROSSWORD_CONFIG = require("./crosswordConfig.json");
-const eventRotation = require("../eventRotation");
+const eventRotation = require("../Utils/eventRotation");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
 const { createCanvas, loadImage } = require("@napi-rs/canvas");
-const { isQuizBanned, createBanNoticeEmbed } = require("../quizBan");
-const { hasCommandAccess } = require("../commandPermissions");
+const { isQuizBanned, createBanNoticeEmbed } = require("../Utils/quizBan");
+const { hasCommandAccess } = require("../commandAccess/commandPermissions");
 const { getActiveRewardCooldowns, randomizeActiveRewardCooldowns, clearRewardCooldownsUnder12Hours } = require("./crosswordCooldownAdmin");
 const goldenTicketLoyalty = require("../goldenTicket/goldenTicketLoyalty");
 
@@ -315,7 +315,7 @@ async function queueCrosswordRunPayment({ client, saved, totalReward, endingLeve
   const paymentKey = key(`run-payment:${saved.id}:${saved.runNo || 0}`);
   const existing = await redis.get(paymentKey);
   if (existing?.transactionId) return existing;
-  const { createPaymentTransaction } = require("../paymentService");
+  const { createPaymentTransaction } = require("../paymentSystem/paymentService");
   const transaction = await createPaymentTransaction({ client, winnerId: saved.userId, displayName: saved.username, username: saved.username, eventName: "World Crossword Challenge", eventType: "Crossword Challenge", reward: totalReward, sourceChannelId: saved.sourceChannelId, transactionId: `CROSSWORD-${saved.id.slice(0, 8)}-${saved.runNo || 0}-FINAL` });
   const payment = { transactionId: transaction.transactionId, userId: saved.userId, reward: totalReward, level: endingLevel, allLevelsCleared, createdAt: now };
   await redis.set(paymentKey, payment, { ex: 315360000 });

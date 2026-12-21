@@ -1,4 +1,4 @@
-// mysteryEventRedis.js
+// worldQuizRedis.js
 require("dotenv").config();
 
 const { Redis } = require("@upstash/redis");
@@ -222,10 +222,7 @@ async function setMysteryCooldown(
 
     const seconds =
         Number.isInteger(cooldownSeconds) &&
-            cooldownSeconds >=
-            MIN_COOLDOWN_SECONDS &&
-            cooldownSeconds <=
-            MAX_COOLDOWN_SECONDS
+            cooldownSeconds > 0
             ? cooldownSeconds
             : generateRandomCooldownSeconds();
 
