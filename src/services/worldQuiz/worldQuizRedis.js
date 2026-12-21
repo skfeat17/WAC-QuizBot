@@ -25,7 +25,7 @@ const MIN_COOLDOWN_SECONDS = 4 * 60 * 60;
 const MAX_COOLDOWN_SECONDS = 6 * 60 * 60;
 
 // Fixed cooldown applied after an incorrect answer (5 minutes).
-const Incorrect_Answer_Cooldown = 5;
+const Incorrect_Answer_Cooldown = 0.2*60;
 
 // Question pool.
 const QUESTION_POOL_TARGET = 30;
