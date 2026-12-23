@@ -13,6 +13,16 @@ const PREFIX = "wac:payment:";
 const TRANSACTION_TTL_SECONDS = 400 * 24 * 60 * 60;
 const TRANSACTION_INDEX_KEY = `${PREFIX}transaction-ids`;
 const ECONOMY_ENTRY_INDEX_KEY = `${PREFIX}economy-entry-ids`;
+const MANUAL_ECONOMY_SOURCES = {
+    "world-quiz": "World Quiz Event",
+    "world-puzzle": "World Puzzle Event",
+    crossword: "World Crossword Event",
+    "flip-match": "World Flip & Match Event",
+    concentration: "World Concentration Challenge",
+    "live-events": "Weekly Live Events",
+    salary: "Salary Payments",
+    other: "Other Event",
+};
 
 function transactionKey(transactionId) {
     return `${PREFIX}transaction:${transactionId}`;
@@ -59,10 +69,12 @@ async function getPaymentTransactions() {
 
 async function addEconomyEntry({ source, amount, createdBy, createdAt = Date.now() }) {
     const transactionId = `ECON-${crypto.randomUUID()}`;
+    const eventName = MANUAL_ECONOMY_SOURCES[source] || "Other Event";
     const entry = {
         transactionId,
-        eventName: source === "salary" ? "Salary Payment" : "Weekly Live Event",
-        eventType: source === "salary" ? "Salary Payment" : "Weekly Live Event",
+        eventName,
+        eventType: eventName,
+        economySource: source,
         source,
         reward: Number(amount),
         status: "paid",
@@ -78,6 +90,7 @@ async function addEconomyEntry({ source, amount, createdBy, createdAt = Date.now
 }
 
 async function setEconomyEntry({ source, amount, createdBy, createdAt = Date.now() }) {
+    if (!MANUAL_ECONOMY_SOURCES[source]) throw new TypeError("A valid economy source is required.");
     const dateKey = new Intl.DateTimeFormat("en-CA", {
         timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
     }).format(new Date(Number(createdAt)));

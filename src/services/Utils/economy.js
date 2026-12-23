@@ -9,8 +9,10 @@ const SOURCES = [
     { id: "world-puzzle", label: "World Puzzle Event" },
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
+    { id: "concentration", label: "World Concentration Challenge" },
     { id: "live-events", label: "Weekly Live Events" },
     { id: "salary", label: "Salary Payments" },
+    { id: "other", label: "Other Event" },
 ];
 const PERIODS = [
     { id: "today", label: "Today" },
@@ -30,10 +32,7 @@ function economyCommand() {
             .setName("source")
             .setDescription("Payment source to set")
             .setRequired(false)
-            .addChoices(
-                { name: "Live Event", value: "live-event" },
-                { name: "Salary", value: "salary" },
-            )
+            .addChoices(...SOURCES.map(source => ({ name: source.label, value: source.id })))
         )
         .addIntegerOption(option => option
             .setName("set")
@@ -83,8 +82,7 @@ function getDateRanges(now = Date.now()) {
 }
 
 function sourceFor(entry) {
-    if (entry.manual && entry.source === "salary") return "salary";
-    if (entry.manual && entry.source === "live-event") return "live-events";
+    if (entry.manual && SOURCES.some(source => source.id === entry.source)) return entry.source;
     if (SOURCES.some(source => source.id === entry.economySource)) return entry.economySource;
     const text = `${entry.eventType || ""} ${entry.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";
@@ -264,7 +262,7 @@ async function handleEconomyCommand(interaction) {
     try {
         if (source) {
             const entry = await setEconomyEntry({ source, amount, createdBy: interaction.user.id, createdAt });
-            const label = source === "salary" ? "Salary Payment" : "Weekly Live Event";
+            const label = SOURCES.find(item => item.id === source)?.label || source;
             await interaction.editReply(`Set **${label}** to **${numberFormat.format(entry.reward)} Mora** on <t:${Math.floor(entry.createdAt / 1000)}:D>. Any existing manually set amount for this source and date was replaced.`);
             return;
         }
@@ -272,7 +270,11 @@ async function handleEconomyCommand(interaction) {
         const [transactions, manualEntries] = await Promise.all([getPaymentTransactions(), getEconomyEntries()]);
         const uniqueEntries = new Map();
         for (const entry of [...transactions, ...manualEntries]) {
-            if (entry?.transactionId) uniqueEntries.set(String(entry.transactionId), entry);
+            if (entry?.transactionId) {
+                const key = String(entry.transactionId);
+                const previous = uniqueEntries.get(key);
+                uniqueEntries.set(key, { ...previous, ...entry });
+            }
         }
         const summary = summarize([...uniqueEntries.values()]);
         const image = drawEconomyDashboard(summary);
