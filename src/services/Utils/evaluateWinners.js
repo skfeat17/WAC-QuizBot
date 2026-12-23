@@ -8,6 +8,7 @@ const { Redis } = require("@upstash/redis");
 const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL, token: process.env.UPSTASH_REDIS_REST_TOKEN });
 const KEY = "wac:evaluate:winners:v1";
 const POINTS = [30, 25, 20, 15, 10];
+const paymentRuns = new Map();
 const command = new SlashCommandBuilder().setName("evaluate").setDescription("Calculate and manage event winners")
     .addStringOption(o => o.setName("action").setDescription("Create or end a winner calculation").setRequired(true)
         .addChoices({ name: "Create New", value: "create-new" }, { name: "End", value: "end" }));
@@ -28,12 +29,24 @@ function totalsFor(state) {
         row.wins += 1;
         totals.set(key, row);
     }
+    // The all-winners bonus is a one-time addition per distinct winner, not per batch entry.
+    const bonus = Number(state.bonus) || 0;
+    if (bonus) for (const row of totals.values()) row.points += bonus;
     return [...totals.values()].sort((a, b) => b.points - a.points || (a.username || "").localeCompare(b.username || ""));
 }
 
-function panel(state) {
+async function panel(state, client) {
     const totals = totalsFor(state);
-    const description = totals.length ? totals.slice(0, 20).map((row, i) => `${i + 1}. ${row.userId ? `<@${row.userId}>` : row.username} — **${row.points}** points`).join("\n") : "No winner batches recorded yet.";
+    const names = await Promise.all(totals.slice(0, 20).map(async row => {
+        if (!row.userId) return row.username;
+        try {
+            const user = await client?.users.fetch(row.userId);
+            return user?.username || row.username || "Unknown user";
+        } catch {
+            return row.username || "Unknown user";
+        }
+    }));
+    const description = totals.length ? totals.slice(0, 20).map((row, i) => `${i + 1}. **${names[i]}** — **${row.points} <:mora:1503931162525962333>**`).join("\n") : "No winner batches recorded yet.";
     const embed = new EmbedBuilder().setColor(0xF1C40F).setTitle("🏆 Calculate Winners")
         .setDescription(description).addFields({ name: "Batches", value: String(state.batches.length), inline: true }, { name: "Scoring", value: "30 · 25 · 20 · 15 · 10", inline: true });
     const row1 = new ActionRowBuilder().addComponents(
@@ -69,14 +82,15 @@ async function handleCommand(interaction) {
     if (action === "create-new") {
         const state = { active: true, createdBy: interaction.user.id, batches: [], bonus: 0, createdAt: Date.now() };
         await redis.set(KEY, state);
-        await interaction.reply(panel(state));
+        await interaction.reply(await panel(state, interaction.client));
         return;
     }
     const state = await redis.get(KEY);
     if (!state) return interaction.reply({ content: "There is no winner calculation to end.", flags: MessageFlags.Ephemeral });
     state.active = false;
     await redis.set(KEY, state);
-    await interaction.reply({ content: `Winner calculation ended. Recorded ${state.batches.length} batch(es).`, embeds: panel(state).embeds, components: [] });
+    const finalPanel = await panel(state, interaction.client);
+    await interaction.reply({ content: `Winner calculation ended. Recorded ${state.batches.length} batch(es).`, embeds: finalPanel.embeds, components: [] });
 }
 
 async function handleComponent(interaction, client) {
@@ -104,16 +118,24 @@ async function handleComponent(interaction, client) {
         if (!state.active) { await interaction.reply({ content: "This calculation has ended.", flags: MessageFlags.Ephemeral }); return true; }
         if (!state.batches.length) { await interaction.reply({ content: "There are no batches to delete.", flags: MessageFlags.Ephemeral }); return true; }
         state.batches.pop(); await redis.set(KEY, state);
-        await interaction.update(panel(state)); return true;
+        await interaction.update(await panel(state, client)); return true;
     }
-    if (id === "evaluate:list") { await interaction.reply({ ...panel(state), flags: MessageFlags.Ephemeral }); return true; }
+    if (id === "evaluate:list") { await interaction.reply({ ...await panel(state, client), flags: MessageFlags.Ephemeral }); return true; }
     if (id === "evaluate:payments") {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         const totals = totalsFor(state);
+        const runId = interaction.id;
+        paymentRuns.set(runId, { stopped: false });
+        const stopRow = new ActionRowBuilder().addComponents(
+            new ButtonBuilder().setCustomId(`evaluate:payments-stop:${runId}`).setLabel("Stop Sending DMs").setStyle(ButtonStyle.Danger)
+        );
         let created = 0, failed = 0;
+        let processed = 0, stopped = false;
+        await interaction.editReply({ content: `Starting payment DMs: 0/${totals.length} processed.`, components: [stopRow] });
         for (const winner of totals) {
+            if (paymentRuns.get(runId)?.stopped) { stopped = true; break; }
             try {
-                if (!winner.userId) { failed++; continue; }
+                if (!winner.userId) { failed++; processed++; await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} sent, ${failed} failed).`, components: [stopRow] }); continue; }
                 const user = await client.users.fetch(winner.userId);
                 await require("../paymentSystem/paymentService").createPaymentTransaction({
                     client,
@@ -128,8 +150,19 @@ async function handleComponent(interaction, client) {
                 });
                 created++;
             } catch (error) { console.error("[evaluate] payment creation failed:", error); failed++; }
+            processed++;
+            await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} sent, ${failed} failed).`, components: [stopRow] });
         }
-        await interaction.editReply(`Created ${created} payment transaction(s) and sent them to payment staff. ${failed} could not be created. Repeated clicks create new transactions.`); return true;
+        paymentRuns.delete(runId);
+        await interaction.editReply({ content: `${stopped ? "Stopped" : "Finished"}: ${created} payment transaction(s) created and sent to payment staff; ${failed} failed; ${totals.length - processed} not processed.`, components: [] }); return true;
+    }
+    if (id.startsWith("evaluate:payments-stop:")) {
+        const runId = id.slice("evaluate:payments-stop:".length);
+        const run = paymentRuns.get(runId);
+        if (!run) { await interaction.reply({ content: "This payment DM run has already finished.", flags: MessageFlags.Ephemeral }); return true; }
+        run.stopped = true;
+        await interaction.reply({ content: "Stop requested. The current payment will finish, then no more DMs will be sent.", flags: MessageFlags.Ephemeral });
+        return true;
     }
     return true;
 }
@@ -145,7 +178,7 @@ async function handleModal(interaction) {
         if (!winners.length) { await interaction.reply({ content: "No Discord mentions or usernames were found.", flags: MessageFlags.Ephemeral }); return true; }
         if (winners.length > 5) { await interaction.reply({ content: "A batch can contain at most five winners.", flags: MessageFlags.Ephemeral }); return true; }
         const placeAmounts = state.placeAmounts || POINTS;
-        for (let i = 0; i < winners.length; i++) winners[i].points = placeAmounts[i] + Number(state.bonus || 0);
+        for (let i = 0; i < winners.length; i++) winners[i].points = placeAmounts[i];
         state.batches.push({ winners, createdAt: Date.now() });
     } else if (interaction.customId === "evaluate:bonus-modal") {
         const amount = Number(value);
@@ -160,7 +193,7 @@ async function handleModal(interaction) {
         state.placeAmounts = amounts;
     } else return false;
     await redis.set(KEY, state);
-    await interaction.reply({ ...panel(state), flags: MessageFlags.Ephemeral });
+    await interaction.reply({ ...await panel(state, interaction.client), flags: MessageFlags.Ephemeral });
     return true;
 }
 
