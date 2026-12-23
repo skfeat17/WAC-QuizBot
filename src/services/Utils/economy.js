@@ -86,11 +86,13 @@ function sourceFor(entry) {
     if (SOURCES.some(source => source.id === entry.economySource)) return entry.economySource;
     const text = `${entry.eventType || ""} ${entry.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";
-    if (text.includes("live event") || text.includes("weekly live")) return "live-events";
+    // Quiz markers take precedence over generic live-event wording in combined event names.
+    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
     if (text.includes("crossword")) return "crossword";
     if (text.includes("flip & match") || text.includes("flip and match") || text.includes("flipandmatch")) return "flip-match";
     if (text.includes("puzzle")) return "world-puzzle";
-    if (text.includes("quiz") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
+    if (text.includes("concentration")) return "concentration";
+    if (text.includes("live event") || text.includes("weekly live")) return "live-events";
     return "other";
 }
 
