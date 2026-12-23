@@ -134,7 +134,8 @@ function summarize(entries, now = Date.now()) {
         dailyTotals,
         periodTotals: Object.fromEntries(PERIODS.map(period => [period.id, total(...ranges[period.id])])),
         allTime: normalized.reduce((sum, entry) => sum + entry.amount, 0),
-        entryCount: normalized.length,
+        // Count retained payment records, even when a manual daily total replaces their contribution.
+        entryCount: entries.filter(entry => amountFor(entry) > 0).length,
     };
 }
 
