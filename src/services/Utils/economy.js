@@ -12,7 +12,6 @@ const SOURCES = [
     { id: "concentration", label: "World Concentration Challenge" },
     { id: "live-events", label: "Weekly Live Events" },
     { id: "salary", label: "Salary Payments" },
-    { id: "other", label: "Other Event" },
 ];
 const PERIODS = [
     { id: "today", label: "Today" },
