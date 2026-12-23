@@ -77,6 +77,7 @@ async function addEconomyEntry({ source, amount, createdBy, createdAt = Date.now
         economySource: source,
         source,
         reward: Number(amount),
+        replacesSourceTotal: true,
         status: "paid",
         manual: true,
         createdBy: String(createdBy),
@@ -102,11 +103,13 @@ async function setEconomyEntry({ source, amount, createdBy, createdAt = Date.now
         return entryDate === dateKey;
     });
     if (!existing.length) return addEconomyEntry({ source, amount, createdBy, createdAt });
+    const eventName = MANUAL_ECONOMY_SOURCES[source];
     const updated = await updateEconomyEntry(existing[0].transactionId, {
         reward: Number(amount), createdBy: String(createdBy), createdAt: Number(createdAt),
+        source, economySource: source, eventName, eventType: eventName, replacesSourceTotal: true,
     });
     for (const duplicate of existing.slice(1)) {
-        await updateEconomyEntry(duplicate.transactionId, { reward: 0 });
+        await updateEconomyEntry(duplicate.transactionId, { reward: 0, replacesSourceTotal: false });
     }
     return updated;
 }

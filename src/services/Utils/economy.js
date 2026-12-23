@@ -104,11 +104,24 @@ function amountFor(entry) {
 function summarize(entries, now = Date.now()) {
     const ranges = getDateRanges(now);
     const dates = Array.from({ length: 7 }, (_, index) => shiftDate(localDate(now), index - 6));
-    const normalized = entries.map(entry => ({
-        source: sourceFor(entry),
-        amount: amountFor(entry),
-        date: localDate(Number(entry.createdAt) || now),
-    })).filter(entry => entry.amount > 0);
+    const sourceDays = new Map();
+    for (const entry of entries) {
+        const normalizedEntry = {
+            source: sourceFor(entry),
+            amount: amountFor(entry),
+            date: localDate(Number(entry.createdAt) || now),
+            override: entry.replacesSourceTotal === true,
+        };
+        const key = `${normalizedEntry.source}|${normalizedEntry.date}`;
+        const current = sourceDays.get(key) || { ...normalizedEntry, amount: 0, override: false };
+        if (normalizedEntry.override) {
+            sourceDays.set(key, { ...normalizedEntry, override: true });
+        } else if (!current.override) {
+            current.amount += normalizedEntry.amount;
+            sourceDays.set(key, current);
+        }
+    }
+    const normalized = [...sourceDays.values()].filter(entry => entry.amount > 0);
     const total = (start, end) => normalized.reduce((sum, entry) => sum + (entry.date >= start && entry.date <= end ? entry.amount : 0), 0);
     const sourceTotals = Object.fromEntries(SOURCES.map(source => [source.id, Object.fromEntries(PERIODS.map(period => {
         const [start, end] = ranges[period.id];
@@ -241,7 +254,7 @@ async function handleEconomyCommand(interaction) {
     const amount = interaction.options.getInteger("set");
     const date = interaction.options.getString("date");
     if (Boolean(source) !== (amount !== null) || (date && !source)) {
-        await interaction.reply({ content: "To set a payment, choose **source** and provide **set**. Add **date** as YYYY-MM-DD, or leave all options empty to view the dashboard.", flags: MessageFlags.Ephemeral });
+        await interaction.reply({ content: "To set a daily source total, choose **source** and provide **set**. Add **date** as DD-MM-YYYY, or leave all options empty to view the dashboard.", flags: MessageFlags.Ephemeral });
         return;
     }
     let createdAt;
@@ -265,7 +278,7 @@ async function handleEconomyCommand(interaction) {
         if (source) {
             const entry = await setEconomyEntry({ source, amount, createdBy: interaction.user.id, createdAt });
             const label = SOURCES.find(item => item.id === source)?.label || source;
-            await interaction.editReply(`Set **${label}** to **${numberFormat.format(entry.reward)} Mora** on <t:${Math.floor(entry.createdAt / 1000)}:D>. Any existing manually set amount for this source and date was replaced.`);
+            await interaction.editReply(`Set the **${label}** daily total to **${numberFormat.format(entry.reward)} Mora** on <t:${Math.floor(entry.createdAt / 1000)}:D>. This replaces that source's recorded total for the date in Economy; payment records remain unchanged.`);
             return;
         }
 
