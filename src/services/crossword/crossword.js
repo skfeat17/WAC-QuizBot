@@ -158,12 +158,24 @@ async function rememberUserWords(userId, words) {
 }
 async function getUniqueLearntWord(session) {
   const entries = shuffle((session.layouts || []).flatMap(layout => layout.entries || []));
+  let fallback = null;
   for (const entry of entries) {
-    if (typeof entry.clue !== "string" || !entry.clue.trim()) continue;
-    const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true, ex: 315360000 });
-    if (reservation === "OK") return { word: entry.word, clue: learnedWordDefinition(entry.clue) };
+    if (!/^[A-Z]{3,12}$/.test(String(entry.word || "").toUpperCase())) continue;
+    const clue = typeof entry.clue === "string" && entry.clue.trim()
+      ? learnedWordDefinition(entry.clue)
+      : "A word from the World Crossword";
+    const learned = { word: String(entry.word).toUpperCase(), clue };
+    fallback ||= learned;
+    try {
+      const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true, ex: 315360000 });
+      if (reservation === "OK") return learned;
+    } catch (error) {
+      console.warn("[CROSSWORD] Could not reserve a unique learned word; using a puzzle answer:", error.message);
+      return learned;
+    }
   }
-  return null;
+  // Reuse a previously shared answer when this run has no unclaimed words.
+  return fallback;
 }
 function learnedWordDefinition(clue) {
   let text = String(clue).replace(/\s+/g, " ").trim().replace(/^(?:geography|history|landmarks?|food):\s*/i, "");
@@ -380,6 +392,12 @@ async function finishRun(body, client) {
   const ban = await isQuizBanned(redis, identity.userId); if (ban.banned) return { status: 403, body: { error: `You are blocked from Crossword participation: ${ban.reason}` } };
   const finishResultKey = key(`run-finish:${saved.id}:${saved.runNo || 0}`), priorResult = await redis.get(finishResultKey);
   if (priorResult?.finished) {
+    if (saved.mode === "reward" && !priorResult.learntWord) {
+      saved.learntWord ||= await getUniqueLearntWord(saved);
+      priorResult.learntWord = saved.learntWord || null;
+      await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 });
+      await redis.set(finishResultKey, priorResult, { ex: 315360000 });
+    }
     if ((saved.clearedLevels || []).length > 0 && saved.finishedAt && priorResult.transactionId) await goldenTicketLoyalty.recordCompletion({ event: "crossword", userId: saved.userId, completionId: `${saved.id}:${saved.runNo || 0}`, completedAt: saved.finishedAt, reward: priorResult.totalReward, transactionId: priorResult.transactionId });
     return { status: 200, body: priorResult };
   }
