@@ -14,6 +14,7 @@ const {
     releaseMysteryEvent,
     saveMysteryEvent,
     getMysteryEvent,
+    updateMysteryEvent,
 
     getMysteryCooldown,
     getIncorrectAnswerCooldown,
@@ -68,6 +69,10 @@ const EVENT_TYPE = "World Quiz Event";
 
 const REWARD_MIN = 10;
 const REWARD_MAX = 20;
+const DEFAULT_REWARD_SETTINGS = {
+    mode: "rng",
+    value: 10,
+};
 
 const MORA_EMOJI = "<:mora:1503931162525962333>";
 
@@ -205,6 +210,34 @@ function generateReward() {
     }
 
     return 20;
+}
+
+async function getRewardSettings() {
+    const saved = await getMysteryEvent("reward-settings");
+    return {
+        ...DEFAULT_REWARD_SETTINGS,
+        ...(saved && typeof saved === "object" ? saved : {}),
+    };
+}
+
+async function saveRewardSettings(settings) {
+    await updateMysteryEvent("reward-settings", {
+        ...DEFAULT_REWARD_SETTINGS,
+        ...settings,
+    });
+}
+
+async function setWorldQuizRewardSettings(settings) {
+    if (!settings || !["rng", "custom"].includes(settings.mode)) {
+        throw new Error("Reward mode must be rng or custom.");
+    }
+    const value = Number(settings.value);
+    if (!Number.isSafeInteger(value) || value < 1 || value > 100000) {
+        throw new Error("Custom reward must be between 1 and 100000 Mora.");
+    }
+    const next = { mode: settings.mode, value };
+    await saveRewardSettings(next);
+    return next;
 }
 
 function createAttemptId() {
@@ -1084,8 +1117,11 @@ async function handleMysteryAnswer(interaction) {
     // --------------------------------------------------------
 
     const rewardActive = await eventRotation.isRewardActive("mystery");
+    const rewardSettings = await getRewardSettings();
     const reward = isCorrect && rewardActive
-        ? generateReward()
+        ? (rewardSettings.mode === "custom"
+            ? Number(rewardSettings.value)
+            : generateReward())
         : 0;
 
     if (isCorrect) {
@@ -1220,6 +1256,7 @@ async function handleMysteryAnswer(interaction) {
         selectedAnswer,
         isCorrect,
         reward,
+        rewardSettings,
     }).catch(error => {
         console.error(
             "❌ BACKGROUND ANSWER PROCESSING FAILED:",
@@ -1241,6 +1278,7 @@ async function processMysteryAnswerAfterResponse({
     selectedAnswer,
     isCorrect,
     reward,
+    rewardSettings,
 }) {
     try {
         // ----------------------------------------------------
@@ -1281,8 +1319,8 @@ async function processMysteryAnswerAfterResponse({
             try {
                 await interaction.followUp({
                     content:
-                        `🎉 <@${interaction.user.id}> answered correctly and earned ${MORA_EMOJI} **\`${reward} Mora\` **.`,
-                    allowedMentions: { users: [interaction.user.id] },
+                        `🎉 <@${interaction.user.id}> answered correctly and earned ${MORA_EMOJI} **\`${reward} Mora\`**.`,
+                    allowedMentions: { users: [interaction.user.id], parse: [] },
                 });
             } catch (error) {
                 console.error("❌ PUBLIC RESULT FAILED:", error.message);
@@ -1484,7 +1522,8 @@ function worldQuizCommand() {
                     { name: "Start", value: "start" },
                     { name: "Kill", value: "kill" },
                     { name: "Post Panel", value: "panel" },
-                    { name: "Cooldown", value: "cooldown" }
+                    { name: "Cooldown", value: "cooldown" },
+                    { name: "Reward", value: "reward" }
                 )
         )
         .addStringOption(option =>
@@ -1508,6 +1547,24 @@ function worldQuizCommand() {
             option
                 .setName("time")
                 .setDescription("Duration like 10s, 10m, 10h, 2d, 1mo, 1y (supports combos like 1h 30m)")
+                .setRequired(false)
+        )
+        .addStringOption(option =>
+            option
+                .setName("reward-mode")
+                .setDescription("Reward mode (used when action is Reward)")
+                .setRequired(false)
+                .addChoices(
+                    { name: "RNG Based", value: "rng" },
+                    { name: "Custom", value: "custom" }
+                )
+        )
+        .addIntegerOption(option =>
+            option
+                .setName("value")
+                .setDescription("Fixed Mora reward for Custom mode (1–100000)")
+                .setMinValue(1)
+                .setMaxValue(100000)
                 .setRequired(false)
         );
 }
@@ -1603,6 +1660,8 @@ async function clearAllMysteryUserCooldowns() {
 
 module.exports = {
     worldQuizCommand,
+    getWorldQuizRewardSettings: getRewardSettings,
+    setWorldQuizRewardSettings,
     parseDurationSeconds,
     formatDurationSeconds,
     postWorldQuizPanel,

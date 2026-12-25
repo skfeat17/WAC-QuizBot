@@ -253,6 +253,8 @@ const {
     handleMysteryReveal,
     handleMysteryAnswer,
     handleMysteryNewQuestion,
+    getWorldQuizRewardSettings,
+    setWorldQuizRewardSettings,
 
     listAllMysteryUserCooldowns,
     setMysteryUserCooldownSeconds,
@@ -805,6 +807,44 @@ client.on(Events.InteractionCreate, async (interaction) => {
                             content: "❌ Failed to post the World Quiz Event panel.",
                         });
                     }
+                }
+
+                return;
+            }
+
+            // /world-quiz action:reward
+            if (action === "reward") {
+                try {
+                    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+                    const rewardMode = interaction.options.getString("reward-mode");
+                    const value = interaction.options.getInteger("value");
+                    const settings = await getWorldQuizRewardSettings();
+
+                    if (rewardMode === "custom" && value === null && settings.mode !== "custom") {
+                        await interaction.editReply({
+                            content: "❌ Custom reward mode needs a **value** in Mora.",
+                        });
+                        return;
+                    }
+
+                    if (rewardMode) settings.mode = rewardMode;
+                    if (value !== null) settings.value = value;
+                    await setWorldQuizRewardSettings(settings);
+
+                    const modeLabel = settings.mode === "custom"
+                        ? `Custom: **${settings.value} Mora**`
+                        : "RNG Based (current reward algorithm)";
+                    await interaction.editReply({
+                        content:
+                            `✅ **World Quiz reward settings updated**\n` +
+                            `Mode: ${modeLabel}`,
+                    });
+                } catch (error) {
+                    console.error("❌ World Quiz reward settings failed:", error);
+                    await interaction.editReply({
+                        content: "❌ Failed to update World Quiz reward settings.",
+                    });
                 }
 
                 return;
