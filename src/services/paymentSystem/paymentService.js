@@ -15,7 +15,7 @@ const {
     getPaymentTransactions,
 } = require("./paymentRedis");
 
-const PAYMENT_GROUP_WINDOW_MS = 5 * 60 * 1000;
+const PAYMENT_GROUP_WINDOW_MS = 10 * 60 * 1000;
 const pendingPaymentTimers = new Map();
 
 

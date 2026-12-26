@@ -1205,6 +1205,12 @@ async function processMysteryAnswerAfterResponse({
             answered: true,
             answeredAt: attempt.answeredAt || Date.now(),
         };
+        await interaction.editReply({
+            embeds: [isCorrect ? buildCorrectEmbed(answeredAttempt) : buildIncorrectEmbed(answeredAttempt)],
+            components: buildDisabledAnswerButtons(answeredAttempt),
+        }).catch(error => {
+            console.error("[MYSTERY] Could not refresh result with cooldown:", error?.message || error);
+        });
         Promise.allSettled([
             recordParticipation("mystery", interaction.user.id),
             saveMysteryAttempt(attemptId, answeredAttempt),
