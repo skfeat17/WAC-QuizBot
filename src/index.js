@@ -800,6 +800,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     await interaction.deferReply();
                     await postWorldQuizPanel(interaction);
                 } catch (error) {
+                    if (error?.code === 10062) {
+                        console.warn("[World Quiz] Panel command interaction expired before acknowledgement.");
+                        return;
+                    }
                     console.error("❌ World Quiz panel post failed:", error);
 
                     if (interaction.deferred || interaction.replied) {
@@ -1452,9 +1456,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
             )
         ) {
             try {
+                await interaction.deferUpdate();
                 const ban = await isQuizBanned(redis, interaction.user.id);
                 if (ban.banned) {
-                    await interaction.reply({
+                    await interaction.followUp({
                         embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
                         flags: MessageFlags.Ephemeral,
                     });
@@ -1467,7 +1472,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 // as the ban lookup) is running. Log handler failures and only
                 // try a fallback response while the interaction is still open.
                 console.error("[MYSTERY] Answer interaction failed:", error);
-                if (!interaction.deferred && !interaction.replied) {
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.followUp({
+                        content: "Could not process that answer. Please try again or request a new question.",
+                        flags: MessageFlags.Ephemeral,
+                    }).catch(() => {});
+                } else {
                     await interaction.reply({
                         content: "This question interaction expired. Please request a new question.",
                         flags: MessageFlags.Ephemeral,

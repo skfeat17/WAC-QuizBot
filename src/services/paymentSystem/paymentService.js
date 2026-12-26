@@ -12,7 +12,12 @@ const {
     savePaymentTransaction,
     getPaymentTransaction,
     updatePaymentTransaction,
+    getPaymentTransactions,
 } = require("./paymentRedis");
+
+const PAYMENT_GROUP_WINDOW_MS = 5 * 60 * 1000;
+const pendingPaymentTimers = new Map();
+
 
 
 // ==========================================
@@ -95,7 +100,7 @@ function buildPaymentEmbed(transaction) {
             {
                 name: "Payment Command",
                 value:
-                    `/club payout club:World Adventure Club user:@${transaction.username} amount:${transaction.reward}`,
+                    `/club payout club:World Adventure Club user:@${transaction.username} amount:${transaction.reward} message:Reward for ${[...new Set(transaction.eventNames || [transaction.eventName])].filter(Boolean).map(cleanEventName).join(" + ")}`,
                 inline: false,
             }
         )
@@ -113,6 +118,38 @@ function buildPaymentEmbed(transaction) {
     }
 
     return embed;
+}
+
+function schedulePaymentNotification(client, transaction) {
+    const previous = pendingPaymentTimers.get(transaction.transactionId);
+    if (previous) clearTimeout(previous);
+    const dueAt = Number(transaction.notifyAt) || Date.now() + PAYMENT_GROUP_WINDOW_MS;
+    const timer = setTimeout(async () => {
+        pendingPaymentTimers.delete(transaction.transactionId);
+        try {
+            const current = await getPaymentTransaction(transaction.transactionId);
+            if (current && current.status === "unpaid") await sendPaymentNotifications(client, current);
+        } catch (error) {
+            console.error("Delayed payment notification failed:", error?.message || error);
+        }
+    }, Math.max(0, dueAt - Date.now()));
+    pendingPaymentTimers.set(transaction.transactionId, timer);
+}
+function cleanEventName(name) {
+    const original = String(name || "Unknown Event").trim();
+    const normalized = original.toLowerCase().replace(/\s+/g, " ");
+    if (normalized === "world quiz event") return "Quiz";
+    if (normalized === "world picture tile puzzle") return "Puzzle";
+    if (normalized === "world crossword challenge") return "Crossword";
+    if (normalized === "country flip & match" || normalized === "country flip and match") return "Flip&Match";
+    return original
+        .replace(/\p{Extended_Pictographic}/gu, "")
+        .replace(/\uFE0F|\u200D/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+function eventNamesFor(transaction) {
+    return [...new Set([...(transaction.eventNames || []), transaction.eventName].filter(Boolean))];
 }
 
 // ==========================================
@@ -221,6 +258,24 @@ async function createPaymentTransaction({
         throw new Error("Payment reward must be a positive number.");
     }
 
+    const now = Date.now();
+    const recentTransactions = await getPaymentTransactions();
+    const recent = recentTransactions.find(item =>
+        item.winnerId === winnerId && item.status === "unpaid" && Number(item.createdAt) >= now - PAYMENT_GROUP_WINDOW_MS
+    );
+    if (recent) {
+        const merged = {
+            ...recent,
+            reward: Number(recent.reward) + amount,
+            eventNames: [...new Set([...eventNamesFor(recent), eventName || "Unknown Event"])],
+            notifyAt: Number(recent.notifyAt) || Number(recent.createdAt) + PAYMENT_GROUP_WINDOW_MS,
+            updatedAt: now,
+        };
+        await savePaymentTransaction(merged);
+        schedulePaymentNotification(client, merged);
+        return merged;
+    }
+
     let finalTransactionId = transactionId || createTransactionId();
     if (await getPaymentTransaction(finalTransactionId)) {
         finalTransactionId = `${finalTransactionId}-${createTransactionId().slice(-8)}`;
@@ -230,12 +285,13 @@ async function createPaymentTransaction({
     // CREATE NEW TRANSACTION
     // ======================================
 
-    transaction = {
+    const transaction = {
         transactionId: finalTransactionId,
         winnerId,
         displayName: displayName || username || "Unknown User",
         username: username || "Unknown",
         eventName: eventName || "Unknown Event",
+        eventNames: [eventName || "Unknown Event"],
         eventType: eventType || "Unknown",
         reward: amount,
         status: "unpaid",
@@ -251,13 +307,7 @@ async function createPaymentTransaction({
     // Save before sending staff DMs.
     await savePaymentTransaction(transaction);
 
-    if (deferNotifications) {
-        sendPaymentNotifications(client, transaction).catch((error) => {
-            console.error("❌ Deferred payment notifications failed:", error?.message || error);
-        });
-    } else {
-        await sendPaymentNotifications(client, transaction);
-    }
+    schedulePaymentNotification(client, transaction);
 
     console.log(
         `💳 PAYMENT CREATED | ${transaction.transactionId} | ` +

@@ -940,7 +940,7 @@ async function handleMysteryAnswer(interaction) {
     // stale button. Treat that as an expired interaction instead of letting
     // the rejection escape through the client event listener.
     try {
-        await interaction.deferUpdate();
+        if (!interaction.deferred && !interaction.replied) await interaction.deferUpdate();
     } catch (error) {
         if (error?.code === 10062 || error?.code === 40060) {
             console.warn(`[MYSTERY] Ignoring expired/already-acknowledged answer interaction ${interaction.id} (code ${error.code}).`);
@@ -1043,79 +1043,6 @@ async function handleMysteryAnswer(interaction) {
     const isCorrect =
         selectedAnswer === attempt.correctAnswer;
 
-    let cooldownSeconds = 0;
-
-    if (isCorrect) {        const immune =
-            MYSTERY_EVENT_COOLDOWN_IMMUNE.includes(userId);
-
-        if (!immune) {
-            const cooldownResult =
-                await claimMysteryCooldown(userId);
-
-            if (!cooldownResult.claimed) {
-                const remaining = Math.max(
-                    0,
-                    Number(await getMysteryCooldown(userId)) || 0
-                );
-
-                const nextAttemptTimestamp =
-                    Math.floor(Date.now() / 1000) + remaining;
-
-                await interaction.followUp({
-                    content: remaining > 0
-                        ? `⏳ You're on cooldown. Try again <t:${nextAttemptTimestamp}:R>.`
-                        : "⏳ Your cooldown is active. Please try again shortly.",
-                    flags: MessageFlags.Ephemeral,
-                });
-
-                return true;
-            }
-
-            cooldownSeconds =
-                Number(cooldownResult.cooldownSeconds) || 0;
-
-            console.log(
-                `⏱️ COOLDOWN CREATED | ${formatDuration(cooldownSeconds)} | ${userId}`
-            );
-        } else {
-            console.log(`🛡️ COOLDOWN IMMUNE | ${userId}`);
-        }
-    } else {
-        const incorrectCooldownResult =
-            await claimIncorrectAnswerCooldown(userId);
-
-        if (!incorrectCooldownResult.claimed) {
-            const remaining = Math.max(
-                0,
-                Number(await getIncorrectAnswerCooldown(userId)) ||
-                Incorrect_Answer_Cooldown
-            );
-
-            const nextAttemptTimestamp =
-                Math.floor(Date.now() / 1000) + remaining;
-
-            await interaction.followUp({
-                content:
-                    `❌ Incorrect-answer cooldown is active. You can try again <t:${nextAttemptTimestamp}:R>.`,
-                flags: MessageFlags.Ephemeral,
-            });
-
-            return true;
-        }
-
-        cooldownSeconds =
-            Number(incorrectCooldownResult.cooldownSeconds) ||
-            Incorrect_Answer_Cooldown;
-
-        console.log(
-            `⏱️ INCORRECT-ANSWER COOLDOWN CREATED | ${cooldownSeconds}s | ${userId}`
-        );
-    }
-
-    // --------------------------------------------------------
-    // REWARD
-    // --------------------------------------------------------
-
     const rewardActive = await eventRotation.isRewardActive("mystery");
     const rewardSettings = await getRewardSettings();
     const reward = isCorrect && rewardActive
@@ -1123,6 +1050,19 @@ async function handleMysteryAnswer(interaction) {
             ? Number(rewardSettings.value)
             : generateReward())
         : 0;
+
+    const cooldownWork = (async () => {
+        if (isCorrect) {
+            if (MYSTERY_EVENT_COOLDOWN_IMMUNE.includes(userId)) return 0;
+            const result = await claimMysteryCooldown(userId);
+            return result.claimed ? Number(result.cooldownSeconds) || 0 : 0;
+        }
+        const result = await claimIncorrectAnswerCooldown(userId);
+        return result.claimed ? Number(result.cooldownSeconds) || Incorrect_Answer_Cooldown : Incorrect_Answer_Cooldown;
+    })().catch(error => {
+        console.error("[MYSTERY] Background cooldown claim failed:", error);
+        return 0;
+    });
 
     if (isCorrect) {
         console.log(
@@ -1135,29 +1075,7 @@ async function handleMysteryAnswer(interaction) {
     }
 
     // --------------------------------------------------------
-    // RECORD PARTICIPATION
-    // --------------------------------------------------------
-
-    try {
-        await recordParticipation(
-            "mystery",
-            userId
-        );
-
-        console.log(
-            `📊 STATS RECORDED | DAILY EVENT | ${userId} | ${isCorrect ? "CORRECT" : "INCORRECT"
-            }`
-        );
-    } catch (error) {
-        console.error(
-            "❌ DAILY EVENT STATS RECORD FAILED:",
-            error.message
-        );
-    }
-
-    // --------------------------------------------------------
-    // SAVE ANSWERED ATTEMPT
-    // --------------------------------------------------------
+    // Participation and attempt persistence run after the answer result is shown.
 
     const answeredAttempt = {
         ...attempt,
@@ -1168,18 +1086,12 @@ async function handleMysteryAnswer(interaction) {
 
         reward,
 
-        cooldownSeconds,
+        cooldownSeconds: 0,
 
         answered: true,
 
         answeredAt: Date.now(),
     };
-
-    // Save immediately to prevent repeated reward processing.
-    await saveMysteryAttempt(
-        attemptId,
-        answeredAttempt
-    );
 
     const disabledButtons =
         buildDisabledAnswerButtons(answeredAttempt);
@@ -1257,6 +1169,7 @@ async function handleMysteryAnswer(interaction) {
         isCorrect,
         reward,
         rewardSettings,
+        cooldownWork,
     }).catch(error => {
         console.error(
             "❌ BACKGROUND ANSWER PROCESSING FAILED:",
@@ -1279,16 +1192,31 @@ async function processMysteryAnswerAfterResponse({
     isCorrect,
     reward,
     rewardSettings,
+    cooldownWork,
 }) {
     try {
+        const cooldownSeconds = await cooldownWork;
+        const answeredAttempt = {
+            ...attempt,
+            selectedAnswer,
+            correct: isCorrect,
+            reward,
+            cooldownSeconds,
+            answered: true,
+            answeredAt: attempt.answeredAt || Date.now(),
+        };
+        Promise.allSettled([
+            recordParticipation("mystery", interaction.user.id),
+            saveMysteryAttempt(attemptId, answeredAttempt),
+        ]).then(results => {
+            for (const result of results) {
+                if (result.status === "rejected") console.error("[MYSTERY] Background answer record failed:", result.reason);
+            }
+        });
+
         // ----------------------------------------------------
         // SAVE ANSWER
         // ----------------------------------------------------
-
-        await saveMysteryAttempt(
-            attemptId,
-            attempt
-        );
 
         // ----------------------------------------------------
         // FULL ANSWER LOG
