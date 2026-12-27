@@ -448,8 +448,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 const payoutResults = [];
                 if (sendPaymentDMs) {
                     const payoutRunId = `${Date.now().toString(36)}-${interaction.id}`;
-                    let created = 0, failed = 0, processed = 0;
-                    await interaction.editReply({ content: `Starting payment DMs: 0/${ranking.length} processed (0 created, 0 failed).` });
+                    let created = 0, failed = 0, processed = 0, dmSent = 0;
+                    await interaction.editReply({ content: `Starting payment DMs: 0/${ranking.length} processed (0 created, 0 delivered, 0 transaction failures).` });
                     for (const entry of ranking) {
                         const reward = entry.wins * multiplier;
                         const transactionId = `WQE-${date.replace(/-/g, "")}-${entry.userId}-${payoutRunId}`;
@@ -468,14 +468,19 @@ client.on(Events.InteractionCreate, async (interaction) => {
                                 paymentMessage: "Event Rewards",
                             });
                             created++;
-                            payoutResults.push(`${entry.username}: ${transaction.reward} Mora queued`);
+                            const delivered = transaction.staffMessages?.length || 0;
+                            dmSent += delivered;
+                            const deliveryNote = transaction.notificationFailures?.length
+                                ? `; DM failed: ${transaction.notificationFailures.join("; ")}`
+                                : delivered ? `; ${delivered} staff DM(s) delivered` : "; no staff DM delivered";
+                            payoutResults.push(`${entry.username}: ${transaction.reward} Mora recorded${deliveryNote}`);
                         } catch (error) {
                             console.error(`[record] Payment transaction failed for ${entry.userId}:`, error);
                             failed++;
                             payoutResults.push(`${entry.username}: payment transaction failed (${error?.message || "unknown error"})`);
                         }
                         processed++;
-                        await interaction.editReply({ content: `Payment DMs: ${processed}/${ranking.length} processed (${created} created, ${failed} failed).` });
+                        await interaction.editReply({ content: `Payment DMs: ${processed}/${ranking.length} processed (${created} created, ${dmSent} delivered, ${failed} transaction failures).` });
                     }
                 }
                 const description = ranking.length

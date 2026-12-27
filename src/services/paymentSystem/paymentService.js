@@ -307,6 +307,7 @@ function buildPaymentButtons(transaction) {
 
 async function sendPaymentNotifications(client, transaction) {
     const paymentStaffIds = await getPaymentStaffIds();
+    const failures = [];
     const sentStaffIds = new Set(
         (transaction.staffMessages || []).map(
             message => message.staffId
@@ -336,6 +337,7 @@ async function sendPaymentNotifications(client, transaction) {
             await savePaymentTransaction(transaction);
 
         } catch (error) {
+            failures.push(`${staffId}: ${error?.message || String(error) || "unknown error"}`);
             console.error(
                 `❌ Payment DM failed for staff ${staffId}:`,
                 error?.message || error
@@ -343,6 +345,9 @@ async function sendPaymentNotifications(client, transaction) {
         }
     }
 
+    if (!paymentStaffIds.length) failures.push("No payment staff recipients are configured.");
+    transaction.notificationFailures = failures;
+    if (failures.length) await savePaymentTransaction(transaction);
     return transaction;
 }
 
@@ -420,7 +425,8 @@ async function createPaymentTransaction({
             updatedAt: now,
         };
         await savePaymentTransaction(merged);
-        schedulePaymentNotification(client, merged);
+        if (skipPaymentWindow) await sendPaymentNotifications(client, merged);
+        else schedulePaymentNotification(client, merged);
         return merged;
     }
 
@@ -457,7 +463,8 @@ async function createPaymentTransaction({
     // Save before sending staff DMs.
     await savePaymentTransaction(transaction);
 
-    schedulePaymentNotification(client, transaction);
+    if (skipPaymentWindow) await sendPaymentNotifications(client, transaction);
+    else schedulePaymentNotification(client, transaction);
 
     console.log(
         `💳 PAYMENT CREATED | ${transaction.transactionId} | ` +

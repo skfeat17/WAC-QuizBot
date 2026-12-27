@@ -129,7 +129,7 @@ async function handleComponent(interaction, client) {
         const stopRow = new ActionRowBuilder().addComponents(
             new ButtonBuilder().setCustomId(`evaluate:payments-stop:${runId}`).setLabel("Stop Sending DMs").setStyle(ButtonStyle.Danger)
         );
-        let created = 0, failed = 0;
+        let created = 0, failed = 0, dmSent = 0;
         const failureDetails = [];
         let processed = 0, stopped = false;
         await interaction.editReply({ content: `Starting payment DMs: 0/${totals.length} processed.`, components: [stopRow] });
@@ -140,11 +140,11 @@ async function handleComponent(interaction, client) {
                     failed++;
                     failureDetails.push(`${winner.username || "Unknown winner"}: missing Discord user ID`);
                     processed++;
-                    await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} created, ${failed} failed).`, components: [stopRow] });
+                    await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} created, ${dmSent} delivered, ${failed} transaction failures).`, components: [stopRow] });
                     continue;
                 }
                 const user = await client.users.fetch(winner.userId);
-                await require("../paymentSystem/paymentService").createPaymentTransaction({
+                const transaction = await require("../paymentSystem/paymentService").createPaymentTransaction({
                     client,
                     winnerId: winner.userId,
                     displayName: user.globalName || user.username,
@@ -157,6 +157,13 @@ async function handleComponent(interaction, client) {
                     paymentMessage: "Event Rewards",
                 });
                 created++;
+                const delivered = transaction.staffMessages?.length || 0;
+                dmSent += delivered;
+                if (transaction.notificationFailures?.length) {
+                    failureDetails.push(`${winner.username || winner.userId}: DM failed (${transaction.notificationFailures.join("; ")})`);
+                } else if (!delivered) {
+                    failureDetails.push(`${winner.username || winner.userId}: no payment staff DM was delivered`);
+                }
             } catch (error) {
                 console.error("[evaluate] payment creation failed:", error);
                 failed++;
@@ -165,10 +172,10 @@ async function handleComponent(interaction, client) {
                 failureDetails.push(`${winnerLabel}: ${reason}`);
             }
             processed++;
-            await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} created, ${failed} failed).`, components: [stopRow] });
+            await interaction.editReply({ content: `Payment DMs: ${processed}/${totals.length} processed (${created} created, ${dmSent} delivered, ${failed} transaction failures).`, components: [stopRow] });
         }
         paymentRuns.delete(runId);
-        const summary = `${stopped ? "Stopped" : "Finished"}: ${created} payment transaction(s) created; ${failed} failed; ${totals.length - processed} not processed.`;
+        const summary = `${stopped ? "Stopped" : "Finished"}: ${created} payment transaction(s) created; ${dmSent} staff DM(s) delivered; ${failed} transaction failure(s); ${totals.length - processed} not processed.`;
         const details = failureDetails.length ? `\n\nFailure details:\n${failureDetails.slice(0, 10).map(detail => `• ${detail}`).join("\n")}${failureDetails.length > 10 ? `\n…and ${failureDetails.length - 10} more.` : ""}` : "";
         await interaction.editReply({ content: `${summary}${details}`.slice(0, 2000), components: [] }); return true;
     }
