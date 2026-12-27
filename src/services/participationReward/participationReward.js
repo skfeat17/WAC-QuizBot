@@ -112,6 +112,7 @@ async function processClaim(interaction, id) {
                 eventName: event.eventName,
                 eventType: 'Event Participation Reward',
                 reward: event.amount,
+                economySource: 'live-events',
                 sourceChannelId: event.channelId,
                 sourceMessageId: event.messageId,
                 transactionId,

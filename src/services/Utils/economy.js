@@ -10,7 +10,7 @@ const SOURCES = [
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
     { id: "concentration", label: "World Concentration Challenge" },
-    { id: "live-events", label: "Weekly Live Events" },
+    { id: "live-events", label: "Weekly Live Event" },
     { id: "salary", label: "Salary Payments" },
 ];
 const PERIODS = [
@@ -82,6 +82,8 @@ function getDateRanges(now = Date.now()) {
 
 function sourceFor(entry) {
     if (entry.manual && SOURCES.some(source => source.id === entry.source)) return entry.source;
+    if (/^(WQE-|PART-)/i.test(String(entry.transactionId || ""))) return "live-events";
+    if (String(entry.eventType || "").toLowerCase() === "event winner payout") return "live-events";
     if (SOURCES.some(source => source.id === entry.economySource)) return entry.economySource;
     const text = `${entry.eventType || ""} ${entry.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";

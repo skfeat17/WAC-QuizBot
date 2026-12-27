@@ -391,6 +391,7 @@ async function createPaymentTransaction({
     deferNotifications = false,
     skipPaymentWindow = false,
     paymentMessage = null,
+    economySource = null,
 
     // Optional transaction ID; reused IDs are made unique for a fresh payout.
     transactionId = null,
@@ -421,6 +422,7 @@ async function createPaymentTransaction({
             reward: Number(recent.reward) + amount,
             eventNames: [...new Set([...eventNamesFor(recent), eventName || "Unknown Event"])],
             paymentMessage: paymentMessage || recent.paymentMessage || null,
+            economySource: economySource || recent.economySource || null,
             notifyAt: skipPaymentWindow ? now : (Number(recent.notifyAt) || Number(recent.createdAt) + paymentWindowMs),
             updatedAt: now,
         };
@@ -447,6 +449,7 @@ async function createPaymentTransaction({
         eventName: eventName || "Unknown Event",
         eventNames: [eventName || "Unknown Event"],
         paymentMessage,
+        economySource,
         eventType: eventType || "Unknown",
         reward: amount,
         status: "unpaid",

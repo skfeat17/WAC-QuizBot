@@ -21,7 +21,7 @@ const MANUAL_ECONOMY_SOURCES = {
     crossword: "World Crossword Event",
     "flip-match": "World Flip & Match Event",
     concentration: "World Concentration Challenge",
-    "live-events": "Weekly Live Events",
+    "live-events": "Weekly Live Event",
     salary: "Salary Payments",
     other: "Other Event",
 };
@@ -31,6 +31,8 @@ function transactionKey(transactionId) {
 }
 
 function economySourceFor(transaction) {
+    if (/^(WQE-|PART-)/i.test(String(transaction.transactionId || ""))) return "live-events";
+    if (String(transaction.eventType || "").toLowerCase() === "event winner payout") return "live-events";
     if (Object.hasOwn(MANUAL_ECONOMY_SOURCES, transaction.economySource)) return transaction.economySource;
     const text = `${transaction.eventType || ""} ${transaction.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";

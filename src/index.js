@@ -466,6 +466,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                                 transactionId,
                                 skipPaymentWindow: true,
                                 paymentMessage: "Event Rewards",
+                                economySource: "live-events",
                             });
                             created++;
                             const delivered = transaction.staffMessages?.length || 0;

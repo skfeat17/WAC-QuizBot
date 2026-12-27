@@ -150,7 +150,7 @@ async function handleComponent(interaction, client) {
                     displayName: user.globalName || user.username,
                     username: user.username,
                     eventName: state.eventName || "Event Winners",
-                    eventType: "Event Winner Payout",
+                    eventType: "Weekly Live Event",
                     reward: winner.points,
                     sourceChannelId: interaction.channelId,
                     skipPaymentWindow: true,
