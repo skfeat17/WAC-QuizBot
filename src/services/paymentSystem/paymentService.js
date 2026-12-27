@@ -216,7 +216,7 @@ function buildPaymentEmbed(transaction) {
             {
                 name: "Payment Command",
                 value:
-                    `/club payout club:World Adventure Club user:@${transaction.username} amount:${transaction.reward} message:Reward for ${[...new Set(transaction.eventNames || [transaction.eventName])].filter(Boolean).map(cleanEventName).join(" + ")}`,
+                    `/club payout club:World Adventure Club user:@${transaction.username} amount:${transaction.reward} message:${transaction.paymentMessage || `Reward for ${[...new Set(transaction.eventNames || [transaction.eventName])].filter(Boolean).map(cleanEventName).join(" + ")}`}`,
                 inline: false,
             }
         )
@@ -385,6 +385,7 @@ async function createPaymentTransaction({
     sourceMessageId = null,
     deferNotifications = false,
     skipPaymentWindow = false,
+    paymentMessage = null,
 
     // Optional transaction ID; reused IDs are made unique for a fresh payout.
     transactionId = null,
@@ -414,6 +415,7 @@ async function createPaymentTransaction({
             ...recent,
             reward: Number(recent.reward) + amount,
             eventNames: [...new Set([...eventNamesFor(recent), eventName || "Unknown Event"])],
+            paymentMessage: paymentMessage || recent.paymentMessage || null,
             notifyAt: skipPaymentWindow ? now : (Number(recent.notifyAt) || Number(recent.createdAt) + paymentWindowMs),
             updatedAt: now,
         };
@@ -438,6 +440,7 @@ async function createPaymentTransaction({
         username: username || "Unknown",
         eventName: eventName || "Unknown Event",
         eventNames: [eventName || "Unknown Event"],
+        paymentMessage,
         eventType: eventType || "Unknown",
         reward: amount,
         status: "unpaid",

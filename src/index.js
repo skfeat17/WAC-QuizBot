@@ -448,6 +448,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 const payoutResults = [];
                 if (sendPaymentDMs) {
                     const payoutRunId = `${Date.now().toString(36)}-${interaction.id}`;
+                    let created = 0, failed = 0, processed = 0;
+                    await interaction.editReply({ content: `Starting payment DMs: 0/${ranking.length} processed (0 created, 0 failed).` });
                     for (const entry of ranking) {
                         const reward = entry.wins * multiplier;
                         const transactionId = `WQE-${date.replace(/-/g, "")}-${entry.userId}-${payoutRunId}`;
@@ -462,12 +464,18 @@ client.on(Events.InteractionCreate, async (interaction) => {
                                 reward,
                                 sourceChannelId: interaction.channelId,
                                 transactionId,
+                                skipPaymentWindow: true,
+                                paymentMessage: "Event Rewards",
                             });
+                            created++;
                             payoutResults.push(`${entry.username}: ${transaction.reward} Mora queued`);
                         } catch (error) {
                             console.error(`[record] Payment transaction failed for ${entry.userId}:`, error);
-                            payoutResults.push(`${entry.username}: payment transaction failed`);
+                            failed++;
+                            payoutResults.push(`${entry.username}: payment transaction failed (${error?.message || "unknown error"})`);
                         }
+                        processed++;
+                        await interaction.editReply({ content: `Payment DMs: ${processed}/${ranking.length} processed (${created} created, ${failed} failed).` });
                     }
                 }
                 const description = ranking.length
