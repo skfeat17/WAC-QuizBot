@@ -9,7 +9,6 @@ const SOURCES = [
     { id: "world-puzzle", label: "World Puzzle Event" },
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
-    { id: "concentration", label: "World Concentration Challenge" },
     { id: "live-events", label: "Weekly Live Event" },
     { id: "salary", label: "Salary Payments" },
 ];
@@ -82,6 +81,7 @@ function getDateRanges(now = Date.now()) {
 
 function sourceFor(entry) {
     if (entry.manual && SOURCES.some(source => source.id === entry.source)) return entry.source;
+    if (/^WJP-/i.test(String(entry.transactionId || ""))) return "world-puzzle";
     if (/^(WQE-|PART-)/i.test(String(entry.transactionId || ""))) return "live-events";
     if (String(entry.eventType || "").toLowerCase() === "event winner payout") return "live-events";
     if (SOURCES.some(source => source.id === entry.economySource)) return entry.economySource;
@@ -107,6 +107,7 @@ function summarize(entries, now = Date.now()) {
     const dates = Array.from({ length: 7 }, (_, index) => shiftDate(localDate(now), index - 6));
     const sourceDays = new Map();
     for (const entry of entries) {
+        if (sourceFor(entry) === "concentration") continue;
         const normalizedEntry = {
             source: sourceFor(entry),
             amount: amountFor(entry),
@@ -136,7 +137,7 @@ function summarize(entries, now = Date.now()) {
         periodTotals: Object.fromEntries(PERIODS.map(period => [period.id, total(...ranges[period.id])])),
         allTime: normalized.reduce((sum, entry) => sum + entry.amount, 0),
         // Count retained payment records, even when a manual daily total replaces their contribution.
-        entryCount: entries.filter(entry => amountFor(entry) > 0).length,
+        entryCount: entries.filter(entry => amountFor(entry) > 0 && sourceFor(entry) !== "concentration").length,
     };
 }
 
