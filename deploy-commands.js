@@ -23,6 +23,7 @@ const { cooldownCommand: ticketCooldownCommand, managerCommand: ticketManagerCom
 const participationReward = require("./src/services/participationReward/participationReward");
 const worldBattle = require("./src/services/worldBattle/worldBattle");
 const { worldQuizCommand } = require("./src/services/worldQuiz/worldQuiz");
+const { paymentCommand } = require("./src/services/paymentSystem/paymentService");
 const {
     bossCommand,
 } = require("./src/services/boss/boss");
@@ -225,6 +226,7 @@ const commands = [
         .toJSON(),
 
     worldQuizCommand().toJSON(),
+    paymentCommand().toJSON(),
 
     // ==========================================
     // OTHER COMMANDS

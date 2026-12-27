@@ -15,6 +15,7 @@ const redis = new Redis({
 const PREFIX = "wac:mysteryevent:";
 
 const EVENT_TTL_SECONDS = 365 * 24 * 60 * 60;
+const ACTIVE_ATTEMPT_TTL_SECONDS = 5 * 60;
 
 // A fact can be reused once its previous use is at least 14 days old.
 const QUESTION_HISTORY_DAYS = 14;
@@ -34,7 +35,7 @@ const QUESTION_POOL_MINIMUM = 5;
 // Users who never receive a Mystery Event cooldown.
 const MYSTERY_EVENT_COOLDOWN_IMMUNE = [
     "1295671787375296542",
-    "1242132608574292118",
+    // "1242132608574292118",
     // "759810328791482428"  //kairi
 ];
 
@@ -54,8 +55,16 @@ function incorrectAnswerCooldownKey(userId) {
     return `${PREFIX}incorrect-cooldown:${userId}`;
 }
 
+function answerCooldownSettingsKey() {
+    return `${PREFIX}answer-cooldown-settings`;
+}
+
 function attemptKey(attemptId) {
     return `${PREFIX}attempt:${attemptId}`;
+}
+
+function activeAttemptKey(userId) {
+    return `${PREFIX}active-attempt:${userId}`;
 }
 
 function questionHistoryKey() {
@@ -86,16 +95,43 @@ function questionPoolKey() {
 // RANDOM COOLDOWN
 // ==========================================
 
-function generateRandomCooldownSeconds() {
+function generateRandomCooldownSeconds(
+    minSeconds = MIN_COOLDOWN_SECONDS,
+    maxSeconds = MAX_COOLDOWN_SECONDS
+) {
     const range =
-        MAX_COOLDOWN_SECONDS -
-        MIN_COOLDOWN_SECONDS +
+        maxSeconds -
+        minSeconds +
         1;
 
     return (
         Math.floor(Math.random() * range) +
-        MIN_COOLDOWN_SECONDS
+        minSeconds
     );
+}
+
+async function getMysteryAnswerCooldownRange() {
+    try {
+        const saved = await redis.get(answerCooldownSettingsKey());
+        const minSeconds = Number(saved?.minSeconds);
+        const maxSeconds = Number(saved?.maxSeconds);
+        if (Number.isSafeInteger(minSeconds) && Number.isSafeInteger(maxSeconds) && minSeconds > 0 && maxSeconds >= minSeconds) {
+            return { minSeconds, maxSeconds };
+        }
+        return { minSeconds: MIN_COOLDOWN_SECONDS, maxSeconds: MAX_COOLDOWN_SECONDS };
+    } catch (error) {
+        console.error("❌ Mystery answer-cooldown settings read error:", error.message);
+        throw error;
+    }
+}
+
+async function setMysteryAnswerCooldownRange(minSeconds, maxSeconds) {
+    if (!Number.isSafeInteger(minSeconds) || !Number.isSafeInteger(maxSeconds) || minSeconds <= 0 || maxSeconds < minSeconds || maxSeconds > 10 * 365 * 24 * 60 * 60) {
+        throw new Error("Invalid answer-cooldown range. Max must be at least min and no more than 10 years.");
+    }
+    const settings = { minSeconds, maxSeconds, updatedAt: Date.now() };
+    await redis.set(answerCooldownSettingsKey(), settings);
+    return settings;
 }
 
 // ==========================================
@@ -172,8 +208,8 @@ async function claimMysteryCooldown(userId) {
         };
     }
 
-    const cooldownSeconds =
-        generateRandomCooldownSeconds();
+    const { minSeconds, maxSeconds } = await getMysteryAnswerCooldownRange();
+    const cooldownSeconds = generateRandomCooldownSeconds(minSeconds, maxSeconds);
 
     try {
         const result = await redis.set(
@@ -1108,6 +1144,77 @@ async function getMysteryAttempt(
     }
 }
 
+// One answer claim per attempt. Redis NX makes duplicate clicks safe even
+// when the bot is running in multiple processes or reads stale attempt data.
+async function claimMysteryQuestionAnswer(attemptId, questionId) {
+    try {
+        const result = await redis.set(
+            `${attemptKey(attemptId)}:answer-claimed`,
+            { questionId: String(questionId), claimedAt: Date.now() },
+            { nx: true, ex: EVENT_TTL_SECONDS }
+        );
+        return result === "OK";
+    } catch (error) {
+        console.error("❌ Mystery answer claim error:", error.message);
+        throw error;
+    }
+}
+
+async function reserveMysteryUserAttempt(userId, attemptId) {
+    try {
+        const result = await redis.set(
+            activeAttemptKey(userId),
+            String(attemptId),
+            { nx: true, ex: ACTIVE_ATTEMPT_TTL_SECONDS }
+        );
+        return result === "OK";
+    } catch (error) {
+        console.error("❌ Mystery attempt reservation error:", error.message);
+        throw error;
+    }
+}
+
+async function releaseMysteryUserAttempt(userId, attemptId) {
+    try {
+        const key = activeAttemptKey(userId);
+        if (String(await redis.get(key) || "") !== String(attemptId)) return false;
+        await redis.del(key);
+        return true;
+    } catch (error) {
+        console.error("❌ Mystery attempt release error:", error.message);
+        throw error;
+    }
+}
+
+async function refreshMysteryUserAttempt(userId, attemptId) {
+    try {
+        const key = activeAttemptKey(userId);
+        if (String(await redis.get(key) || "") !== String(attemptId)) return false;
+        await redis.set(key, String(attemptId), { ex: ACTIVE_ATTEMPT_TTL_SECONDS });
+        return true;
+    } catch (error) {
+        console.error("❌ Mystery attempt refresh error:", error.message);
+        throw error;
+    }
+}
+
+async function getMysteryUserAttempt(userId) {
+    return await redis.get(activeAttemptKey(userId));
+}
+
+async function clearMysteryUserAttempt(userId) {
+    try {
+        const key = activeAttemptKey(userId);
+        const attemptId = await redis.get(key);
+        if (!attemptId) return null;
+        await redis.del(key);
+        return String(attemptId);
+    } catch (error) {
+        console.error("❌ Mystery active attempt clear error:", error.message);
+        throw error;
+    }
+}
+
 // ==========================================
 // EXPORTS
 // ==========================================
@@ -1128,6 +1235,8 @@ module.exports = {
     MYSTERY_EVENT_COOLDOWN_IMMUNE,
 
     generateRandomCooldownSeconds,
+    getMysteryAnswerCooldownRange,
+    setMysteryAnswerCooldownRange,
 
     getMysteryCooldown,
     getIncorrectAnswerCooldown,
@@ -1170,4 +1279,10 @@ module.exports = {
 
     saveMysteryAttempt,
     getMysteryAttempt,
+    claimMysteryQuestionAnswer,
+    reserveMysteryUserAttempt,
+    releaseMysteryUserAttempt,
+    refreshMysteryUserAttempt,
+    getMysteryUserAttempt,
+    clearMysteryUserAttempt,
 };

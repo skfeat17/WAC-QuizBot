@@ -6,6 +6,7 @@ const {
     ButtonBuilder,
     ButtonStyle,
     EmbedBuilder,
+    SlashCommandBuilder,
 } = require("discord.js");
 
 const {
@@ -13,9 +14,14 @@ const {
     getPaymentTransaction,
     updatePaymentTransaction,
     getPaymentTransactions,
+    getConfiguredPaymentStaff,
+    saveConfiguredPaymentStaff,
+    getConfiguredPaymentWindowMs,
+    saveConfiguredPaymentWindowMs,
 } = require("./paymentRedis");
 
-const PAYMENT_GROUP_WINDOW_MS = 10 * 60 * 1000;
+const DEFAULT_PAYMENT_GROUP_WINDOW_MS = 10 * 60 * 1000;
+const MAX_NODE_TIMEOUT_MS = 2_147_000_000;
 const pendingPaymentTimers = new Map();
 
 
@@ -26,7 +32,7 @@ const pendingPaymentTimers = new Map();
 
 const ID = process.env.CLIENT_ID;
 
-const PAYMENT_STAFF = ID == "1551252240986149016"
+const DEFAULT_PAYMENT_STAFF = ID == "1551252240986149016"
     ? [
         "1242132608574292118", // me
     ]
@@ -39,6 +45,116 @@ const PAYMENT_STAFF = ID == "1551252240986149016"
         "1469951925976830068", // Freya
         "1156952775024984114", //ophi
     ];
+const PAYMENT_STAFF = DEFAULT_PAYMENT_STAFF;
+
+async function getPaymentStaffIds() {
+    return await getConfiguredPaymentStaff() || [...DEFAULT_PAYMENT_STAFF];
+}
+
+async function getPaymentWindowMs() {
+    return getConfiguredPaymentWindowMs(DEFAULT_PAYMENT_GROUP_WINDOW_MS);
+}
+
+function formatDuration(milliseconds) {
+    let seconds = Math.max(0, Math.floor(Number(milliseconds) / 1000));
+    const units = [["d", 86400], ["h", 3600], ["m", 60], ["s", 1]];
+    const parts = [];
+    for (const [label, size] of units) {
+        const count = Math.floor(seconds / size);
+        seconds %= size;
+        if (count) parts.push(`${count}${label}`);
+    }
+    return parts.join(" ") || "0s";
+}
+
+function parseDuration(value) {
+    const input = String(value || "").trim().toLowerCase();
+    if (!input) return null;
+    const units = { s: 1, sec: 1, second: 1, seconds: 1, m: 60, min: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hour: 3600, hours: 3600, d: 86400, day: 86400, days: 86400 };
+    const pattern = /(\d+)\s*([a-z]+)/g;
+    let total = 0;
+    let cursor = 0;
+    let match;
+    while ((match = pattern.exec(input))) {
+        if (input.slice(cursor, match.index).trim()) return null;
+        const multiplier = units[match[2]];
+        if (!multiplier) return null;
+        total += Number(match[1]) * multiplier;
+        cursor = pattern.lastIndex;
+    }
+    if (!cursor || input.slice(cursor).trim() || !Number.isSafeInteger(total) || total <= 0) return null;
+    return total;
+}
+
+function paymentCommand() {
+    return new SlashCommandBuilder()
+        .setName("payment")
+        .setDescription("Manage payment staff DMs and send or configure held payment notifications")
+        .addStringOption(option => option.setName("action").setDescription("Payment setting to manage").setRequired(true).addChoices(
+            { name: "Add Payment Staff", value: "add-staff" },
+            { name: "Remove Payment Staff", value: "remove-staff" },
+            { name: "List payment Staffs", value: "list-staff" },
+            { name: "Clear Payment Window", value: "clear-window" },
+            { name: "Set Payment Window", value: "set-window" },
+            { name: "View Payment Window", value: "view-window" },
+        ))
+        .addUserOption(option => option.setName("user").setDescription("Staff member to add or remove").setRequired(false))
+        .addStringOption(option => option.setName("time").setDescription("Payment grouping window, such as 10m or 1h").setRequired(false));
+}
+
+async function handlePaymentCommand(interaction) {
+    const action = interaction.options.getString("action", true);
+    const user = interaction.options.getUser("user");
+    const timeInput = interaction.options.getString("time");
+    await interaction.deferReply({ ephemeral: true });
+
+    if (action === "list-staff") {
+        const staffIds = await getPaymentStaffIds();
+        await interaction.editReply({ content: staffIds.length
+            ? `**Payment Staff DM Recipients**\n${staffIds.map(id => `• <@${id}>`).join("\n")}`
+            : "No staff currently receive payment DMs." });
+        return true;
+    }
+    if (action === "add-staff" || action === "remove-staff") {
+        if (!user) {
+            await interaction.editReply("Select a **user** for this staff DM action.");
+            return true;
+        }
+        const staff = new Set(await getPaymentStaffIds());
+        const hadUser = staff.has(user.id);
+        if (action === "add-staff") staff.add(user.id);
+        else staff.delete(user.id);
+        await saveConfiguredPaymentStaff([...staff]);
+        const changed = action === "add-staff" ? !hadUser : hadUser;
+        await interaction.editReply(changed
+            ? `${action === "add-staff" ? "✅ Added" : "🧹 Removed"} <@${user.id}> ${action === "add-staff" ? "to" : "from"} payment staff DMs.`
+            : `ℹ️ <@${user.id}> was already ${action === "add-staff" ? "receiving" : "not receiving"} payment DMs.`);
+        return true;
+    }
+    if (action === "view-window") {
+        await interaction.editReply(`Current payment grouping window: **${formatDuration(await getPaymentWindowMs())}**.`);
+        return true;
+    }
+    if (action === "clear-window") {
+        const flushedCount = await flushPaymentWindow(interaction.client);
+        await interaction.editReply(flushedCount
+            ? `✅ Cleared the payment window and sent **${flushedCount}** held payment notification(s) to staff now.`
+            : "ℹ️ No payment notifications are currently being held in the payment window.");
+        return true;
+    }
+    if (action === "set-window") {
+        const seconds = parseDuration(timeInput);
+        if (!seconds || seconds > 365 * 24 * 60 * 60) {
+            await interaction.editReply("Provide a valid window from `1s` to `365d` (for example `10m` or `1h 30m`).");
+            return true;
+        }
+        await saveConfiguredPaymentWindowMs(seconds * 1000);
+        await interaction.editReply(`✅ Payment grouping window set to **${formatDuration(seconds * 1000)}**.`);
+        return true;
+    }
+    await interaction.editReply("Unknown payment action.");
+    return true;
+}
 
 // ==========================================
 
@@ -123,16 +239,20 @@ function buildPaymentEmbed(transaction) {
 function schedulePaymentNotification(client, transaction) {
     const previous = pendingPaymentTimers.get(transaction.transactionId);
     if (previous) clearTimeout(previous);
-    const dueAt = Number(transaction.notifyAt) || Date.now() + PAYMENT_GROUP_WINDOW_MS;
+    const dueAt = Number(transaction.notifyAt) || Date.now() + DEFAULT_PAYMENT_GROUP_WINDOW_MS;
     const timer = setTimeout(async () => {
         pendingPaymentTimers.delete(transaction.transactionId);
+        if (Date.now() < dueAt) {
+            schedulePaymentNotification(client, transaction);
+            return;
+        }
         try {
             const current = await getPaymentTransaction(transaction.transactionId);
             if (current && current.status === "unpaid") await sendPaymentNotifications(client, current);
         } catch (error) {
             console.error("Delayed payment notification failed:", error?.message || error);
         }
-    }, Math.max(0, dueAt - Date.now()));
+    }, Math.min(MAX_NODE_TIMEOUT_MS, Math.max(0, dueAt - Date.now())));
     pendingPaymentTimers.set(transaction.transactionId, timer);
 }
 function cleanEventName(name) {
@@ -186,13 +306,14 @@ function buildPaymentButtons(transaction) {
 // ==========================================
 
 async function sendPaymentNotifications(client, transaction) {
+    const paymentStaffIds = await getPaymentStaffIds();
     const sentStaffIds = new Set(
         (transaction.staffMessages || []).map(
             message => message.staffId
         )
     );
 
-    for (const staffId of PAYMENT_STAFF) {
+    for (const staffId of paymentStaffIds) {
         if (sentStaffIds.has(staffId)) {
             continue;
         }
@@ -223,6 +344,29 @@ async function sendPaymentNotifications(client, transaction) {
     }
 
     return transaction;
+}
+
+async function flushPaymentWindow(client) {
+    const now = Date.now();
+    const windowMs = await getPaymentWindowMs();
+    const transactions = await getPaymentTransactions();
+    const heldTransactions = transactions.filter(transaction => {
+        if (transaction?.status !== "unpaid") return false;
+        const dueAt = Number(transaction.notifyAt) || Number(transaction.createdAt) + windowMs;
+        return dueAt > now;
+    });
+
+    for (const transaction of heldTransactions) {
+        const timer = pendingPaymentTimers.get(transaction.transactionId);
+        if (timer) clearTimeout(timer);
+        pendingPaymentTimers.delete(transaction.transactionId);
+
+        const flushed = { ...transaction, notifyAt: now, updatedAt: now };
+        await savePaymentTransaction(flushed);
+        await sendPaymentNotifications(client, flushed);
+    }
+
+    return heldTransactions.length;
 }
 
 // ==========================================
@@ -259,16 +403,17 @@ async function createPaymentTransaction({
     }
 
     const now = Date.now();
+    const paymentWindowMs = await getPaymentWindowMs();
     const recentTransactions = await getPaymentTransactions();
     const recent = recentTransactions.find(item =>
-        item.winnerId === winnerId && item.status === "unpaid" && Number(item.createdAt) >= now - PAYMENT_GROUP_WINDOW_MS
+        item.winnerId === winnerId && item.status === "unpaid" && Number(item.createdAt) >= now - paymentWindowMs
     );
     if (recent) {
         const merged = {
             ...recent,
             reward: Number(recent.reward) + amount,
             eventNames: [...new Set([...eventNamesFor(recent), eventName || "Unknown Event"])],
-            notifyAt: Number(recent.notifyAt) || Number(recent.createdAt) + PAYMENT_GROUP_WINDOW_MS,
+            notifyAt: Number(recent.notifyAt) || Number(recent.createdAt) + paymentWindowMs,
             updatedAt: now,
         };
         await savePaymentTransaction(merged);
@@ -300,8 +445,9 @@ async function createPaymentTransaction({
         sourceChannelId,
         sourceMessageId,
         staffMessages: [],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+        createdAt: now,
+        updatedAt: now,
+        notifyAt: now + paymentWindowMs,
     };
 
     // Save before sending staff DMs.
@@ -349,7 +495,7 @@ async function updateAllPaymentMessages(client, transaction) {
 async function handlePaymentButton(interaction) {
     if (!interaction.customId.startsWith("payment_paid_")) return;
 
-    if (!PAYMENT_STAFF.includes(interaction.user.id)) {
+    if (!(await getPaymentStaffIds()).includes(interaction.user.id)) {
         return interaction.reply({
             content: "❌ You are not authorized to mark payments as paid.",
             ephemeral: true,
@@ -439,6 +585,11 @@ async function handlePaymentButton(interaction) {
 
 module.exports = {
     PAYMENT_STAFF,
+    paymentCommand,
+    handlePaymentCommand,
+    getPaymentStaffIds,
+    getPaymentWindowMs,
+    flushPaymentWindow,
     createPaymentTransaction,
     getPaymentTransaction,
     handlePaymentButton,

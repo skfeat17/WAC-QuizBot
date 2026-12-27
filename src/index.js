@@ -25,6 +25,8 @@ const {
 const {
     handlePaymentButton,
     createPaymentTransaction,
+    paymentCommand,
+    handlePaymentCommand,
 } = require("./services/paymentSystem/paymentService");
 const { handleEconomyCommand } = require("./services/Utils/economy");
 const { handleAccessCommand } = require("./services/commandAccess/accessCommand");
@@ -258,8 +260,11 @@ const {
 
     listAllMysteryUserCooldowns,
     setMysteryUserCooldownSeconds,
+    getMysteryAnswerCooldownRange,
+    setMysteryAnswerCooldownRange,
     checkMysteryCooldown,
     clearMysteryUserCooldown,
+    clearMysteryActiveQuestion,
 } = require("./services/worldQuiz/worldQuiz");
 
 const {
@@ -388,6 +393,20 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
         if (interaction.commandName === "economy") {
             await handleEconomyCommand(interaction);
+            return;
+        }
+
+        if (interaction.commandName === "payment") {
+            try {
+                await handlePaymentCommand(interaction);
+            } catch (error) {
+                console.error("[PAYMENT] Payment command failed:", error);
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.editReply("Payment command failed. Please try again.").catch(() => {});
+                } else {
+                    await interaction.reply({ content: "Payment command failed. Please try again.", flags: MessageFlags.Ephemeral }).catch(() => {});
+                }
+            }
             return;
         }
 
@@ -851,6 +870,69 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     });
                 }
 
+                return;
+            }
+
+            // /world-quiz action:cooldown
+            if (action === "answer-cooldown") {
+                try {
+                    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                    const minInput = interaction.options.getString("min");
+                    const maxInput = interaction.options.getString("max");
+
+                    if (minInput === null && maxInput === null) {
+                        const range = await getMysteryAnswerCooldownRange();
+                        await interaction.editReply({
+                            content:
+                                "🌍 **World Quiz Answer-Cooldown**\n" +
+                                `⏳ Current range: **${formatDurationSeconds(range.minSeconds)} to ${formatDurationSeconds(range.maxSeconds)}**`,
+                        });
+                        return;
+                    }
+
+                    if (minInput === null || maxInput === null) {
+                        await interaction.editReply({
+                            content: "❌ Provide both **min** and **max**, or leave both empty to view the current timer.",
+                        });
+                        return;
+                    }
+
+                    const minSeconds = parseDurationSeconds(minInput);
+                    const maxSeconds = parseDurationSeconds(maxInput);
+                    if (!minSeconds || !maxSeconds) {
+                        await interaction.editReply({
+                            content: "❌ Invalid duration. Use formats like `10s`, `10m`, `5h`, `2d`, or `1h 30m`.",
+                        });
+                        return;
+                    }
+
+                    const range = await setMysteryAnswerCooldownRange(minSeconds, maxSeconds);
+                    await interaction.editReply({
+                        content:
+                            "✅ **World Quiz Answer-Cooldown updated**\n" +
+                            `⏳ New range: **${formatDurationSeconds(range.minSeconds)} to ${formatDurationSeconds(range.maxSeconds)}**`,
+                    });
+                } catch (error) {
+                    console.error("❌ World Quiz answer-cooldown command failed:", error);
+                    await interaction.editReply({
+                        content: "❌ Failed to process the answer-cooldown settings. Check that max is at least min and both are no more than 10 years.",
+                    });
+                }
+                return;
+            }
+
+            if (action === "remove-active") {
+                try {
+                    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+                    const target = interaction.options.getUser("user") || interaction.user;
+                    const removedAttemptId = await clearMysteryActiveQuestion(target.id);
+                    await interaction.editReply(removedAttemptId
+                        ? `🧹 Removed the active World Quiz question for <@${target.id}>. Its answer buttons are now expired.`
+                        : `ℹ️ <@${target.id}> has no active World Quiz question.`);
+                } catch (error) {
+                    console.error("[World Quiz] Could not remove active question:", error);
+                    await interaction.editReply("❌ Could not remove that active World Quiz question.").catch(() => {});
+                }
                 return;
             }
 

@@ -22,6 +22,8 @@ const {
     Incorrect_Answer_Cooldown,
     listAllMysteryCooldowns,
     claimMysteryCooldown,
+    getMysteryAnswerCooldownRange,
+    setMysteryAnswerCooldownRange,
     setMysteryCooldown,
     clearMysteryCooldown,
     clearAllMysteryCooldowns,
@@ -31,6 +33,12 @@ const {
 
     saveMysteryAttempt,
     getMysteryAttempt,
+    claimMysteryQuestionAnswer,
+    reserveMysteryUserAttempt,
+    releaseMysteryUserAttempt,
+    refreshMysteryUserAttempt,
+    getMysteryUserAttempt,
+    clearMysteryUserAttempt,
 
     MYSTERY_EVENT_COOLDOWN_IMMUNE,
 } = require("./worldQuizRedis");
@@ -83,6 +91,23 @@ const REVEAL_BUTTON_ID = "mysteryevent_reveal";
 const ANSWER_BUTTON_PREFIX = "mysteryevent_answer";
 const NEW_QUESTION_BUTTON_PREFIX = "mysteryevent_new_question";
 const MAX_NEW_QUESTION_REQUESTS = 3;
+const ACTIVE_QUESTION_TTL_MS = 5 * 60 * 1000;
+const MYSTERY_ANSWER_CLAIM_TTL_MS = 24 * 60 * 60 * 1000;
+const mysteryAnswerClaims = new Map();
+
+function claimMysteryAnswerInProcess(attemptId) {
+    const now = Date.now();
+    for (const [id, claimedAt] of mysteryAnswerClaims) {
+        if (now - claimedAt >= MYSTERY_ANSWER_CLAIM_TTL_MS) mysteryAnswerClaims.delete(id);
+    }
+    if (mysteryAnswerClaims.has(attemptId)) return false;
+    mysteryAnswerClaims.set(attemptId, now);
+    return true;
+}
+
+function releaseMysteryAnswerInProcess(attemptId) {
+    mysteryAnswerClaims.delete(attemptId);
+}
 
 // ============================================================
 // QUESTION POOL RESTOCK
@@ -327,7 +352,7 @@ function buildAnswerButtons(question, attemptId, newQuestionRequests = 0) {
         row.addComponents(
             new ButtonBuilder()
                 .setCustomId(
-                    `${ANSWER_BUTTON_PREFIX}:${attemptId}:${index}`
+                    `${ANSWER_BUTTON_PREFIX}:${attemptId}:${question.id}:${index}`
                 )
                 .setLabel(
                     `${String.fromCharCode(65 + index)}. ${answer}`
@@ -366,6 +391,7 @@ function buildAttemptQuestion(attempt, question) {
 
         newQuestionRequests: 0,
         answeredAt: null,
+        questionStartedAt: Date.now(),
         updatedAt: Date.now(),
     };
 }
@@ -390,6 +416,25 @@ async function handleMysteryNewQuestion(interaction) {
         return true;
     }
     if (attempt.answered) return true;
+
+    const startedAt = Number(attempt.questionStartedAt) || Number(attempt.createdAt) || 0;
+    if (Date.now() - startedAt >= ACTIVE_QUESTION_TTL_MS) {
+        await interaction.editReply({
+            content: "This World Quiz question expired after 5 minutes. Start a new question from the event panel.",
+            embeds: [],
+            components: [],
+        });
+        await releaseMysteryUserAttempt(userId, attemptId);
+        return true;
+    }
+    if (!await refreshMysteryUserAttempt(userId, attemptId)) {
+        await interaction.editReply({
+            content: "This World Quiz question expired. Start a new question from the event panel.",
+            embeds: [],
+            components: [],
+        });
+        return true;
+    }
 
     const requestCount = Number(attempt.newQuestionRequests) || 0;
     if (requestCount >= MAX_NEW_QUESTION_REQUESTS) {
@@ -521,7 +566,7 @@ function buildDisabledAnswerButtons(attempt) {
         row.addComponents(
             new ButtonBuilder()
                 .setCustomId(
-                    `${ANSWER_BUTTON_PREFIX}:${attempt.attemptId}:${index}`
+                    `${ANSWER_BUTTON_PREFIX}:${attempt.attemptId}:${attempt.questionId}:${index}`
                 )
                 .setLabel(
                     `${String.fromCharCode(65 + index)}. ${answer}`
@@ -784,11 +829,23 @@ async function handleMysteryReveal(interaction) {
     // QUESTION POOL
     // --------------------------------------------------------
 
+    const attemptId = createAttemptId();
+    const attemptReserved = await reserveMysteryUserAttempt(userId, attemptId);
+    if (!attemptReserved) {
+        await interaction.editReply({
+            content: "You already have a World Quiz question open. Answer that question before starting another.",
+            embeds: [],
+            components: [],
+        });
+        return true;
+    }
+
     startMysteryPoolRestockInBackground("question reveal");
 
     const question = await claimMysteryQuestion();
 
     if (!question) {
+        await releaseMysteryUserAttempt(userId, attemptId);
         console.log(
             "📦 QUESTION POOL EMPTY | BACKGROUND RESTOCK RUNNING"
         );
@@ -809,8 +866,6 @@ async function handleMysteryReveal(interaction) {
     // --------------------------------------------------------
     // CREATE ATTEMPT
     // --------------------------------------------------------
-
-    const attemptId = createAttemptId();
 
     const attempt = {
         attemptId,
@@ -850,12 +905,15 @@ async function handleMysteryReveal(interaction) {
         answeredAt: null,
 
         transactionId: null,
+        questionStartedAt: Date.now(),
     };
 
-    await saveMysteryAttempt(
-        attemptId,
-        attempt
-    );
+    try {
+        await saveMysteryAttempt(attemptId, attempt);
+    } catch (error) {
+        await releaseMysteryUserAttempt(userId, attemptId).catch(() => {});
+        throw error;
+    }
 
     // --------------------------------------------------------
     // LOG QUESTION
@@ -923,7 +981,22 @@ async function handleMysteryAnswer(interaction) {
 
     const attemptId = parts[1];
 
-    const selectedAnswer = Number(parts[2]);
+    const clickedQuestionId = parts[2];
+    const selectedAnswer = Number(parts[3]);
+
+    // Claim synchronously before any async lookups. Two rapid interactions can
+    // otherwise both pass the initial attempt read before Redis responds.
+    const localClaimId = `${attemptId}:${clickedQuestionId}`;
+    if (!claimMysteryAnswerInProcess(localClaimId)) {
+        if (!interaction.deferred && !interaction.replied) {
+            await interaction.deferUpdate().catch(() => {});
+        }
+        await interaction.followUp({
+            content: "This question has already been submitted. Please wait for the result.",
+            flags: MessageFlags.Ephemeral,
+        }).catch(() => {});
+        return true;
+    }
 
     const userId = interaction.user.id;
 
@@ -956,6 +1029,7 @@ async function handleMysteryAnswer(interaction) {
     const attempt = await getMysteryAttempt(attemptId);
 
     if (!attempt) {
+        releaseMysteryAnswerInProcess(localClaimId);
         await interaction.followUp({
             content:
                 "❌ This daily question attempt could not be found.",
@@ -966,6 +1040,7 @@ async function handleMysteryAnswer(interaction) {
     }
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
+        releaseMysteryAnswerInProcess(localClaimId);
         const unlock = eventRotation.windowAt().end;
         await interaction.followUp({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], flags: MessageFlags.Ephemeral });
         return true;
@@ -976,12 +1051,44 @@ async function handleMysteryAnswer(interaction) {
     // --------------------------------------------------------
 
     if (attempt.userId !== userId) {
+        releaseMysteryAnswerInProcess(localClaimId);
         await interaction.followUp({
             content:
                 "❌ This question belongs to another player.",
             flags: MessageFlags.Ephemeral,
         });
 
+        return true;
+    }
+
+    // Buttons from a replaced question must never answer the current one.
+    if (String(attempt.questionId) !== String(clickedQuestionId)) {
+        releaseMysteryAnswerInProcess(localClaimId);
+        await interaction.followUp({
+            content: "This question has expired. Please use the latest question shown.",
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
+
+    const questionStartedAt = Number(attempt.questionStartedAt) || Number(attempt.createdAt) || 0;
+    if (Date.now() - questionStartedAt >= ACTIVE_QUESTION_TTL_MS) {
+        releaseMysteryAnswerInProcess(localClaimId);
+        await interaction.editReply({
+            content: "This World Quiz question expired after 5 minutes. Start a new question from the event panel.",
+            embeds: [],
+            components: [],
+        }).catch(() => {});
+        await releaseMysteryUserAttempt(userId, attemptId);
+        return true;
+    }
+    if (String(await getMysteryUserAttempt(userId) || "") !== String(attemptId)) {
+        releaseMysteryAnswerInProcess(localClaimId);
+        await interaction.editReply({
+            content: "This World Quiz question is no longer active. Start a new question from the event panel.",
+            embeds: [],
+            components: [],
+        }).catch(() => {});
         return true;
     }
 
@@ -993,6 +1100,7 @@ async function handleMysteryAnswer(interaction) {
         await getIncorrectAnswerCooldown(userId);
 
     if (Number(incorrectCooldown) > 0) {
+        releaseMysteryAnswerInProcess(localClaimId);
         const remainingSeconds =
             Number(incorrectCooldown);
 
@@ -1019,6 +1127,17 @@ async function handleMysteryAnswer(interaction) {
         return true;
     }
 
+    // Atomically consume this question before starting cooldown or reward work.
+    // Discord can deliver two rapid clicks before the first result is persisted.
+    const answerClaimed = await claimMysteryQuestionAnswer(attemptId, clickedQuestionId);
+    if (!answerClaimed) {
+        await interaction.followUp({
+            content: "This question has already been answered. Please wait for the result.",
+            flags: MessageFlags.Ephemeral,
+        });
+        return true;
+    }
+
     // --------------------------------------------------------
     // VALIDATE OPTION
     // --------------------------------------------------------
@@ -1028,6 +1147,7 @@ async function handleMysteryAnswer(interaction) {
         selectedAnswer < 0 ||
         selectedAnswer >= attempt.answers.length
     ) {
+        releaseMysteryAnswerInProcess(localClaimId);
         await interaction.followUp({
             content: "❌ Invalid answer.",
             flags: MessageFlags.Ephemeral,
@@ -1175,6 +1295,10 @@ async function handleMysteryAnswer(interaction) {
             "❌ BACKGROUND ANSWER PROCESSING FAILED:",
             error
         );
+    }).finally(() => {
+        releaseMysteryUserAttempt(interaction.user.id, attemptId).catch(error => {
+            console.error("[MYSTERY] Could not release active attempt:", error?.message || error);
+        });
     });
 
     return true;
@@ -1457,6 +1581,8 @@ function worldQuizCommand() {
                     { name: "Kill", value: "kill" },
                     { name: "Post Panel", value: "panel" },
                     { name: "Cooldown", value: "cooldown" },
+                    { name: "Answer-Cooldown", value: "answer-cooldown" },
+                    { name: "Remove Active Question", value: "remove-active" },
                     { name: "Reward", value: "reward" }
                 )
         )
@@ -1481,6 +1607,18 @@ function worldQuizCommand() {
             option
                 .setName("time")
                 .setDescription("Duration like 10s, 10m, 10h, 2d, 1mo, 1y (supports combos like 1h 30m)")
+                .setRequired(false)
+        )
+        .addStringOption(option =>
+            option
+                .setName("min")
+                .setDescription("Minimum answer cooldown (for Answer-Cooldown action)")
+                .setRequired(false)
+        )
+        .addStringOption(option =>
+            option
+                .setName("max")
+                .setDescription("Maximum answer cooldown (for Answer-Cooldown action)")
                 .setRequired(false)
         )
         .addStringOption(option =>
@@ -1584,6 +1722,10 @@ async function clearMysteryUserCooldown(userId) {
     return clearMysteryCooldown(userId);
 }
 
+async function clearMysteryActiveQuestion(userId) {
+    return clearMysteryUserAttempt(userId);
+}
+
 async function clearAllMysteryUserCooldowns() {
     return clearAllMysteryCooldowns();
 }
@@ -1622,9 +1764,12 @@ module.exports = {
     listMysteryCooldown,
     setMysteryUserCooldown,
     setMysteryUserCooldownSeconds,
+    getMysteryAnswerCooldownRange,
+    setMysteryAnswerCooldownRange,
     checkMysteryCooldown,
     clearMysteryUserCooldown,
     clearAllMysteryUserCooldowns,
+    clearMysteryActiveQuestion,
 
     buildMysteryEventEmbed,
     buildRevealButton,

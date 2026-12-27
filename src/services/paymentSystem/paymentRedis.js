@@ -12,6 +12,8 @@ const redis = new Redis({
 const PREFIX = "wac:payment:";
 const TRANSACTION_TTL_SECONDS = 400 * 24 * 60 * 60;
 const TRANSACTION_INDEX_KEY = `${PREFIX}transaction-ids`;
+const PAYMENT_STAFF_KEY = `${PREFIX}staff-dm-ids`;
+const PAYMENT_WINDOW_KEY = `${PREFIX}group-window-ms`;
 const ECONOMY_ENTRY_INDEX_KEY = `${PREFIX}economy-entry-ids`;
 const MANUAL_ECONOMY_SOURCES = {
     "world-quiz": "World Quiz Event",
@@ -175,6 +177,30 @@ async function getPaymentTransaction(transactionId) {
     return await redis.get(transactionKey(transactionId));
 }
 
+async function getConfiguredPaymentStaff() {
+    const staff = await redis.get(PAYMENT_STAFF_KEY);
+    return Array.isArray(staff) ? [...new Set(staff.map(String))] : null;
+}
+
+async function saveConfiguredPaymentStaff(staffIds) {
+    const normalized = [...new Set((staffIds || []).map(String))];
+    await redis.set(PAYMENT_STAFF_KEY, normalized);
+    return normalized;
+}
+
+async function getConfiguredPaymentWindowMs(defaultMs) {
+    const value = Number(await redis.get(PAYMENT_WINDOW_KEY));
+    return Number.isSafeInteger(value) && value > 0 ? value : defaultMs;
+}
+
+async function saveConfiguredPaymentWindowMs(milliseconds) {
+    if (!Number.isSafeInteger(milliseconds) || milliseconds <= 0) {
+        throw new TypeError("Payment window must be a positive whole number of milliseconds.");
+    }
+    await redis.set(PAYMENT_WINDOW_KEY, milliseconds);
+    return milliseconds;
+}
+
 async function updateEconomyEntry(transactionId, updates) {
     const key = `${PREFIX}economy-entry:${transactionId}`;
     const entry = await redis.get(key);
@@ -218,4 +244,8 @@ module.exports = {
     backfillAllEconomyEntries,
     updatePaymentTransaction,
     deletePaymentTransaction,
+    getConfiguredPaymentStaff,
+    saveConfiguredPaymentStaff,
+    getConfiguredPaymentWindowMs,
+    saveConfiguredPaymentWindowMs,
 };
