@@ -31,7 +31,7 @@ function buildEmbed(event, participantCount) {
     return new EmbedBuilder()
         .setColor(0xF1C40F)
         .setTitle('🎉 Event Participation Reward')
-        .setDescription(`**🏷️ Event:** ${event.eventName}\n\nThank you for participating in our event! 💝`)
+        .setDescription(`**🏷️ Event:** ${event.eventName}\n\nThank you for participating in the Event 💖`)
         .addFields(
             { name: '⏳ Expires', value: `<t:${Math.floor(event.expiresAt / 1000)}:R>`, inline: true },
             { name: '👥 Participants', value: String(participantCount), inline: true },
@@ -115,7 +115,7 @@ async function processClaim(interaction, id) {
                 sourceChannelId: event.channelId,
                 sourceMessageId: event.messageId,
                 transactionId,
-                deferNotifications: true,
+                skipPaymentWindow: true,
             });
             paymentCreated = true;
             event.participantCount = Number(await redis.eval(
@@ -125,7 +125,7 @@ async function processClaim(interaction, id) {
             )) || 0;
             await redis.set(eventKey(id), event);
             await interaction.editReply({ embeds: [buildEmbed(event, event.participantCount)], components: buildComponents(event) });
-            await interaction.followUp({ content: '🎉 Thank you for participating! You will receive your participation reward shortly.', flags: MessageFlags.Ephemeral });
+            await interaction.followUp({ content: 'Thank you for participating in the Event 💖', flags: MessageFlags.Ephemeral });
         } catch (error) {
             if (!paymentCreated) await redis.del(claimKey).catch(() => {});
             else await redis.set(claimKey, { status: 'claimed', transactionId, userId: user.id, claimedAt: Date.now() }, { ex: 31_536_000 }).catch(() => {});

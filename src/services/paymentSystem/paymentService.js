@@ -384,6 +384,7 @@ async function createPaymentTransaction({
     sourceChannelId = null,
     sourceMessageId = null,
     deferNotifications = false,
+    skipPaymentWindow = false,
 
     // Optional transaction ID; reused IDs are made unique for a fresh payout.
     transactionId = null,
@@ -413,7 +414,7 @@ async function createPaymentTransaction({
             ...recent,
             reward: Number(recent.reward) + amount,
             eventNames: [...new Set([...eventNamesFor(recent), eventName || "Unknown Event"])],
-            notifyAt: Number(recent.notifyAt) || Number(recent.createdAt) + paymentWindowMs,
+            notifyAt: skipPaymentWindow ? now : (Number(recent.notifyAt) || Number(recent.createdAt) + paymentWindowMs),
             updatedAt: now,
         };
         await savePaymentTransaction(merged);
@@ -447,7 +448,7 @@ async function createPaymentTransaction({
         staffMessages: [],
         createdAt: now,
         updatedAt: now,
-        notifyAt: now + paymentWindowMs,
+        notifyAt: skipPaymentWindow ? now : now + paymentWindowMs,
     };
 
     // Save before sending staff DMs.
