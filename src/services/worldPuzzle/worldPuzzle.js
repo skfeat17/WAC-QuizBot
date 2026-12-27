@@ -205,42 +205,53 @@ async function startTrackedPuzzle(preserveImage = false, excludeCurrent = false)
   startPuzzleClock();
 }
 async function finishTrackedPuzzle() {
-  // Show the fact and copy controls immediately; recording the solve can take
-  // a network round trip and must not block the completion dialog.
-  originalShowResult();
   if (!attemptId) {
+    originalShowResult();
     $('copyFactStatus').textContent = 'Your fact is ready to copy. Reopen the puzzle from Discord if the solve was not recorded.';
     return;
   }
   const solvedAttempt = attemptId;
   attemptId = null;
   const elapsedSeconds = Math.max(1, Math.floor((Date.now()-attemptStartedAt)/1000));
-  $('copyFactStatus').textContent = 'Puzzle complete! Saving your result. Please wait a moment before claiming your reward.';
-  try {
-    const response = await fetch('/api/world-puzzle/solve', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({attemptId:solvedAttempt,moves,timeSeconds:elapsedSeconds})});
-    const data = await response.json();
-    if (!response.ok) {
-      $('copyFactStatus').textContent = (data.error || 'Your solve could not be recorded.') + ' You can still copy and share the fact.';
-      $('copyFactStatus').classList.add('error');
-      return;
+  $('imageStatus').hidden = true;
+  $('processingOverlay').hidden = false;
+  setProcessingMessage(practiceMode ? 'Saving your practice result. Please wait...' : 'Saving your result. Processing reward and publishing the Discord announcement. Please wait...');
+  for (let retry = 0; retry < 12; retry++) {
+    try {
+      const response = await fetch('/api/world-puzzle/solve', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({attemptId:solvedAttempt,moves,timeSeconds:elapsedSeconds})});
+      const data = await response.json();
+      if (response.ok && data.practiceComplete) {
+        $('processingOverlay').hidden = true;
+        loadAttemptHistory();
+        originalShowResult();
+        $('copyFactStatus').textContent = 'Practice complete! No reward was claimed, and this puzzle remains available in Play Mode.';
+        return;
+      }
+      if (response.ok && data.announcementSent) {
+        setProcessingMessage('Announcement published on Discord. Opening your result...');
+        await new Promise(resolve => setTimeout(resolve, 450));
+        $('processingOverlay').hidden = true;
+        loadAttemptHistory();
+        originalShowResult();
+        $('copyFactStatus').textContent = 'Reward claimed and announced in Discord!';
+        return;
+      }
+      if (!response.ok) {
+        setProcessingMessage((data.error || 'Could not save your result.') + ' Retrying...');
+      } else if (data.autoClaimed) {
+        setProcessingMessage(data.claimMessage || 'Reward processed. Publishing announcement on Discord...');
+      } else {
+        setProcessingMessage(data.claimMessage || 'Processing your reward. Please wait...');
+      }
+    } catch {
+      setProcessingMessage('Could not reach the server. Retrying your result...');
     }
-    if (data.practiceComplete) {
-      $('copyFactStatus').textContent = 'Practice complete! No reward was claimed, and this puzzle remains available in Play Mode.';
-      loadAttemptHistory();
-      return;
-    }
-    loadAttemptHistory();
-    if (data.autoClaimed && data.announcementSent) {
-      $('copyFactStatus').textContent = 'Reward claimed automatically! Check Discord for the public announcement.';
-    } else if (data.autoClaimed) {
-      $('copyFactStatus').textContent = 'Reward claimed automatically. Press Claim Reward in Discord to retry the public announcement.';
-    } else {
-      $('copyFactStatus').textContent = 'Solve saved! Press Claim Reward in Discord if automatic claiming was unavailable.';
-    }
-  } catch {
-    $('copyFactStatus').textContent = 'Could not connect to save your solve. You can still copy and share the fact.';
-    $('copyFactStatus').classList.add('error');
+    await new Promise(resolve => setTimeout(resolve, 1500));
   }
+  setProcessingMessage('Your result is saved. Still waiting for the Discord announcement; please keep this page open.');
+}
+function setProcessingMessage(message) {
+  $('processingMessage').textContent = message;
 }
 const originalShowResult = showResult;
 showResult = function() { clearInterval(clock); solved = true; void finishTrackedPuzzle(); };
@@ -416,8 +427,27 @@ async function getAttemptHistory(sessionToken, view, difficulty) {
 
 async function completeAttempt(body) {
     const attempt = await store.getAttempt(String(body.attemptId || ""));
-    if (attempt && ["solved", "practice-completed", "rotation-practice-completed"].includes(attempt.status)) {
-        return { status: 200, body: { completed: true, attemptId: attempt.id, practiceComplete: attempt.status !== "solved" } };
+    if (attempt && ["practice-completed", "rotation-practice-completed"].includes(attempt.status)) {
+        return { status: 200, body: { completed: true, attemptId: attempt.id, practiceComplete: true } };
+    }
+    if (attempt?.status === "claimed") {
+        const claim = await store.getClaim(attempt.id);
+        if (claim?.announcementSentAt) return { status: 200, body: { completed: true, attemptId: attempt.id, autoClaimed: true, announcementSent: true } };
+        try {
+            const session = await store.getSession(attempt.sessionId);
+            if (!claim) return { status: 200, body: { completed: true, attemptId: attempt.id, autoClaimed: true, announcementSent: false, claimMessage: "Your reward is claimed; the announcement is still pending." } };
+            await publishSolveFollowup(session, claim);
+            return { status: 200, body: { completed: true, attemptId: attempt.id, autoClaimed: true, announcementSent: true } };
+        } catch (error) {
+            console.error("[WORLD PUZZLE] Announcement retry failed:", error);
+            return { status: 200, body: { completed: true, attemptId: attempt.id, autoClaimed: true, announcementSent: false, claimMessage: "Your reward is claimed; the Discord announcement is still pending." } };
+        }
+    }
+    if (attempt?.status === "solved") {
+        let autoClaim = { claimed: false };
+        try { autoClaim = await claimSolvedAttemptAutomatically(attempt); }
+        catch (error) { console.error("[WORLD PUZZLE] Automatic reward claim retry failed:", error); }
+        return { status: 200, body: { completed: true, attemptId: attempt.id, autoClaimed: autoClaim.claimed === true, announcementSent: autoClaim.announcementSent === true, claimMessage: autoClaim.message || null } };
     }
     if (!attempt || attempt.status !== "playing") {
         if (attempt) logPuzzleActivity("SOLVE REJECTED", { id: attempt.userId, username: attempt.username }, { reason: attempt.status, attemptId: attempt.id });

@@ -370,6 +370,13 @@ footer { padding: 23px; color: #788796; font-size: 10px; letter-spacing: .1em; t
     </div>
   </div>
 </div>
+<div class="loading-overlay" id="processingOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="processingTitle" aria-describedby="processingMessage">
+  <div class="loading-dialog">
+    <strong id="processingTitle">Puzzle complete</strong>
+    <p id="processingMessage">Please wait while your result is saved.</p>
+    <div class="loading-track"><span></span></div>
+  </div>
+</div>
 <div class="overlay timeout-overlay" id="timeoutOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="timeoutTitle" aria-describedby="timeoutDescription">
   <div class="modal timeout-modal">
     <svg class="timeout-art" viewBox="0 0 180 140" role="img" aria-label="A sad puzzle piece that ran out of time" xmlns="http://www.w3.org/2000/svg">
