@@ -30,12 +30,35 @@ function transactionKey(transactionId) {
     return `${PREFIX}transaction:${transactionId}`;
 }
 
+function economySourceFor(transaction) {
+    if (Object.hasOwn(MANUAL_ECONOMY_SOURCES, transaction.economySource)) return transaction.economySource;
+    const text = `${transaction.eventType || ""} ${transaction.eventName || ""}`.toLowerCase();
+    if (text.includes("salary")) return "salary";
+    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
+    if (text.includes("crossword")) return "crossword";
+    if (text.includes("flip & match") || text.includes("flip and match") || text.includes("flipandmatch")) return "flip-match";
+    if (text.includes("puzzle")) return "world-puzzle";
+    if (text.includes("concentration")) return "concentration";
+    if (text.includes("live event") || text.includes("weekly live")) return "live-events";
+    return "other";
+}
+
 async function savePaymentTransaction(transaction) {
+    const economyEntry = {
+        ...transaction,
+        economySource: economySourceFor(transaction),
+        manual: false,
+        replacesSourceTotal: false,
+    };
     await Promise.all([
         redis.set(transactionKey(transaction.transactionId), transaction, {
             ex: TRANSACTION_TTL_SECONDS,
         }),
         redis.sadd(TRANSACTION_INDEX_KEY, transaction.transactionId),
+        redis.set(`${PREFIX}economy-entry:${transaction.transactionId}`, economyEntry, {
+            ex: TRANSACTION_TTL_SECONDS,
+        }),
+        redis.sadd(ECONOMY_ENTRY_INDEX_KEY, transaction.transactionId),
     ]);
 
     return true;
