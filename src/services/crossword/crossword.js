@@ -156,7 +156,7 @@ async function rememberUserWords(userId, words) {
   const all = [...new Set([...prior, ...words.map(word => String(word).toUpperCase())])];
   await redis.set(key(`used-words:${userId}`), all.slice(-USER_WORD_HISTORY_LIMIT));
 }
-async function getUniqueLearntWord(session) {
+async function getLearntWord(session) {
   const entries = shuffle((session.layouts || []).flatMap(layout => layout.entries || []));
   let fallback = null;
   for (const entry of entries) {
@@ -174,7 +174,7 @@ async function getUniqueLearntWord(session) {
       return learned;
     }
   }
-  // Reuse a previously shared answer when this run has no unclaimed words.
+  // Reuse a crossword answer when every word has already been shared.
   return fallback;
 }
 function learnedWordDefinition(clue) {
@@ -393,7 +393,7 @@ async function finishRun(body, client) {
   const finishResultKey = key(`run-finish:${saved.id}:${saved.runNo || 0}`), priorResult = await redis.get(finishResultKey);
   if (priorResult?.finished) {
     if (saved.mode === "reward" && !priorResult.learntWord) {
-      saved.learntWord ||= await getUniqueLearntWord(saved);
+      saved.learntWord ||= await getLearntWord(saved);
       priorResult.learntWord = saved.learntWord || null;
       await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 });
       await redis.set(finishResultKey, priorResult, { ex: 315360000 });
@@ -411,7 +411,7 @@ async function finishRun(body, client) {
   const allLevelsCleared = (saved.clearedLevels || []).length >= modeTimes(saved).length;
   const elapsedSeconds = Math.max(1, (Number(saved.runElapsedSeconds) || 0) + (saved.status === "playing" && saved.startedAt ? Math.max(0, Math.floor((Date.now() - Number(saved.startedAt)) / 1000)) : 0));
   try {
-    if (saved.mode === "reward" && !saved.learntWord) saved.learntWord = await getUniqueLearntWord(saved);
+    if (saved.mode === "reward" && !saved.learntWord) saved.learntWord = await getLearntWord(saved);
     await redis.set(key(`session:${saved.id}`), saved, { ex: 3600 });
     const payment = await queueCrosswordRunPayment({ client, saved, totalReward, endingLevel, allLevelsCleared, now: Date.now() });
     const publicAnnouncementKey = key(`public-announcement:${saved.id}:${saved.runNo || 0}`);
