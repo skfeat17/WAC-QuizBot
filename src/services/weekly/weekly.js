@@ -1,4 +1,4 @@
-// Command handlers and quiz state machine for WAC Weekly World Quiz Champion.
+// Command handlers and quiz state machine for WAC World Quiz Champion.
 //weekly.js
 const crypto = require('node:crypto');
 const emergencyData = require('./weekly-questions-v4.json');
@@ -21,12 +21,34 @@ const { startWeeklyScheduler } = require('./weeklyScheduler');
 const { utcDateKey, scoreForAnswer } = require('./weeklyUtils');
 const { hasCommandAccess } = require('../commandAccess/commandPermissions');
 const QUESTIONS_PER_ATTEMPT = 5;
-const QUESTION_TIME_MS = 15_000;
 const DIFFICULTY_SEQUENCE = ['easy', 'medium', 'easy', 'medium', 'hard'];
 const DIFFICULTY_MULTIPLIERS = { easy: 1, medium: 1.5, hard: 2 };
 const BASE_INCORRECT_PENALTY = 15;
 const MEDALS = ['🥇', '🥈', '🥉', '🏅', '🎖️', '🏅', '🎖️', '🏅', '🎖️', '🏅'];
-const PRIZES = [700, 500, 400, 350, 300, 250, 200, 150, 100, 50];
+const WEEKLY_CONFIG = require('./weeklyConfig.json');
+
+function currentCompetitionSettings(interaction) {
+    const durationDays = interaction.options.getInteger('duration_days') ?? WEEKLY_CONFIG.durationDays;
+    const answerTimeSeconds = interaction.options.getInteger('answer_time_seconds') ?? WEEKLY_CONFIG.answerTimeSeconds;
+    const payoutsInput = interaction.options.getString('prize_payouts');
+    const prizes = payoutsInput
+        ? payoutsInput.split(',').map(value => Number(value.trim()))
+        : WEEKLY_CONFIG.fixedPayoutsMora;
+    const winnerCount = interaction.options.getInteger('winner_count') ?? WEEKLY_CONFIG.winnerCount ?? prizes.length;
+    if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 90) throw new Error('Duration must be between 1 and 90 days.');
+    if (!Number.isInteger(winnerCount) || winnerCount < 1 || winnerCount > 25) throw new Error('Winner count must be between 1 and 25.');
+    if (!Number.isInteger(answerTimeSeconds) || answerTimeSeconds < 5 || answerTimeSeconds > 300) throw new Error('Answer time must be between 5 and 300 seconds.');
+    if (prizes.length !== winnerCount || prizes.some(value => !Number.isInteger(value) || value < 0) || prizes.reduce((sum, value) => sum + value, 0) > 100000000) {
+        throw new Error(`Set exactly ${winnerCount} fixed whole-Mora payouts (0 or more), with a maximum total pool of 100,000,000 Mora.`);
+    }
+    const prizePoolMora = prizes.reduce((sum, value) => sum + value, 0);
+    return { durationDays, answerTimeSeconds, winnerCount, prizePoolMora, prizes };
+}
+
+function questionTimeSeconds(attempt) {
+    return Number(attempt?.answerTimeSeconds) || Number(WEEKLY_CONFIG.answerTimeSeconds) || 15;
+}
+function questionTimeMs(attempt) { return questionTimeSeconds(attempt) * 1000; }
 
 // Holds the ephemeral response webhook for timeout-driven edits during this process.
 const liveResponses = new Map();
@@ -64,7 +86,7 @@ function getAttemptCategories(attempt) {
  * so an assigned question stays used even if the attempt is abandoned.
  */
 async function takeReadyQuestion(userId, usedCategories = new Set(), difficulty = 'easy') {
-    if (!emergencyQuestions.length) throw new Error('The weekly question bank is empty.');
+    if (!emergencyQuestions.length) throw new Error('The quiz question bank is empty.');
 
     const usedIds = new Set(await R.getUsedQuestionIds(userId));
     const remainingCategories = questionCategories.filter((category) => !usedCategories.has(category));
@@ -97,7 +119,7 @@ function persistAttemptInBackground(attempt) {
     const previous = attemptWriteChains.get(key) || Promise.resolve();
     const next = previous.catch(() => { }).then(() => R.setAttempt(attempt.userId, attempt.dayKey, attempt));
     attemptWriteChains.set(key, next);
-    next.catch((error) => console.error('[weekly] attempt save failed:', error.message || error))
+    next.catch((error) => console.error('[competition] attempt save failed:', error.message || error))
         .finally(() => { if (attemptWriteChains.get(key) === next) attemptWriteChains.delete(key); });
     return next;
 }
@@ -108,7 +130,7 @@ function saveParticipantInBackground(participant) {
     const previous = participantWriteChains.get(userId) || Promise.resolve();
     const next = previous.catch(() => { }).then(() => R.saveParticipant(participant));
     participantWriteChains.set(userId, next);
-    next.catch((error) => console.error('[weekly] participant save failed:', error.message || error))
+    next.catch((error) => console.error('[competition] participant save failed:', error.message || error))
         .finally(() => { if (participantWriteChains.get(userId) === next) participantWriteChains.delete(userId); });
     return next;
 }
@@ -127,20 +149,20 @@ function leaderboardSealedEmbed() {
         .setColor(0xF1C40F)
         .setTitle('🤫 THE LEADERBOARD IS SEALED!')
         .setDescription([
-            'The weekly standings are currently confidential.',
+            'The standings are currently confidential.',
             '',
             '🏆 No leaderboard previews. No individual rankings. No spoilers.',
             '',
             'All results will be revealed during the official announcement.',
         ].join('\n'))
-        .setFooter({ text: 'Weekly World Quiz • Rankings Temporarily Hidden' })
+        .setFooter({ text: 'World Quiz • Rankings Temporarily Hidden' })
         .setTimestamp();
 }
 
 function hideRankCommand() {
     return new SlashCommandBuilder()
         .setName('hide')
-        .setDescription('Seal weekly rankings for everyone')
+        .setDescription('Seal rankings for everyone')
         .addSubcommand((subcommand) => subcommand
             .setName('rank')
             .setDescription('Hide the leaderboard and all individual ranks globally'));
@@ -149,7 +171,7 @@ function hideRankCommand() {
 function unhideRankCommand() {
     return new SlashCommandBuilder()
         .setName('unhide')
-        .setDescription('Reveal weekly rankings for everyone')
+        .setDescription('Reveal rankings for everyone')
         .addSubcommand((subcommand) => subcommand
             .setName('rank')
             .setDescription('Restore leaderboard and individual rank visibility globally'));
@@ -159,7 +181,7 @@ async function handleRankPrivacyCommand(interaction) {
     if (!await isAdmin(interaction.user.id)) {
         weeklyLogs.blocked(interaction.user, 'not authorized to change global ranking visibility');
         return interaction.reply({
-            content: '❌ Only weekly admins can change global ranking visibility.',
+            content: '❌ Only event admins can change global ranking visibility.',
             flags: MessageFlags.Ephemeral,
         });
     }
@@ -167,7 +189,7 @@ async function handleRankPrivacyCommand(interaction) {
     const action = interaction.options?.getString('action') || interaction.commandName;
     const shouldHide = action === 'hide';
 
-    // /weekly is normally deferred by handleWeeklyCommand (or index.js).
+    // The competition command is normally deferred by its route handler.
     // Only acknowledge here when this handler is called directly.
     if (!interaction.deferred && !interaction.replied) {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -187,32 +209,36 @@ async function handleRankPrivacyCommand(interaction) {
 
         return interaction.editReply({
             content: shouldHide
-                ? '🔒 **Weekly rankings are now sealed for everyone.**\n\nThe public leaderboard, My Ranking, profile rank, and challenge-result rank are hidden until `/unhide rank` is used.'
-                : '🔓 **Weekly rankings are now visible to everyone.**\n\nThe leaderboard, My Ranking, profile rank, and challenge-result rank have been restored.',
+                ? '🔒 **Rankings are now sealed for everyone.**\n\nThe public leaderboard, My Ranking, profile rank, and challenge-result rank are hidden until `/unhide rank` is used.'
+                : '🔓 **Rankings are now visible to everyone.**\n\nThe leaderboard, My Ranking, profile rank, and challenge-result rank have been restored.',
         });
     } catch (error) {
-        console.error('[weekly] global rank visibility update failed:', error.message || error);
+        console.error('[competition] global rank visibility update failed:', error.message || error);
         return interaction.editReply('❌ Could not update ranking visibility. Please try again.');
     }
 }
 
 function weeklyCommand() {
     return new SlashCommandBuilder()
-        .setName('weekly')
-        .setDescription('Manage the Weekly World Quiz competition')
+        .setName('competition')
+        .setDescription('Manage the World Quiz competition')
         .addStringOption((option) => option
             .setName('action')
             .setDescription('Choose what to do')
             .setRequired(true)
             .addChoices(
                 { name: 'Start', value: 'start' },
-                // { name: 'End', value: 'end' },
+                { name: 'End', value: 'end' },
                 { name: 'Participants List', value: 'leader' },
                 { name: 'Reset user attempt (one day)', value: 'resetday' },
                 { name: 'Delete all user data', value: 'deleteuser' },
                 { name: 'Hide Rankings', value: 'hide' },
                 { name: 'Unhide Rankings', value: 'unhide' },
             ))
+        .addIntegerOption(option => option.setName('duration_days').setDescription('Competition duration (1–90 days; defaults to config file)').setMinValue(1).setMaxValue(90))
+        .addIntegerOption(option => option.setName('answer_time_seconds').setDescription('Seconds per answer (5–300; defaults to config file)').setMinValue(5).setMaxValue(300))
+        .addIntegerOption(option => option.setName('winner_count').setDescription('Number of prize places (1–25; defaults to config file)').setMinValue(1).setMaxValue(25))
+        .addStringOption(option => option.setName('prize_payouts').setDescription('Exact Mora payouts by place, comma-separated (e.g. 700,500,300)').setMaxLength(500))
         .addUserOption((option) => option
             .setName('user')
             .setDescription('User to reset or delete (required for user actions)')
@@ -296,21 +322,22 @@ async function updateDailyRecordFromAttempt(attempt, extra = {}) {
 async function startWeekly(interaction) {
     weeklyLogs.action('START requested', weeklyLogs.formatUser(interaction.user));
     if (!await isAdmin(interaction.user.id)) {
-        weeklyLogs.blocked(interaction.user, 'not authorized to start the weekly competition');
+        weeklyLogs.blocked(interaction.user, 'not authorized to start the competition');
         return interaction.editReply({
-            content: '❌ You are not authorized to manage the weekly competition.',
+            content: '❌ You are not authorized to manage the competition.',
             embeds: [],
             components: [],
         });
     }
 
     try {
+        const settings = currentCompetitionSettings(interaction);
         const existing = await R.getState();
         if (existing) {
-            weeklyLogs.blocked(interaction.user, 'a weekly event already exists', `status=${existing.status}`);
+            weeklyLogs.blocked(interaction.user, 'a competition already exists', `status=${existing.status}`);
             const message = existing.status === 'active'
-                ? '⚠️ A weekly competition is already active.'
-                : '⚠️ A completed weekly event is still saved. Use `/weekly end` to clear it before starting another.';
+                ? '⚠️ A World Quiz competition is already active.'
+                : '⚠️ A completed competition is still saved. Clear it before starting another.';
             return interaction.editReply({ content: message, embeds: [], components: [] });
         }
 
@@ -320,23 +347,18 @@ async function startWeekly(interaction) {
             competitionId: crypto.randomUUID(),
             status: 'active',
             startedAt,
-            // Seven UTC calendar days: records are Day 1 through Day 7, ending at the next UTC midnight.
-            endsAt: (() => {
-                const end = new Date(startedAt);
-                end.setUTCHours(0, 0, 0, 0);
-                end.setUTCDate(end.getUTCDate() + 7);
-                return end.getTime();
-            })(),
+            endsAt: startedAt + settings.durationDays * 24 * 60 * 60 * 1000,
             startedBy: interaction.user.id,
             questionsPerParticipant: QUESTIONS_PER_ATTEMPT,
+            ...settings,
         };
 
         await R.setState(state);
-        weeklyLogs.action('Competition started', `by=${weeklyLogs.formatUser(interaction.user)} | competitionId=${state.competitionId} | endsAt=${new Date(state.endsAt).toISOString()} | rewards=1000/750/550/400/300 Mora`);
+        weeklyLogs.action('Competition started', `by=${weeklyLogs.formatUser(interaction.user)} | competitionId=${state.competitionId} | durationDays=${state.durationDays} | winners=${state.winnerCount} | prizePool=${state.prizePoolMora} | payouts=${state.prizes.join('/')}`);
         stateCache = state;
         // Do not start AI generation while a player is in a quiz. Refill is checked
         // after a participant's final score has been displayed.
-        // As requested, /weekly start sends only the participation embed.
+        // As requested, /competition start sends only the participation embed.
         await interaction.editReply({
             embeds: [participationEmbed(state, Number(await R.redis.scard(R.keys.participants())) || 0)],
             components: participationComponents(),
@@ -351,9 +373,9 @@ async function startWeekly(interaction) {
         }
         startWeeklyScheduler(interaction.client, recoverExpiredAttempts);
     } catch (error) {
-        console.error('[weekly] start failed:', error.message || error);
+        console.error('[competition] start failed:', error.message || error);
         await interaction.editReply({
-            content: `❌ Could not start the weekly event: ${String(error.message || error).slice(0, 700)}\nNo competition was started.`,
+            content: `❌ Could not start the competition: ${String(error.message || error).slice(0, 700)}\nNo competition was started.`,
             embeds: [],
             components: [],
         }).catch(() => { });
@@ -375,7 +397,7 @@ async function updateParticipationMessage(client, state) {
             allowedMentions: { parse: [] },
         });
     } catch (error) {
-        console.error('[weekly] participation embed update failed:', error.message || error);
+        console.error('[competition] participation embed update failed:', error.message || error);
     }
 }
 
@@ -392,9 +414,9 @@ async function beginAttempt(interaction, requestedDayKey = null) {
     const state = stateCache || await R.getState();
 
     if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
-        weeklyLogs.blocked(interaction.user, 'no active weekly competition');
+        weeklyLogs.blocked(interaction.user, 'no active competition');
         return interaction.editReply({
-            content: '❌ There is no active weekly competition right now.',
+            content: '❌ There is no active World Quiz competition right now.',
             embeds: [],
             components: [],
         });
@@ -459,7 +481,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             );
 
             return interaction.editReply({
-                content: '❌ There is no active weekly competition right now.',
+                content: '❌ There is no active competition right now.',
                 embeds: [],
                 components: [],
             });
@@ -513,7 +535,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             const question = attempt.questions[attempt.questions.length - 1];
 
             const questionStartedAt = Number(attempt.lastQuestionAt) || Date.now();
-            const deadline = questionStartedAt + QUESTION_TIME_MS;
+            const deadline = questionStartedAt + questionTimeMs(attempt);
             const remainingTime = deadline - Date.now();
 
             // Do not restart the timer for a question that has already expired.
@@ -540,7 +562,8 @@ async function beginAttempt(interaction, requestedDayKey = null) {
                         question,
                         attempt.questionIndex,
                         attempt.totalQuestions,
-                        deadline
+                        deadline,
+                        questionTimeSeconds(attempt)
                     ),
                 ],
                 components: answerRows(
@@ -574,7 +597,8 @@ async function beginAttempt(interaction, requestedDayKey = null) {
                 dayKey,
                 attempt.attemptId,
                 attempt.questionIndex,
-                questionStartedAt
+                questionStartedAt,
+                questionTimeMs(attempt)
             );
 
             weeklyLogs.action(
@@ -602,7 +626,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             question = preparedQuestion;
         } catch (error) {
             console.error(
-                '[weekly] question unavailable while starting/resuming:',
+                '[competition] question unavailable while starting/resuming:',
                 error.message || error
             );
 
@@ -610,7 +634,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
 
             return interaction.editReply({
                 content: exhausted
-                    ? '🏁 You have used every available Weekly question. No questions were repeated.'
+                    ? '🏁 You have used every available quiz question. No questions were repeated.'
                     : '⚠️ Questions are temporarily unavailable. Your progress is safe; please try again shortly.',
                 embeds: [],
                 components: [],
@@ -622,13 +646,14 @@ async function beginAttempt(interaction, requestedDayKey = null) {
         // Daily-record reconciliation is not needed to render the question, so it
         // runs off the critical path.
         ensureUserDailyRecords(userId, currentState).catch((error) =>
-            console.error('[weekly] daily record initialization failed:', error.message || error)
+            console.error('[competition] daily record initialization failed:', error.message || error)
         );
 
         attempt = {
             attemptId: crypto.randomUUID().slice(0, 12),
             userId,
             competitionId: currentState.competitionId,
+            answerTimeSeconds: currentState.answerTimeSeconds || WEEKLY_CONFIG.answerTimeSeconds,
             dayKey,
             isReattempt,
             // Carry forward the original day's bonus without awarding it twice.
@@ -659,7 +684,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
         updateDailyRecordFromAttempt(
             attempt,
             requestedDayKey ? { restoreStartedAt: attemptCreatedAt } : {}
-        ).catch((error) => console.error('[weekly] daily record background save failed:', error.message || error));
+        ).catch((error) => console.error('[competition] daily record background save failed:', error.message || error));
 
         if (isReattempt) {
             await R.redis.set(reattemptKey, 'used', {
@@ -681,7 +706,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
         );
 
         // Start the visible timer only when the question is ready to be shown.
-        // Redis/setup latency above must not consume the player's 15 seconds.
+        // Redis/setup latency above must not consume the configured answer time.
         const questionStartedAt = Date.now();
         attempt.lastQuestionAt = questionStartedAt;
 
@@ -692,7 +717,8 @@ async function beginAttempt(interaction, requestedDayKey = null) {
                     question,
                     attempt.questionIndex,
                     attempt.totalQuestions,
-                    questionStartedAt + QUESTION_TIME_MS
+                    questionStartedAt + questionTimeMs(attempt),
+                    questionTimeSeconds(attempt)
                 ),
             ],
             components: answerRows(
@@ -718,7 +744,8 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             dayKey,
             attempt.attemptId,
             attempt.questionIndex,
-            questionStartedAt
+            questionStartedAt,
+            questionTimeMs(attempt)
         );
 
         if (!existingAttempt) {
@@ -736,9 +763,9 @@ async function beginAttempt(interaction, requestedDayKey = null) {
 
 
 
-function scheduleTimeout(client, userId, dayKey, attemptId, questionIndex, questionStartedAt) {
+function scheduleTimeout(client, userId, dayKey, attemptId, questionIndex, questionStartedAt, allowedTimeMs = Number(WEEKLY_CONFIG.answerTimeSeconds || 15) * 1000) {
     // A timer is valid only for the exact question index and start timestamp it was created for.
-    const delay = Math.max(0, questionStartedAt + QUESTION_TIME_MS - Date.now()) + 50;
+    const delay = Math.max(0, questionStartedAt + allowedTimeMs - Date.now()) + 50;
     const timer = setTimeout(() => {
         processAnswer(client, {
             userId,
@@ -748,7 +775,7 @@ function scheduleTimeout(client, userId, dayKey, attemptId, questionIndex, quest
             timeout: true,
             expectedQuestionIndex: questionIndex,
             expectedQuestionStartedAt: questionStartedAt,
-        }).catch((error) => console.error('[weekly] question timeout failed:', error.message || error));
+        }).catch((error) => console.error('[competition] question timeout failed:', error.message || error));
     }, delay);
     timer.unref?.();
 }
@@ -759,7 +786,7 @@ async function updateOriginal(attemptId, interaction, payload, attempt = null) {
             await interaction.editReply(payload);
             return true;
         } catch (error) {
-            console.error(`[weekly] could not edit quiz response attempt=${attemptId}:`, error.message || error);
+            console.error(`[competition] could not edit quiz response attempt=${attemptId}:`, error.message || error);
             return false;
         }
     }
@@ -774,11 +801,11 @@ async function updateOriginal(attemptId, interaction, payload, attempt = null) {
             // The quiz result is already saved; an expired ephemeral response must
             // not make timeout recovery or answer processing crash.
             if (Number(error.code) === 50027 || Number(error.code) === 10015) {
-                console.warn(`[weekly] quiz response token expired; result remains saved (attempt=${attemptId}).`);
+                console.warn(`[competition] quiz response token expired; result remains saved (attempt=${attemptId}).`);
                 liveResponses.delete(attemptId);
                 return false;
             }
-            console.error(`[weekly] live quiz response edit failed attempt=${attemptId}:`, error.message || error);
+            console.error(`[competition] live quiz response edit failed attempt=${attemptId}:`, error.message || error);
             return false;
         }
     }
@@ -792,10 +819,10 @@ async function updateOriginal(attemptId, interaction, payload, attempt = null) {
             return true;
         } catch (error) {
             if (Number(error.code) === 50027 || Number(error.code) === 10015) {
-                console.warn(`[weekly] saved quiz response token expired; result remains saved (attempt=${attemptId}).`);
+                console.warn(`[competition] saved quiz response token expired; result remains saved (attempt=${attemptId}).`);
                 return false;
             }
-            console.error(`[weekly] saved quiz response edit failed attempt=${attemptId}:`, error.message || error);
+            console.error(`[competition] saved quiz response edit failed attempt=${attemptId}:`, error.message || error);
             return false;
         }
     }
@@ -873,7 +900,8 @@ async function processAnswer(client, input) {
         const answerReceivedAt = Number.isFinite(Number(pressedAt)) ? Number(pressedAt) : Date.now();
         const elapsedMs = Math.max(0, answerReceivedAt - attempt.lastQuestionAt);
 
-        if (!timeout && elapsedMs >= QUESTION_TIME_MS) {
+        const allowedTimeMs = questionTimeMs(attempt);
+        if (!timeout && elapsedMs >= allowedTimeMs) {
             timeout = true;
         }
 
@@ -919,7 +947,7 @@ async function processAnswer(client, input) {
         ).toLowerCase();
 
         const multiplier = DIFFICULTY_MULTIPLIERS[difficulty] || 1;
-        const basePoints = scoreForAnswer(elapsedMs, QUESTION_TIME_MS);
+        const basePoints = scoreForAnswer(elapsedMs, allowedTimeMs);
 
         const pointsDelta = timeout
             ? 0
@@ -999,7 +1027,7 @@ async function processAnswer(client, input) {
         }
         // Persist bookkeeping off the critical UI path; answer feedback should not wait on Redis.
         updateDailyRecordFromAttempt(attempt).catch((error) =>
-            console.error('[weekly] daily record background save failed:', error.message || error)
+            console.error('[competition] daily record background save failed:', error.message || error)
         );
 
         R.appendPointsHistory(userId, {
@@ -1016,7 +1044,7 @@ async function processAnswer(client, input) {
             questionId: currentQuestion.id,
         }).catch((error) => {
             console.error(
-                '[weekly] points history save failed:',
+                '[competition] points history save failed:',
                 error.message || error
             );
         });
@@ -1164,7 +1192,7 @@ async function processAnswer(client, input) {
                 Number(updatedParticipant.points)
             ) {
                 console.error(
-                    '[weekly] POINTS MISMATCH',
+                    '[competition] POINTS MISMATCH',
                     JSON.stringify({
                         userId,
                         attemptId,
@@ -1294,7 +1322,7 @@ async function processAnswer(client, input) {
                 interaction,
                 {
                     content: exhausted
-                        ? '🏁 You have used every available Weekly question. Your progress is saved; no question was repeated.'
+                        ? '🏁 You have used every available quiz question. Your progress is saved; no question was repeated.'
                         : '⚠️ The next question is temporarily unavailable. Your progress is saved. Press **Participate** again to resume.',
                     embeds: [],
                     components: [],
@@ -1316,7 +1344,7 @@ async function processAnswer(client, input) {
             attemptId
         );
 
-        const deadline = attempt.lastQuestionAt + QUESTION_TIME_MS;
+        const deadline = attempt.lastQuestionAt + questionTimeMs(attempt);
 
         if (interaction) {
             attempt.webhook = webhookDetails(interaction);
@@ -1332,7 +1360,8 @@ async function processAnswer(client, input) {
                         nextQuestion,
                         attempt.questionIndex,
                         attempt.totalQuestions,
-                        deadline
+                        deadline,
+                        questionTimeSeconds(attempt)
                     ),
                 ],
                 components: answerRows(
@@ -1352,7 +1381,8 @@ async function processAnswer(client, input) {
             dayKey,
             attemptId,
             attempt.questionIndex,
-            attempt.lastQuestionAt
+            attempt.lastQuestionAt,
+            questionTimeMs(attempt)
         );
 
         await Promise.all([
@@ -1365,7 +1395,7 @@ async function processAnswer(client, input) {
         return true;
     } catch (error) {
         console.error(
-            `[weekly] processAnswer failed for user=${userId}, attempt=${attemptId}:`,
+            `[competition] processAnswer failed for user=${userId}, attempt=${attemptId}:`,
             error
         );
         throw error;
@@ -1381,7 +1411,7 @@ async function recoverExpiredAttempts(client) {
         const now = Date.now();
         for (const attempt of attempts) {
             if (!attempt || attempt.status !== 'active' || !attempt.questions?.length) continue;
-            if (now - Number(attempt.lastQuestionAt || 0) < QUESTION_TIME_MS) continue;
+            if (now - Number(attempt.lastQuestionAt || 0) < questionTimeMs(attempt)) continue;
             processAnswer(client, {
                 userId: attempt.userId,
                 dayKey: attempt.dayKey,
@@ -1390,10 +1420,10 @@ async function recoverExpiredAttempts(client) {
                 timeout: true,
                 expectedQuestionIndex: attempt.questionIndex,
                 expectedQuestionStartedAt: attempt.lastQuestionAt,
-            }).catch((error) => console.error('[weekly] recovered timeout failed:', error.message || error));
+            }).catch((error) => console.error('[competition] recovered timeout failed:', error.message || error));
         }
     } catch (error) {
-        console.error('[weekly] timeout recovery scan failed:', error.message || error);
+        console.error('[competition] timeout recovery scan failed:', error.message || error);
     }
 }
 
@@ -1437,7 +1467,7 @@ async function handleWeeklyButton(interaction, client) {
             const state = await R.getState();
             if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
                 await interaction.editReply({
-                    content: '❌ There is no active weekly competition right now.',
+                    content: '❌ There is no active competition right now.',
                     embeds: [],
                     components: [],
                 });
@@ -1447,7 +1477,7 @@ async function handleWeeklyButton(interaction, client) {
             // This reconciliation may involve several Redis round trips. It is
             // bookkeeping, so do it in the background rather than delaying the UI.
             ensureUserDailyRecords(interaction.user.id, state).catch((error) =>
-                console.error('[weekly] daily record initialization failed:', error.message || error)
+                console.error('[competition] daily record initialization failed:', error.message || error)
             );
             const todayDayKey = getDayKey(state);
             let existingAttempt = await R.getAttempt(interaction.user.id, todayDayKey);
@@ -1510,14 +1540,14 @@ async function handleWeeklyButton(interaction, client) {
                         updatedAt: Date.now(),
                     });
                 })
-                .catch((error) => console.error('[weekly] participation record update failed:', error.message || error));
+                .catch((error) => console.error('[competition] participation record update failed:', error.message || error));
 
             await interaction.editReply({
                 embeds: [challengeReadyEmbed()],
                 components: challengeReadyComponents(),
             });
         } catch (error) {
-            console.error('[weekly] challenge ready screen failed:', error.message || error);
+            console.error('[competition] challenge ready screen failed:', error.message || error);
             await interaction.editReply({
                 content: '❌ Could not prepare the challenge. Please try again shortly.',
                 embeds: [],
@@ -1531,13 +1561,13 @@ async function handleWeeklyButton(interaction, client) {
         await interaction.deferUpdate();
         try {
             await interaction.editReply({
-                content: '⏳ **Preparing your first question…** Your 15-second timer will start when the question appears.',
+                content: '⏳ **Preparing your first question…** Your configured timer starts when the question appears.',
                 embeds: [],
                 components: [],
             });
             await beginAttempt(interaction);
         } catch (error) {
-            console.error('[weekly] ready challenge start failed:', error.message || error);
+            console.error('[competition] ready challenge start failed:', error.message || error);
             await interaction.editReply({
                 content: '❌ Could not start the challenge. Please try again shortly.',
                 embeds: [],
@@ -1552,7 +1582,7 @@ async function handleWeeklyButton(interaction, client) {
         else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         try {
             const state = await R.getState();
-            if (!state) return interaction.editReply({ content: 'ℹ️ No weekly competition data is available yet.' });
+            if (!state) return interaction.editReply({ content: 'ℹ️ No competition data is available yet.' });
             const rows = await R.getLeaderboard(10000);
             const participant = await R.getParticipant(interaction.user.id);
             const dayKey = getDayKey(state);
@@ -1580,7 +1610,7 @@ async function handleWeeklyButton(interaction, client) {
                 rankingsHidden,
                 nextRankPoints,
             });
-            const attachment = new AttachmentBuilder(profileImage, { name: 'weekly-profile.jpg' });
+            const attachment = new AttachmentBuilder(profileImage, { name: 'world-quiz-profile.jpg' });
 
             await interaction.editReply({
                 content: '',
@@ -1590,7 +1620,7 @@ async function handleWeeklyButton(interaction, client) {
                 allowedMentions: { parse: [] },
             });
         } catch (error) {
-            console.error('[weekly] profile load failed:', error.message || error);
+            console.error('[competition] profile load failed:', error.message || error);
             await interaction.editReply({ content: '❌ Could not load your profile right now.' }).catch(() => { });
         }
         return true;
@@ -1743,7 +1773,7 @@ async function handleWeeklyButton(interaction, client) {
             components.push(row);
             await interaction.editReply({ embeds: [embed], components });
         } catch (error) {
-            console.error('[weekly] history load failed:', error.message || error);
+            console.error('[competition] history load failed:', error.message || error);
             await interaction.editReply({ content: '❌ Could not load your history right now.' }).catch(() => { });
         }
         return true;
@@ -1761,7 +1791,7 @@ async function handleWeeklyButton(interaction, client) {
             const state = await R.getState();
             if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
                 return interaction.editReply({
-                    content: 'There is no active weekly competition.',
+                    content: 'There is no active competition.',
                     embeds: [],
                     components: [],
                 });
@@ -1816,7 +1846,7 @@ async function handleWeeklyButton(interaction, client) {
 
             await interaction.editReply({ embeds: [embed], components: [row] });
         } catch (error) {
-            console.error('[weekly] missed challenge menu failed:', error.message || error);
+            console.error('[competition] missed challenge menu failed:', error.message || error);
             await interaction.editReply({
                 content: 'Could not load missed attempts. Please try again.',
                 embeds: [],
@@ -1830,7 +1860,7 @@ async function handleWeeklyButton(interaction, client) {
         await interaction.deferUpdate();
         // Immediate feedback while locating and preparing the earliest missed day.
         await interaction.editReply({
-            content: '⏳ **Preparing your missed challenge…** Your 15-second timer will start when the question appears.',
+            content: '⏳ **Preparing your missed challenge…** Your configured timer starts when the question appears.',
             embeds: [],
             components: [],
         }).catch(() => { });
@@ -1838,7 +1868,7 @@ async function handleWeeklyButton(interaction, client) {
             const state = await R.getState();
             if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
                 return interaction.editReply({
-                    content: 'There is no active weekly competition.',
+                    content: 'There is no active competition.',
                     embeds: [],
                     components: [],
                 });
@@ -1868,7 +1898,7 @@ async function handleWeeklyButton(interaction, client) {
                 `${state.competitionId}:date-${earliestMissedDate}`,
             );
         } catch (error) {
-            console.error('[weekly] missed attempt restore failed:', error.message || error);
+            console.error('[competition] missed attempt restore failed:', error.message || error);
             return interaction.editReply({
                 content: 'Could not start the missed attempt. Please try again.',
                 embeds: [],
@@ -1881,13 +1911,13 @@ async function handleWeeklyButton(interaction, client) {
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         try {
             const state = await R.getState();
-            if (!state || state.status !== 'active') return interaction.editReply('There is no active weekly competition.');
+            if (!state || state.status !== 'active') return interaction.editReply('There is no active competition.');
             const dayKey = getDayKey(state);
             const attempt = await R.getAttempt(interaction.user.id, dayKey);
             if (!attempt || attempt.status !== 'completed') return interaction.editReply('Complete today’s challenge before using a reattempt.');
             if (await R.redis.get(`${R.keys.participant(interaction.user.id)}:reattempt:${dayKey}`)) return interaction.editReply('You have already used today’s reattempt.');
             const embed = new EmbedBuilder().setColor(0xE67E22).setTitle('⚠️ Reattempt Today’s Challenge?')
-                .setDescription('Are you sure you want to reattempt today’s challenge?\n\n**This will remove the entire current daily result, including its streak bonus, from your weekly total.** Your previous attempt will remain in Attempt History.\n\nWhen you finish the replacement attempt, a new streak bonus will be calculated and awarded.')
+                .setDescription('Are you sure you want to reattempt today’s challenge?\n\n**This will remove the entire current daily result, including its streak bonus, from your total.** Your previous attempt will remain in Attempt History.\n\nWhen you finish the replacement attempt, a new streak bonus will be calculated and awarded.')
                 .setFooter({ text: 'This action cannot be undone.' });
             const row = new ActionRowBuilder().addComponents(
                 new ButtonBuilder().setCustomId('weekly:reattempt:confirm').setLabel('Yes, Reattempt').setEmoji('🔁').setStyle(ButtonStyle.Danger),
@@ -1895,7 +1925,7 @@ async function handleWeeklyButton(interaction, client) {
             );
             await interaction.editReply({ embeds: [embed], components: [row] });
         } catch (error) {
-            console.error('[weekly] reattempt prompt failed:', error.message || error);
+            console.error('[competition] reattempt prompt failed:', error.message || error);
             await interaction.editReply('Could not prepare your reattempt. Please try again.').catch(() => { });
         }
         return true;
@@ -1910,7 +1940,7 @@ async function handleWeeklyButton(interaction, client) {
         await interaction.deferUpdate();
         try {
             const state = await R.getState();
-            if (!state || state.status !== 'active') return interaction.editReply({ content: 'There is no active weekly competition.', embeds: [], components: [] });
+            if (!state || state.status !== 'active') return interaction.editReply({ content: 'There is no active competition.', embeds: [], components: [] });
             const dayKey = getDayKey(state);
             const attempt = await R.getAttempt(interaction.user.id, dayKey);
             if (!attempt || attempt.status !== 'completed') return interaction.editReply({ content: 'Complete today’s challenge before using a reattempt.', embeds: [], components: [] });
@@ -1949,7 +1979,7 @@ async function handleWeeklyButton(interaction, client) {
                 await interaction.editReply({ content: '🔁 Today’s previous score and streak bonus have been removed. Press **Challenge** to start your one reattempt; a new streak bonus will be calculated when you finish.', embeds: [], components: [] });
             } finally { await R.releaseLock(lockKey, lock).catch(() => { }); }
         } catch (error) {
-            console.error('[weekly] reattempt failed:', error.message || error);
+            console.error('[competition] reattempt failed:', error.message || error);
             await interaction.editReply({ content: 'Could not prepare your reattempt. Please try again.', embeds: [], components: [] }).catch(() => { });
         }
         return true;
@@ -1959,13 +1989,13 @@ async function handleWeeklyButton(interaction, client) {
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
         // console.log(
-        //     `[WEEKLY] ${interaction.user.globalName} clicked ${customId === 'weekly:leaderboard' ? 'LEADERBOARD' : 'CHECK MY RANKING'
+        //     `[COMPETITION] ${interaction.user.globalName} clicked ${customId === 'weekly:leaderboard' ? 'LEADERBOARD' : 'CHECK MY RANKING'
         //     }`
         // );
         try {
             const state = stateCache || await R.getState();
             if (!state) {
-                await interaction.editReply({ content: 'ℹ️ No weekly competition data is available yet.' });
+                await interaction.editReply({ content: 'ℹ️ No competition data is available yet.' });
                 return true;
             }
             const rankingsHidden = await areRankingsHidden();
@@ -1980,7 +2010,7 @@ async function handleWeeklyButton(interaction, client) {
                     });
                 } else {
                     await interaction.editReply({
-                        content: '🔒 **YOUR WEEKLY RANKING IS SEALED**\\n\\nIndividual ranks and scores are currently hidden by the event administrators.',
+                        content: '🔒 **YOUR RANKING IS SEALED**\\n\\nIndividual ranks and scores are currently hidden by the event administrators.',
                         embeds: [],
                         components: [],
                         allowedMentions: { parse: [] },
@@ -2018,16 +2048,16 @@ async function handleWeeklyButton(interaction, client) {
                 const player = index >= 0 ? rows[index] : null;
                 const embed = new EmbedBuilder()
                     .setColor(0x5865F2)
-                    .setTitle('📊 Your Weekly Ranking')
+                    .setTitle('📊 Your Ranking')
                     .setDescription(player
                         ? `🏅 **Rank:** #${index + 1} of ${rows.length}\n✨ **Points:** ${player.points}\n✅ **Correct answers:** ${player.correct || 0}\n📝 **Answers submitted:** ${player.answered || 0}`
-                        : 'You have not scored any weekly points yet. Press **Challenge** to get started!')
+                        : 'You have not scored any points yet. Press **Challenge** to get started!')
                     .setFooter({ text: 'This ranking is visible only to you.' })
                     .setTimestamp();
                 await interaction.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
             }
         } catch (error) {
-            console.error('[weekly] private ranking failed:', error.message || error);
+            console.error('[competition] private ranking failed:', error.message || error);
             await interaction.editReply({ content: '❌ Could not load the ranking right now.' }).catch(() => { });
         }
         return true;
@@ -2064,7 +2094,7 @@ async function handleWeeklyButton(interaction, client) {
             return true;
         }
 
-        if (Date.now() - attempt.lastQuestionAt >= QUESTION_TIME_MS) {
+        if (Date.now() - attempt.lastQuestionAt >= questionTimeMs(attempt)) {
             await processAnswer(client, {
                 userId: interaction.user.id,
                 dayKey,
@@ -2088,7 +2118,7 @@ async function handleWeeklyButton(interaction, client) {
             pressedAt,
         });
     } catch (error) {
-        console.error('[weekly] answer failed:', error.message || error);
+        console.error('[competition] answer failed:', error.message || error);
         await interaction.followUp({ content: '❌ Could not process that answer. Please try again.', flags: MessageFlags.Ephemeral }).catch(() => { });
     }
     return true;
@@ -2097,14 +2127,14 @@ async function handleWeeklyButton(interaction, client) {
 async function handleWeeklyCommand(interaction) {
     const action = interaction.options.getString('action', true);
 
-    // index.js normally acknowledges /weekly before any other command routing.
+    // index.js normally acknowledges /competition before any other command routing.
     // Keep this fallback for direct calls, without acknowledging twice.
     if (!interaction.deferred && !interaction.replied) {
         const isAuthorizedStart = action === 'start' && await isAdmin(interaction.user.id);
         await interaction.deferReply(isAuthorizedStart ? {} : { flags: MessageFlags.Ephemeral });
     }
 
-    weeklyLogs.action(`Command /weekly action:${action}`, weeklyLogs.formatUser(interaction.user));
+    weeklyLogs.action(`Command /competition action:${action}`, weeklyLogs.formatUser(interaction.user));
     if (action === 'hide' || action === 'unhide') {
         return handleRankPrivacyCommand(interaction);
     }
@@ -2112,14 +2142,14 @@ async function handleWeeklyCommand(interaction) {
 
     if (action === 'leader') {
         if (!await isAdmin(interaction.user.id)) {
-            weeklyLogs.blocked(interaction.user, `not authorized for /weekly ${action}`);
-            return interaction.editReply({ content: '❌ This command is restricted to weekly admins.', embeds: [], components: [] });
+            weeklyLogs.blocked(interaction.user, `not authorized for /competition ${action}`);
+            return interaction.editReply({ content: '❌ This command is restricted to event admins.', embeds: [], components: [] });
         }
         const state = await R.getState();
         stateCache = state;
         if (!state) {
             return interaction.editReply({
-                embeds: [new EmbedBuilder().setColor(0xF1C40F).setTitle('🏆 WEEKLY WORLD QUIZ LEADERBOARD').setDescription('No saved weekly event was found.')],
+                embeds: [new EmbedBuilder().setColor(0xF1C40F).setTitle('🏆 WORLD QUIZ LEADERBOARD').setDescription('No saved competition was found.')],
             });
         }
 
@@ -2132,7 +2162,7 @@ async function handleWeeklyCommand(interaction) {
         const allScores = rows.length
             ? rows.map((player, index) => `${index + 1}. <@${player.userId}> — ${player.points} points (Correct: ${player.correct || 0}, Incorrect: ${player.incorrect || 0})`).join('\n')
             : 'No scores yet.';
-        const message = `🏆 **WEEKLY PARTICIPANTS LIST**\n👥 **Players:** ${Number(participantCount) || 0}\n\n${allScores}`;
+        const message = `🏆 **PARTICIPANTS LIST**\n👥 **Players:** ${Number(participantCount) || 0}\n\n${allScores}`;
         // Send plain message content (not an embed). Split safely at Discord's 2,000-char limit.
         const chunks = [];
         let remaining = message;
@@ -2152,14 +2182,14 @@ async function handleWeeklyCommand(interaction) {
 
     if (action === 'resetday' || action === 'reset') {
         if (!await isAdmin(interaction.user.id)) {
-            return interaction.editReply({ content: '❌ This command is restricted to weekly admins.', embeds: [], components: [] });
+            return interaction.editReply({ content: '❌ This command is restricted to event admins.', embeds: [], components: [] });
         }
 
 
         const state = await R.getState();
-        if (!state) return interaction.editReply('⚠️ No weekly event data found.');
+        if (!state) return interaction.editReply('⚠️ No competition data found.');
         const target = interaction.options.getUser('user');
-        if (!target) return interaction.editReply('⚠️ Select a user with `/weekly action:resetday user:@user date:YYYY-MM-DD`.');
+        if (!target) return interaction.editReply('⚠️ Select a user with `/competition action:resetday user:@user date:YYYY-MM-DD`.');
 
         const requestedDate = interaction.options.getString('date') || utcDateKey();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(requestedDate) || Number.isNaN(Date.parse(`${requestedDate}T00:00:00.000Z`))) {
@@ -2236,11 +2266,11 @@ async function handleWeeklyCommand(interaction) {
 
     if (action === 'deleteuser') {
         if (!await isAdmin(interaction.user.id)) {
-            return interaction.reply({ content: '❌ This command is restricted to weekly admins.', flags: MessageFlags.Ephemeral });
+            return interaction.reply({ content: '❌ This command is restricted to event admins.', flags: MessageFlags.Ephemeral });
         }
 
         const target = interaction.options.getUser('user');
-        if (!target) return interaction.editReply('⚠️ Select a user with `/weekly action:deleteuser user:@user`.');
+        if (!target) return interaction.editReply('⚠️ Select a user with `/competition action:deleteuser user:@user`.');
 
         await Promise.all([
             participantWriteChains.get(target.id)?.catch(() => { }),
@@ -2264,13 +2294,13 @@ async function handleWeeklyCommand(interaction) {
             if (key.startsWith(`${target.id}:`)) attemptWriteChains.delete(key);
         }
 
-        return interaction.editReply(`🗑️ Deleted <@${target.id}>’s weekly profile, leaderboard entry, all attempts, attempt/points history, reattempt flags, and personal used-question history (${removedAttempts} attempt records removed).`);
+        return interaction.editReply(`🗑️ Deleted <@${target.id}>’s profile, leaderboard entry, all attempts, attempt/points history, reattempt flags, and personal used-question history (${removedAttempts} attempt records removed).`);
     }
 
     if (action === 'end') {
         if (!await isAdmin(interaction.user.id)) {
             return interaction.editReply({
-                content: '❌ You are not authorized to manage the weekly competition.',
+                content: '❌ You are not authorized to manage the competition.',
                 embeds: [],
                 components: [],
             });
@@ -2278,18 +2308,21 @@ async function handleWeeklyCommand(interaction) {
 
         try {
             const state = await R.getState();
-            const winners = await R.getLeaderboard(10);
+            const finalPrizes = Array.isArray(state?.prizes)
+                ? state.prizes
+                : WEEKLY_CONFIG.fixedPayoutsMora;
+            const winners = await R.getLeaderboard(state?.winnerCount || WEEKLY_CONFIG.winnerCount);
 
             const summary = winners.length
                 ? winners.map((player, index) =>
-                    `${MEDALS[index]} <@${player.userId}> — **${PRIZES[index]} Mora** (${player.points} points)`
+                    `${MEDALS[index] || '🏅'} <@${player.userId}> — **${finalPrizes[index] ?? 0} Mora** (${player.points} points)`
                 ).join('\n')
                 : 'No participants scored points.';
 
             weeklyLogs.action(
                 'Final rewards calculated',
                 winners.map((player, index) =>
-                    `place=${index + 1} user=${player.userId} reward=${PRIZES[index]} Mora points=${player.points}`
+                    `place=${index + 1} user=${player.userId} reward=${finalPrizes[index] ?? 0} Mora points=${player.points}`
                 ).join(' | ') || 'no scored participants'
             );
 
@@ -2304,7 +2337,7 @@ async function handleWeeklyCommand(interaction) {
                 ...attemptWriteChains.values(),
             ].map(promise => promise.catch(() => { })));
 
-            // Completely delete all weekly quiz Redis data.
+            // Completely delete all competition Redis data.
             const deletedKeys = await R.clearWeeklyData();
 
             // Clear process-local data.
@@ -2316,24 +2349,24 @@ async function handleWeeklyCommand(interaction) {
             attemptWriteChains.clear();
 
             weeklyLogs.action(
-                'Weekly data completely cleared',
+                'Competition data completely cleared',
                 `Redis keys deleted=${deletedKeys}`
             );
 
             return interaction.editReply({
                 content:
-                    `🧹 **WEEKLY QUIZ COMPLETELY RESET!**\n\n` +
-                    `All weekly quiz data has been permanently cleared.\n\n` +
+                    `🧹 **WORLD QUIZ COMPLETELY RESET!**\n\n` +
+                    `All competition data has been permanently cleared.\n\n` +
                     `**Final Winners:**\n${summary}\n\n` +
                     `You can now start a fresh competition.`,
                 allowedMentions: { parse: [] },
             });
 
         } catch (error) {
-            console.error('[weekly] complete reset failed:', error);
+            console.error('[competition] complete reset failed:', error);
 
             return interaction.editReply(
-                '❌ Failed to completely clear weekly quiz data. Check the bot logs.'
+                '❌ Failed to completely clear competition data. Check the bot logs.'
             );
         }
     }

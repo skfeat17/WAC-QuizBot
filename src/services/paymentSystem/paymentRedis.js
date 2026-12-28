@@ -20,7 +20,7 @@ const MANUAL_ECONOMY_SOURCES = {
     "world-puzzle": "World Puzzle Event",
     crossword: "World Crossword Event",
     "flip-match": "World Flip & Match Event",
-    "live-events": "Weekly Live Event",
+    "live-events": "Live Event",
     salary: "Salary Payments",
     other: "Other Event",
 };

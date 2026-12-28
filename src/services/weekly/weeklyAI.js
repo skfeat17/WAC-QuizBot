@@ -1,5 +1,5 @@
 // weeklyAI.js
-// Generates fresh, very easy world-trivia questions for the shared WAC Weekly Quiz pool.
+// Generates fresh, very easy world-trivia questions for the shared WAC World Quiz pool.
 // Uses Redis history, duplicate checks, retries, and Gemini model fallback.
 
 require('dotenv').config();
@@ -142,7 +142,7 @@ clearly world-related, and not a rewording of a previously used fact.
         if (!isTemporaryAIError(error)) throw error;
 
         console.warn(
-            `[weekly] ${PRIMARY_MODEL} temporarily unavailable; trying ${FALLBACK_MODEL}.`
+            `[competition] ${PRIMARY_MODEL} temporarily unavailable; trying ${FALLBACK_MODEL}.`
         );
 
         const response = await ai.models.generateContent({
@@ -296,7 +296,7 @@ async function buildWeeklyPool(poolSize = DEFAULT_POOL_SIZE) {
         }
 
         console.log(
-            `[weekly] Generation attempt ${attempt}: ` +
+            `[competition] Generation attempt ${attempt}: ` +
             `${accepted.length}/${poolSize} unique world questions accepted.`
         );
     }

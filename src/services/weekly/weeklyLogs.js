@@ -1,6 +1,6 @@
 'use strict';
 
-const PREFIX = '[WEEKLY]';
+const PREFIX = '[COMPETITION]';
 
 function timestamp() {
     return new Date().toLocaleString('en-GB', {

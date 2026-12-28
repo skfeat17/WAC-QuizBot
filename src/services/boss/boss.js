@@ -1,5 +1,5 @@
 // Independent Boss Mode system.
-// Uses its own Redis namespace. Weekly Quiz data is untouched.
+// Uses its own Redis namespace. World Quiz data is untouched.
 
 const crypto = require('node:crypto');
 
@@ -112,7 +112,7 @@ function isAdmin(userId) { return hasCommandAccess('boss', userId); }
 function pickHardQuestion() {
     if (!HARD_QUESTIONS.length) {
         throw new Error(
-            'No valid hard questions found in weekly-questions-v5.json'
+            'The hard-question bank is empty.'
         );
     }
 
@@ -896,7 +896,7 @@ async function handleBossCommand(interaction) {
 
         if (!HARD_QUESTIONS.length) {
             return interaction.reply({
-                content: 'No valid hard questions were found. Check weekly-questions-v5.json.',
+                content: 'The hard-question bank is empty. Please check the question bank configuration.',
                 flags: MessageFlags.Ephemeral,
             });
         }
@@ -1038,7 +1038,7 @@ async function handleBossCommand(interaction) {
         });
 
         return interaction.reply({
-            content: '🧹 Boss Mode data has been cleared. Weekly Quiz data was not touched.',
+            content: '🧹 Boss Mode data has been cleared. World Quiz data was not touched.',
             flags: MessageFlags.Ephemeral,
         });
     }

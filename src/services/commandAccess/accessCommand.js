@@ -2,8 +2,10 @@ const { SlashCommandBuilder, MessageFlags } = require("discord.js");
 const { COMMAND_ACCESS } = require("./COMMAND_ACCESS");
 const { readPermissions, hasCommandAccess, updateCommandAccess } = require("./commandPermissions");
 
-const commandChoices = Object.keys(COMMAND_ACCESS).filter(name => name !== "access").map(name => ({ name, value: name }));
+const commandChoices = Object.keys(COMMAND_ACCESS).filter(name => name !== "access").map(name => ({ name: name === "weekly" ? "competition" : name, value: name }));
 const ACTIONS = ["grant", "revoke", "search", "list"];
+const permissionKey = name => name === "competition" ? "weekly" : name;
+const displayCommand = name => name === "weekly" ? "competition" : name;
 
 function accessCommand() {
     return new SlashCommandBuilder()
@@ -23,7 +25,7 @@ async function handleAccessCommand(interaction) {
     const action = interaction.options.getString("action", true);
     const selectedCommand = interaction.options.getString("command");
     const manualCommand = interaction.options.getString("command_name");
-    const command = manualCommand?.trim().replace(/^\/+/, "").toLowerCase() || selectedCommand;
+    const command = permissionKey(manualCommand?.trim().replace(/^\/+/, "").toLowerCase() || selectedCommand);
     const user = interaction.options.getUser("user");
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     try {
@@ -36,7 +38,7 @@ async function handleAccessCommand(interaction) {
                 const result = await updateCommandAccess(action, target, user.id);
                 if (result.changed) changedCount++;
             }
-            const targetLabel = command === "all" ? `all ${targets.length} commands` : `**/${command}**`;
+            const targetLabel = command === "all" ? `all ${targets.length} commands` : `**/${displayCommand(command)}**`;
             if (!changedCount) return interaction.editReply(`<@${user.id}> ${action === "grant" ? "already has" : "did not have"} access to ${targetLabel}.`);
             return interaction.editReply(`${action === "grant" ? "Granted" : "Revoked"} ${targetLabel} access for <@${user.id}>.`);
         }
@@ -44,14 +46,14 @@ async function handleAccessCommand(interaction) {
         if (action === "search" && !command && !user) return interaction.editReply("For **search**, provide a **user** or **command**.");
         const permissions = await readPermissions();
         if (user) {
-            const granted = Object.entries(permissions).filter(([, ids]) => (ids || []).map(String).includes(String(user.id))).map(([name]) => name);
+            const granted = Object.entries(permissions).filter(([, ids]) => (ids || []).map(String).includes(String(user.id))).map(([name]) => displayCommand(name));
             return interaction.editReply(granted.length ? `<@${user.id}> has access to:\n${granted.map(name => `• /${name}`).join("\n")}` : `<@${user.id}> has no command permissions.`);
         }
         if (command && command !== "all") {
             const ids = permissions[command] || [];
-            return interaction.editReply(ids.length ? `Users with **/${command}** access:\n${ids.map(id => `• <@${id}> — \`${id}\``).join("\n")}` : `No users currently have **/${command}** access.`);
+            return interaction.editReply(ids.length ? `Users with **/${displayCommand(command)}** access:\n${ids.map(id => `• <@${id}> — \`${id}\``).join("\n")}` : `No users currently have **/${displayCommand(command)}** access.`);
         }
-        const lines = Object.entries(permissions).filter(([name]) => command === "all" || name !== "access").map(([name, ids]) => `**/${name}** (${ids.length}): ${ids.map(id => `<@${id}>`).join(", ") || "none"}`);
+        const lines = Object.entries(permissions).filter(([name]) => command === "all" || name !== "access").map(([name, ids]) => `**/${displayCommand(name)}** (${ids.length}): ${ids.map(id => `<@${id}>`).join(", ") || "none"}`);
         return interaction.editReply(lines.join("\n").slice(0, 1900) || "No command permissions are configured.");
     } catch (error) {
         console.error("[ACCESS] Permission management failed:", error);

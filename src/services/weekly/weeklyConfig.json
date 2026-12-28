@@ -1,0 +1,10 @@
+{
+  "durationDays": 3,
+  "answerTimeSeconds": 15,
+  "winnerCount": 3,
+  "fixedPayoutsMora": [
+    250,
+    150,
+    100
+  ]
+}

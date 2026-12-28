@@ -1,4 +1,4 @@
-// All Discord embeds and interactive components used by the weekly quiz.
+// Discord embeds and interactive components for the World Quiz event.
 const {
     EmbedBuilder,
     ActionRowBuilder,
@@ -7,7 +7,13 @@ const {
 } = require('discord.js');
 const { createCanvas, loadImage } = require('canvas');
 
-const PRIZE_LINES = '🥇 1st — **700 <:mora:1503931162525962333>**\n🥈 2nd — **500 <:mora:1503931162525962333>**\n🥉 3rd — **400 <:mora:1503931162525962333>**\n🏅 4th — **350 <:mora:1503931162525962333>**\n🎖️ 5th — **300 <:mora:1503931162525962333>**\n🏅 6th — **250 <:mora:1503931162525962333>**\n🎖️ 7th — **200 <:mora:1503931162525962333>**\n🏅 8th — **150 <:mora:1503931162525962333>**\n🎖️ 9th — **100 <:mora:1503931162525962333>**\n🏅 10th — **50 <:mora:1503931162525962333>**';
+const DEFAULT_CONFIG = require('./weeklyConfig.json');
+const MEDALS = ['🥇', '🥈', '🥉'];
+function prizeLines(state) {
+    const prizes = state.prizes || [];
+    if (!prizes.length) return 'Prizes are calculated when the competition starts.';
+    return prizes.map((amount, index) => `${MEDALS[index] || '🏅'} ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} — **${amount} <:mora:1503931162525962333>**`).join('\n');
+}
 
 function participationEmbed(state, participantCount = 0) {
     const end = Math.floor(state.endsAt / 1000);
@@ -18,14 +24,14 @@ function participationEmbed(state, participantCount = 0) {
 
     return new EmbedBuilder()
         .setColor(0x3498DB)
-        .setTitle('🏆 WEEKLY WORLD QUIZ CHALLENGE')
+        .setTitle('🏆 WORLD QUIZ CHALLENGE')
         .setDescription(
             'Think you know the world? Take the challenge and compete for Mora!\n\n' +
             '**Click 🌎 Challenge to compete.**\n\n' +
-            '📖 Need help? Click **Rules & Guide** below to learn how the quiz works.',
+            '📖 Need help? Click **Guide** below to learn how the quiz works.',
         )
         .addFields(
-            { name: '🏆 Prizes', value: PRIZE_LINES, inline: true },
+            { name: `🏆 Prizes · ${state.winnerCount || DEFAULT_CONFIG.winnerCount} winners`, value: prizeLines(state), inline: true },
             { name: '🔄 Daily Reset', value: `<t:${nextReset}:t>`, inline: true },
             { name: '⏳ Competition Ends', value: `<t:${end}:F> (<t:${end}:R>)` },
         )
@@ -43,10 +49,9 @@ function participationComponents(disabled = false) {
             new ButtonBuilder().setCustomId('weekly:challenge').setLabel('Challenge').setEmoji('🌎').setStyle(ButtonStyle.Success).setDisabled(disabled),
             new ButtonBuilder().setCustomId('weekly:profile').setLabel('My Profile').setEmoji('👤').setStyle(ButtonStyle.Primary).setDisabled(disabled),
             new ButtonBuilder().setCustomId('weekly:leaderboard').setLabel('Leaderboard').setEmoji('🏆').setStyle(ButtonStyle.Secondary).setDisabled(disabled),
+            new ButtonBuilder().setCustomId('weekly:rules-guide').setLabel('Guide').setEmoji('📖').setStyle(ButtonStyle.Secondary),
         ),
-        new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('weekly:rules-guide').setLabel('Rules & Guide').setEmoji('📖').setStyle(ButtonStyle.Secondary),
-        ),
+
     ];
 }
 
@@ -54,14 +59,14 @@ function participationComponents(disabled = false) {
 function rulesGuideEmbed() {
     return new EmbedBuilder()
         .setColor(0x3498DB)
-        .setTitle('📖 WEEKLY WORLD QUIZ • RULES & GUIDE')
+        .setTitle('📖 WORLD QUIZ • RULES & GUIDE')
         .setDescription('Learn how to play, how points work, and how to compete fairly.')
         .addFields(
             {
                 name: '🌍 How the Quiz Works',
                 value: '• Play **5 questions** each day: 2 Easy, 2 Medium, and 1 Hard.\n' +
                     '• Topics include geography, history, landmarks, food, language, and more.\n' +
-                    '• You have **15 seconds** to answer each question. The timer starts when the question appears.\n' +
+                    '• Answer time per question is set for each competition. The timer starts when the question appears.\n' +
                     '• You can complete one regular daily challenge per UTC day.',
             },
             {
@@ -80,8 +85,8 @@ function rulesGuideEmbed() {
             },
             {
                 name: '🏆 Competition & Prizes',
-                value: '• Points accumulate on the weekly leaderboard.\n' +
-                    'Top 10 rewards: 🥇 **700 <:mora:1503931162525962333>** · 🥈 **500 <:mora:1503931162525962333>** · 🥉 **400 <:mora:1503931162525962333>** · 🏅 **350 <:mora:1503931162525962333>** · 🎖️ **300 <:mora:1503931162525962333>** · 🏅 **250 <:mora:1503931162525962333>** · 🎖️ **200 <:mora:1503931162525962333>** · 🏅 **150 <:mora:1503931162525962333>** · 🎖️ **100 <:mora:1503931162525962333>** · 🏅 **50 <:mora:1503931162525962333>**.\n' +
+                value: '• Points accumulate on the leaderboard.\n' +
+                    'Prize places and fixed Mora payouts are configured for each competition.\n' +
                     '• Play fairly; do not exploit bugs or interfere with other players.',
             },
         )
@@ -93,16 +98,16 @@ function challengeReadyEmbed() {
         .setColor(0x5865F2)
         .setTitle('⚔️ READY FOR TODAY’S CHALLENGE?')
         .setDescription(
-            'Are you ready to take **today’s Weekly World Quiz Challenge**?\n\n' +
+            'Are you ready to take **today’s World Quiz Challenge**?\n\n' +
             '📝 **5 questions:** 2 Easy, 2 Medium, 1 Hard\n' +
             '🌍 Categories: Geography, History, Landmarks, Food, and Language\n' +
-            '⏱️ **15 seconds per question**\n' +
+            '⏱️ **Configured time limit per question**\n' +
             '⚡ Correct points and ❌ incorrect penalties both scale with difficulty:\n' +
             '🟢 Easy ×1 • 🟡 Medium ×1.5 • 🔴 Hard ×2\n' +
             '⏰ Timeout: **0 points**\n\n' +
             'You can attempt the challenge once per UTC day. Ready to begin?',
         )
-        .setFooter({ text: 'Your weekly score updates as you answer.' });
+        .setFooter({ text: 'Your score updates as you answer.' });
 }
 
 function challengeReadyComponents() {
@@ -179,13 +184,13 @@ async function profileCardBuffer({ user, participant, rank, participantCount, to
 
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = '#f2f3f6'; ctx.font = 'bold 42px Sans'; ctx.fillText(name, 218, 112);
-    ctx.fillStyle = '#aeb5c1'; ctx.font = 'bold 18px Sans'; ctx.fillText('🌍 WEEKLY WORLD QUIZ  •  PLAYER PROFILE', 220, 150);
+    ctx.fillStyle = '#aeb5c1'; ctx.font = 'bold 18px Sans'; ctx.fillText('🌍 WORLD QUIZ  •  PLAYER PROFILE', 220, 150);
     ctx.textAlign = 'right'; ctx.fillStyle = '#efc65e'; ctx.font = 'bold 16px Sans'; ctx.fillText('PLAYER OVERVIEW', 1028, 91);
     ctx.fillStyle = '#a3aab6'; ctx.font = '16px Sans'; ctx.fillText('Your progress at a glance', 1028, 119);
 
     // Three prominent headline metrics.
-    drawCard(ctx, 68, 218, 300, 156, '🏆 WEEKLY RANK', rankText, '#efc65e', rankSub);
-    drawCard(ctx, 400, 218, 300, 156, '✨ TOTAL POINTS', points.toLocaleString(), '#f1f2f5', 'Your accumulated weekly score');
+    drawCard(ctx, 68, 218, 300, 156, '🏆 RANK', rankText, '#efc65e', rankSub);
+    drawCard(ctx, 400, 218, 300, 156, '✨ TOTAL POINTS', points.toLocaleString(), '#f1f2f5', 'Your accumulated score');
     drawCard(ctx, 732, 218, 300, 156, '🔥 CURRENT STREAK', `${streak} ${streak === 1 ? 'DAY' : 'DAYS'}`, '#efc65e', 'Consecutive challenge days');
 
     // Performance panel — left; daily progress panel — right.
@@ -254,7 +259,7 @@ function profileComponents() {
 }
 
 function profileMenuEmbed() {
-    return new EmbedBuilder().setColor(0x5865F2).setTitle('👤 MY WEEKLY PROFILE').setDescription('View your weekly stats, make up missed challenges, reattempt today, or review your histories.');
+    return new EmbedBuilder().setColor(0x5865F2).setTitle('👤 MY PROFILE').setDescription('View your stats, make up missed challenges, reattempt today, or review your histories.');
 }
 
 function leaderboardEmbed(state, rows, participantCount, participatedToday = new Set()) {
@@ -269,7 +274,7 @@ function leaderboardEmbed(state, rows, participantCount, participatedToday = new
 
     return new EmbedBuilder()
         .setColor(0xF1C40F)
-        .setTitle('🏆 WEEKLY WORLD QUIZ • TOP 10')
+        .setTitle('🏆 WORLD QUIZ • TOP 10')
         .setDescription(
             `**Status:** ${status}\n**Competition ends:** <t:${end}:F>\n\n` +
             `${board}\n\n🟢 Participated today  •  🔴 Not participated yet`
@@ -286,7 +291,7 @@ function leaderboardEmbed(state, rows, participantCount, participatedToday = new
 // QUESTION EMBED
 // --------------------------------------------------
 
-function questionEmbed(question, index, total, deadlineMs) {
+function questionEmbed(question, index, total, deadlineMs, answerTimeSeconds = 15) {
     const deadline = Math.floor(deadlineMs / 1000);
     const difficulty = String(question.difficulty || 'easy').toLowerCase();
     const multiplier = ({ easy: '×1', medium: '×1.5', hard: '×2' })[difficulty] || '×1';
@@ -294,13 +299,13 @@ function questionEmbed(question, index, total, deadlineMs) {
 
  return new EmbedBuilder()
     .setColor(0x5865F2)
-    .setTitle(`🌍 Weekly World Quiz • Question ${index + 1}/${total}`)
+    .setTitle(`🌍 World Quiz • Question ${index + 1}/${total}`)
     .setDescription(
         `### ${question.question}\n\n\n` +
         `\n⏳ **Time Remaining:** <t:${deadline}:R>\n` +
         `🎯 **Difficulty:** ${difficulty.toUpperCase()} (${multiplier})`
     )
-    .setFooter({ text: '⏱️ You have 15 seconds to answer!' });
+    .setFooter({ text: `⏱️ You have ${answerTimeSeconds} seconds to answer!` });
 }
 
 // --------------------------------------------------
@@ -375,9 +380,9 @@ function resultEmbed(attempt, participant, rank, rankingsHidden = false) {
             `**Challenge Total (with bonus):** ${Number(attempt.points) || 0} points`,
             '',
             `**Your Ranking:** ${rankingsHidden ? '🔒 Sealed' : (rank ? `#${rank}` : 'Unranked')}`,
-            `**Weekly Total (including bonuses):** ${Number(participant?.points) || 0} points`,
+            `**Total (including bonuses):** ${Number(participant?.points) || 0} points`,
         ].join('\n'))
-        .setFooter({ text: 'Your weekly total includes any streak bonuses earned.' })
+        .setFooter({ text: 'Your total includes any streak bonuses earned.' })
         .setTimestamp();
 }
 
@@ -394,7 +399,7 @@ function rankingSealedEmbed() {
             'Individual rankings are hidden until the official results announcement.',
             'No spoilers — let the suspense continue!',
         ].join('\\n'))
-        .setFooter({ text: 'Weekly World Quiz • Official Results Awaited' })
+        .setFooter({ text: 'World Quiz • Official Results Awaited' })
         .setTimestamp();
 }
 
@@ -403,13 +408,13 @@ function leaderboardSealedEmbed() {
         .setColor(0xF1C40F)
         .setTitle('🤫 THE LEADERBOARD IS SEALED!')
         .setDescription([
-            'The weekly standings are currently confidential.',
+            'The standings are currently confidential.',
             '',
             '🏆 No leaderboard previews. No individual rankings. No spoilers.',
             '',
             'All results will be revealed during the official announcement.',
         ].join('\\n'))
-        .setFooter({ text: 'Weekly World Quiz • Rankings Temporarily Hidden' })
+        .setFooter({ text: 'World Quiz • Rankings Temporarily Hidden' })
         .setTimestamp();
 }
 

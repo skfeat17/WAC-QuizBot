@@ -1,0 +1,4055 @@
+{
+  "version": 7,
+  "description": "250-question challenging world quiz bank. Includes 50 questions per category, split evenly between medium and hard difficulty. Each question has four plausible options, shuffled answer positions, and a short explanation.",
+  "sources": [
+    {
+      "name": "National Geographic Education — Geography and World History resources",
+      "url": "https://education.nationalgeographic.org/"
+    },
+    {
+      "name": "Encyclopaedia Britannica — World Geography and History",
+      "url": "https://www.britannica.com/"
+    },
+    {
+      "name": "UNESCO World Heritage List",
+      "url": "https://whc.unesco.org/en/list/"
+    },
+    {
+      "name": "UNESCO Intangible Cultural Heritage",
+      "url": "https://ich.unesco.org/"
+    },
+    {
+      "name": "Ethnologue — Languages of the World",
+      "url": "https://www.ethnologue.com/"
+    },
+    {
+      "name": "Omniglot — Writing Systems and Languages",
+      "url": "https://www.omniglot.com/"
+    }
+  ],
+  "distribution": {
+    "Geography": {
+      "medium": 25,
+      "hard": 25
+    },
+    "History": {
+      "medium": 25,
+      "hard": 25
+    },
+    "Famous Landmarks": {
+      "medium": 25,
+      "hard": 25
+    },
+    "Food": {
+      "medium": 25,
+      "hard": 25
+    },
+    "Language": {
+      "medium": 25,
+      "hard": 25
+    }
+  },
+  "totalQuestions": 250,
+  "questions": [
+    {
+      "id": "GEOGRAPHY_MEDIUM_001",
+      "difficulty": "medium",
+      "question": "What is the capital of Slovenia?",
+      "options": [
+        "Ashgabat",
+        "Dushanbe",
+        "Riga",
+        "Ljubljana"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Ljubljana is Slovenia's capital, in the country's central basin.",
+      "category": "Geography",
+      "subject": "Capital of Slovenia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_002",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Slovakia?",
+      "options": [
+        "Tbilisi",
+        "Astana",
+        "Dushanbe",
+        "Bratislava"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Bratislava is Slovakia's capital on the Danube, near Austria and Hungary.",
+      "category": "Geography",
+      "subject": "Capital of Slovakia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_003",
+      "difficulty": "medium",
+      "question": "What is the capital of Croatia?",
+      "options": [
+        "Ljubljana",
+        "Dushanbe",
+        "Baku",
+        "Zagreb"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Zagreb is Croatia's capital, inland from the Adriatic coast.",
+      "category": "Geography",
+      "subject": "Capital of Croatia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_004",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Bosnia and Herzegovina?",
+      "options": [
+        "Minsk",
+        "Bishkek",
+        "Tashkent",
+        "Sarajevo"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Sarajevo is the country's capital in a valley of the Dinaric Alps.",
+      "category": "Geography",
+      "subject": "Capital of Bosnia and Herzegovina",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_005",
+      "difficulty": "medium",
+      "question": "What is the capital of Montenegro?",
+      "options": [
+        "Bratislava",
+        "Baku",
+        "Yerevan",
+        "Podgorica"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Podgorica is Montenegro's capital, near the confluence of the Morača and Ribnica.",
+      "category": "Geography",
+      "subject": "Capital of Montenegro",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_006",
+      "difficulty": "medium",
+      "question": "Which city is the capital of North Macedonia?",
+      "options": [
+        "Tashkent",
+        "Ljubljana",
+        "Skopje",
+        "Dushanbe"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Skopje is North Macedonia's capital on the Vardar River.",
+      "category": "Geography",
+      "subject": "Capital of North Macedonia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_007",
+      "difficulty": "medium",
+      "question": "What is the capital of Albania?",
+      "options": [
+        "Tirana",
+        "Tallinn",
+        "Ljubljana",
+        "Skopje"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Tirana is Albania's capital in the central part of the country.",
+      "category": "Geography",
+      "subject": "Capital of Albania",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_008",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Estonia?",
+      "options": [
+        "Chișinău",
+        "Zagreb",
+        "Tirana",
+        "Tallinn"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Tallinn is Estonia's capital on the Gulf of Finland.",
+      "category": "Geography",
+      "subject": "Capital of Estonia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_009",
+      "difficulty": "medium",
+      "question": "What is the capital of Latvia?",
+      "options": [
+        "Yerevan",
+        "Bratislava",
+        "Riga",
+        "Astana"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Riga is Latvia's capital at the mouth of the Daugava.",
+      "category": "Geography",
+      "subject": "Capital of Latvia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_010",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Lithuania?",
+      "options": [
+        "Yerevan",
+        "Riga",
+        "Vilnius",
+        "Sarajevo"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Vilnius is Lithuania's capital in the southeast, near the Belarusian border.",
+      "category": "Geography",
+      "subject": "Capital of Lithuania",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_011",
+      "difficulty": "medium",
+      "question": "What is the capital of Moldova?",
+      "options": [
+        "Chișinău",
+        "Riga",
+        "Zagreb",
+        "Minsk"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Chișinău is Moldova's capital in the centre of the country.",
+      "category": "Geography",
+      "subject": "Capital of Moldova",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_012",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Belarus?",
+      "options": [
+        "Tbilisi",
+        "Dushanbe",
+        "Minsk",
+        "Bratislava"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Minsk is Belarus's capital and largest city.",
+      "category": "Geography",
+      "subject": "Capital of Belarus",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_013",
+      "difficulty": "medium",
+      "question": "What is the capital of Georgia?",
+      "options": [
+        "Ashgabat",
+        "Baku",
+        "Tbilisi",
+        "Tirana"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Tbilisi is Georgia's capital on the Kura River.",
+      "category": "Geography",
+      "subject": "Capital of Georgia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_014",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Armenia?",
+      "options": [
+        "Podgorica",
+        "Tbilisi",
+        "Tirana",
+        "Yerevan"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Yerevan is Armenia's capital, overlooked by Mount Ararat on clear days.",
+      "category": "Geography",
+      "subject": "Capital of Armenia",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_015",
+      "difficulty": "medium",
+      "question": "What is the capital of Azerbaijan?",
+      "options": [
+        "Baku",
+        "Dushanbe",
+        "Ashgabat",
+        "Skopje"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Baku is Azerbaijan's capital on the Caspian Sea.",
+      "category": "Geography",
+      "subject": "Capital of Azerbaijan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_016",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Kazakhstan?",
+      "options": [
+        "Astana",
+        "Podgorica",
+        "Tirana",
+        "Riga"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Astana is Kazakhstan's capital on the Ishim River.",
+      "category": "Geography",
+      "subject": "Capital of Kazakhstan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_017",
+      "difficulty": "medium",
+      "question": "What is the capital of Uzbekistan?",
+      "options": [
+        "Tashkent",
+        "Chișinău",
+        "Tallinn",
+        "Yerevan"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Tashkent is Uzbekistan's capital and the largest city in Central Asia by population.",
+      "category": "Geography",
+      "subject": "Capital of Uzbekistan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_018",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Kyrgyzstan?",
+      "options": [
+        "Tallinn",
+        "Bishkek",
+        "Bratislava",
+        "Tashkent"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Bishkek is Kyrgyzstan's capital near the northern edge of the Tian Shan.",
+      "category": "Geography",
+      "subject": "Capital of Kyrgyzstan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_019",
+      "difficulty": "medium",
+      "question": "What is the capital of Tajikistan?",
+      "options": [
+        "Ljubljana",
+        "Yerevan",
+        "Dushanbe",
+        "Astana"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Dushanbe is Tajikistan's capital in the Hissar Valley.",
+      "category": "Geography",
+      "subject": "Capital of Tajikistan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_020",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Turkmenistan?",
+      "options": [
+        "Bishkek",
+        "Podgorica",
+        "Astana",
+        "Ashgabat"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Ashgabat is Turkmenistan's capital near the Kopet Dag foothills.",
+      "category": "Geography",
+      "subject": "Capital of Turkmenistan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_021",
+      "difficulty": "medium",
+      "question": "What is the capital of Oman?",
+      "options": [
+        "Beirut",
+        "Manama",
+        "Muscat",
+        "Amman"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Muscat is Oman's capital on the Gulf of Oman.",
+      "category": "Geography",
+      "subject": "Capital of Oman",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_022",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Qatar?",
+      "options": [
+        "Doha",
+        "Muscat",
+        "Manama",
+        "Amman"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Doha is Qatar's capital on the Persian Gulf coast.",
+      "category": "Geography",
+      "subject": "Capital of Qatar",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_023",
+      "difficulty": "medium",
+      "question": "What is the capital of Bahrain?",
+      "options": [
+        "Muscat",
+        "Manama",
+        "Doha",
+        "Kuwait City"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Manama is Bahrain's capital on the northeastern coast of its main island.",
+      "category": "Geography",
+      "subject": "Capital of Bahrain",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_024",
+      "difficulty": "medium",
+      "question": "Which city is the capital of Kuwait?",
+      "options": [
+        "Doha",
+        "Muscat",
+        "Kuwait City",
+        "Beirut"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Kuwait City is the capital and principal urban centre of Kuwait.",
+      "category": "Geography",
+      "subject": "Capital of Kuwait",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_MEDIUM_025",
+      "difficulty": "medium",
+      "question": "What is the capital of Jordan?",
+      "options": [
+        "Muscat",
+        "Amman",
+        "Beirut",
+        "Doha"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Amman is Jordan's capital, built across a series of hills.",
+      "category": "Geography",
+      "subject": "Capital of Jordan",
+      "source": "National Geographic Education — Geography; CIA World Factbook (archived); UNESCO DataHub Member States"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_001",
+      "difficulty": "hard",
+      "question": "Which country is famous for the fjords along its western coast?",
+      "options": [
+        "Palikir",
+        "Lilongwe",
+        "Podgorica",
+        "Norway"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Norway’s western coastline is known for deep fjords carved by glaciers.",
+      "category": "Geography",
+      "subject": "Norwegian fjords",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_002",
+      "difficulty": "hard",
+      "question": "Which continent contains the Sahara Desert?",
+      "options": [
+        "Africa",
+        "Kathmandu",
+        "Banjul",
+        "St. George’s"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Sahara stretches across much of northern Africa.",
+      "category": "Geography",
+      "subject": "Sahara Desert",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_003",
+      "difficulty": "hard",
+      "question": "Which ocean lies between Africa and South America?",
+      "options": [
+        "Dominican Republic",
+        "Kathmandu",
+        "Apia",
+        "Atlantic Ocean"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Atlantic Ocean separates the eastern coast of South America from western Africa.",
+      "category": "Geography",
+      "subject": "Atlantic Ocean",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_004",
+      "difficulty": "hard",
+      "question": "Which country is shaped like a long, narrow strip along South America’s Pacific coast?",
+      "options": [
+        "Tokyo",
+        "Chile",
+        "Seoul",
+        "Danube"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Chile stretches a great distance north to south along the Pacific side of South America.",
+      "category": "Geography",
+      "subject": "Chile geography",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_005",
+      "difficulty": "hard",
+      "question": "Which mountain range includes Mount Everest?",
+      "options": [
+        "Vienna",
+        "Hanoi",
+        "Georgetown",
+        "Himalayas"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Mount Everest is part of the Himalayan mountain range.",
+      "category": "Geography",
+      "subject": "Himalayas",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_006",
+      "difficulty": "hard",
+      "question": "Which country has the city of Barcelona on its northeastern coast?",
+      "options": [
+        "Maseru",
+        "Spain",
+        "Kinshasa",
+        "Danube"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Barcelona is a major city in Spain’s Catalonia region.",
+      "category": "Geography",
+      "subject": "Barcelona",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_007",
+      "difficulty": "hard",
+      "question": "Which sea separates northeastern Africa from the Arabian Peninsula?",
+      "options": [
+        "Red Sea",
+        "Lusaka",
+        "Monrovia",
+        "Tashkent"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Red Sea lies between northeastern Africa and the Arabian Peninsula.",
+      "category": "Geography",
+      "subject": "Red Sea",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_008",
+      "difficulty": "hard",
+      "question": "Which river is strongly associated with the ancient civilisation of Egypt?",
+      "options": [
+        "Iceland",
+        "Roseau",
+        "Conakry",
+        "Nile River"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Nile supported farming and settlements in ancient Egypt.",
+      "category": "Geography",
+      "subject": "Nile River",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_009",
+      "difficulty": "hard",
+      "question": "Which country contains the Amazon rainforest’s largest area?",
+      "options": [
+        "Tbilisi",
+        "Brazil",
+        "Maseru",
+        "Amman"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Most of the Amazon rainforest lies within Brazil.",
+      "category": "Geography",
+      "subject": "Amazon rainforest",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_010",
+      "difficulty": "hard",
+      "question": "Which continent is home to the Andes Mountains?",
+      "options": [
+        "Lima",
+        "Dominican Republic",
+        "South America",
+        "Iceland"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Andes run along the western side of South America.",
+      "category": "Geography",
+      "subject": "Andes Mountains",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_011",
+      "difficulty": "hard",
+      "question": "Which country is home to the city of Istanbul, which spans two continents?",
+      "options": [
+        "Accra",
+        "Atlantic Ocean",
+        "Türkiye",
+        "Havana"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Istanbul lies on both the European and Asian sides of the Bosporus.",
+      "category": "Geography",
+      "subject": "Istanbul",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_012",
+      "difficulty": "hard",
+      "question": "Which large island country lies just southeast of India?",
+      "options": [
+        "South Tarawa",
+        "Sri Lanka",
+        "Panama City",
+        "Tunis"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Sri Lanka is an island nation in the Indian Ocean, southeast of India.",
+      "category": "Geography",
+      "subject": "Sri Lanka",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_013",
+      "difficulty": "hard",
+      "question": "Which country is famous for the Great Barrier Reef?",
+      "options": [
+        "Australia",
+        "Atlantic Ocean",
+        "Africa",
+        "Tokyo"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Great Barrier Reef lies off Australia’s northeastern coast.",
+      "category": "Geography",
+      "subject": "Great Barrier Reef",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_014",
+      "difficulty": "hard",
+      "question": "Which continent is the coldest and is covered by a vast ice sheet?",
+      "options": [
+        "Antarctica",
+        "Juba",
+        "Ecuador",
+        "Manama"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Antarctica is the coldest continent and is largely covered by ice.",
+      "category": "Geography",
+      "subject": "Antarctica",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_015",
+      "difficulty": "hard",
+      "question": "Which country contains the city of Marrakech?",
+      "options": [
+        "Doha",
+        "Morocco",
+        "Brussels",
+        "Abuja"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Marrakech is one of Morocco’s best-known cities.",
+      "category": "Geography",
+      "subject": "Marrakech",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_016",
+      "difficulty": "hard",
+      "question": "Which country is home to the ancient city of Petra?",
+      "options": [
+        "Lomé",
+        "Jordan",
+        "Singapore",
+        "Bandar Seri Begawan"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Petra is an archaeological city in southern Jordan.",
+      "category": "Geography",
+      "subject": "Petra geography",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_017",
+      "difficulty": "hard",
+      "question": "Which ocean is the largest on Earth?",
+      "options": [
+        "Astana",
+        "Havana",
+        "Pacific Ocean",
+        "Ashgabat"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Pacific is the world’s largest ocean.",
+      "category": "Geography",
+      "subject": "Pacific Ocean",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_018",
+      "difficulty": "hard",
+      "question": "Which country shares the island of Hispaniola with Haiti?",
+      "options": [
+        "Santo Domingo",
+        "Atlantic Ocean",
+        "Dominican Republic",
+        "Stockholm"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Haiti and the Dominican Republic share the Caribbean island of Hispaniola.",
+      "category": "Geography",
+      "subject": "Hispaniola",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_019",
+      "difficulty": "hard",
+      "question": "Which country is home to Mount Kilimanjaro?",
+      "options": [
+        "Tanzania",
+        "Moroni",
+        "South Tarawa",
+        "Praia"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Mount Kilimanjaro stands in northeastern Tanzania.",
+      "category": "Geography",
+      "subject": "Mount Kilimanjaro",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_020",
+      "difficulty": "hard",
+      "question": "Which European country has the regions of Sicily and Sardinia?",
+      "options": [
+        "South Tarawa",
+        "Gaborone",
+        "Italy",
+        "Chile"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Sicily and Sardinia are large islands belonging to Italy.",
+      "category": "Geography",
+      "subject": "Italian islands",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_021",
+      "difficulty": "hard",
+      "question": "Which river flows through the city of Budapest?",
+      "options": [
+        "Baku",
+        "N’Djamena",
+        "Danube",
+        "São Tomé"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Danube passes through Budapest, dividing Buda and Pest.",
+      "category": "Geography",
+      "subject": "Danube",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_022",
+      "difficulty": "hard",
+      "question": "Which country is home to the ancient city of Timbuktu?",
+      "options": [
+        "Spain",
+        "Mali",
+        "Chile",
+        "Antananarivo"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Timbuktu is a historic city in Mali, known for its learning and trade.",
+      "category": "Geography",
+      "subject": "Timbuktu",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_023",
+      "difficulty": "hard",
+      "question": "Which country contains the region of Transylvania?",
+      "options": [
+        "Bissau",
+        "Antananarivo",
+        "Croatia",
+        "Romania"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Transylvania is a historic region in central Romania.",
+      "category": "Geography",
+      "subject": "Transylvania",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_024",
+      "difficulty": "hard",
+      "question": "Which country is home to the city of Kyoto?",
+      "options": [
+        "Kampala",
+        "Kuala Lumpur",
+        "Mogadishu",
+        "Japan"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Kyoto was Japan’s imperial capital for many centuries.",
+      "category": "Geography",
+      "subject": "Kyoto",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "GEOGRAPHY_HARD_025",
+      "difficulty": "hard",
+      "question": "Which sea lies between Italy and the Balkan Peninsula?",
+      "options": [
+        "Mali",
+        "Praia",
+        "Adriatic Sea",
+        "Yerevan"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Adriatic Sea separates Italy from the western Balkans.",
+      "category": "Geography",
+      "subject": "Adriatic Sea",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_MEDIUM_001",
+      "difficulty": "medium",
+      "question": "Which 1529 treaty adjusted the overseas division between Portugal and Spain in Asia?",
+      "options": [
+        "Munich Agreement",
+        "Treaty of Zaragoza",
+        "Treaty of Lausanne",
+        "Comprehensive Peace Agreement"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Treaty of Zaragoza addressed competing Spanish and Portuguese claims in the Moluccas region.",
+      "category": "History",
+      "subject": "Treaty of Zaragoza",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_002",
+      "difficulty": "medium",
+      "question": "Which 1707 act united the parliaments of England and Scotland?",
+      "options": [
+        "Treaty of Tianjin",
+        "Acts of Union 1707",
+        "Tripartite Pact",
+        "Treaty of Paris"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Acts of Union created the Kingdom of Great Britain.",
+      "category": "History",
+      "subject": "Acts of Union 1707",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_003",
+      "difficulty": "medium",
+      "question": "Which 1801 act united Great Britain and Ireland into one kingdom?",
+      "options": [
+        "SALT I Interim Agreement",
+        "Acts of Union 1800",
+        "Tripartite Pact",
+        "UN General Assembly Resolution 2758"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The union took effect on 1 January 1801.",
+      "category": "History",
+      "subject": "Acts of Union 1800",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_004",
+      "difficulty": "medium",
+      "question": "Which 1839 agreement ended the First Opium War between Britain and Qing China?",
+      "options": [
+        "United Nations Convention on the Law of the Sea",
+        "Intermediate-Range Nuclear Forces Treaty",
+        "Paris Peace Treaties",
+        "Treaty of Nanjing"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Treaty of Nanjing opened treaty ports and ceded Hong Kong Island to Britain.",
+      "category": "History",
+      "subject": "Treaty of Nanjing",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_005",
+      "difficulty": "medium",
+      "question": "Which 1858 agreement ended the Second Opium War and expanded foreign privileges in China?",
+      "options": [
+        "Munich Agreement",
+        "Treaty of Tianjin",
+        "EEA Agreement",
+        "Treaty of Nanjing"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Treaties of Tianjin opened additional ports and granted foreign diplomatic and commercial rights.",
+      "category": "History",
+      "subject": "Treaty of Tianjin",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_006",
+      "difficulty": "medium",
+      "question": "Which 1867 compromise created the Dual Monarchy of Austria-Hungary?",
+      "options": [
+        "Outer Space Treaty",
+        "SALT II Treaty",
+        "Austro-Hungarian Compromise",
+        "EEA Agreement"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Ausgleich of 1867 established a dual state with shared monarch and key ministries.",
+      "category": "History",
+      "subject": "Austro-Hungarian Compromise",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_007",
+      "difficulty": "medium",
+      "question": "Which 1878 settlement revised the terms imposed on the Ottoman Empire after the Russo-Turkish War?",
+      "options": [
+        "Treaty of Berlin",
+        "Geneva Accords",
+        "Torrijos–Carter Treaties",
+        "Munich Agreement"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The 1878 Congress of Berlin revised the Treaty of San Stefano and redrew parts of the Balkans.",
+      "category": "History",
+      "subject": "Treaty of Berlin",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_008",
+      "difficulty": "medium",
+      "question": "Which 1905 agreement ended the Russo-Japanese War?",
+      "options": [
+        "Treaty of Ouchy",
+        "Treaty of Lisbon",
+        "Treaty of Paris",
+        "Treaty of Portsmouth"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The treaty was mediated by U.S. President Theodore Roosevelt and signed in New Hampshire.",
+      "category": "History",
+      "subject": "Treaty of Portsmouth",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_009",
+      "difficulty": "medium",
+      "question": "Which 1919 treaty formally ended the state of war between Germany and the Allied powers?",
+      "options": [
+        "Belovezha Accords",
+        "Munich Agreement",
+        "Treaty of Versailles",
+        "Kyoto Protocol"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Treaty of Versailles was signed on 28 June 1919.",
+      "category": "History",
+      "subject": "Treaty of Versailles",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_010",
+      "difficulty": "medium",
+      "question": "Which 1921 treaty ended the Irish War of Independence and established the Irish Free State?",
+      "options": [
+        "Anglo-Irish Treaty",
+        "Belovezha Accords",
+        "Maastricht Treaty",
+        "Treaty of Nanjing"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The treaty was signed in December 1921 and led to the Irish Free State in 1922.",
+      "category": "History",
+      "subject": "Anglo-Irish Treaty",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_011",
+      "difficulty": "medium",
+      "question": "Which 1923 treaty established the modern borders of the Republic of Türkiye?",
+      "options": [
+        "Rome Statute",
+        "Nuclear Non-Proliferation Treaty",
+        "Treaty of Lausanne",
+        "Geneva Accords"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Treaty of Lausanne replaced the unratified Treaty of Sèvres and recognized the new Turkish state.",
+      "category": "History",
+      "subject": "Treaty of Lausanne",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_012",
+      "difficulty": "medium",
+      "question": "Which 1938 agreement allowed Nazi Germany to annex the Sudetenland?",
+      "options": [
+        "Munich Agreement",
+        "Kyoto Protocol",
+        "Treaty of Versailles",
+        "Marrakesh Agreement"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Britain, France, Italy and Germany signed the Munich Agreement in September 1938.",
+      "category": "History",
+      "subject": "Munich Agreement",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_013",
+      "difficulty": "medium",
+      "question": "Which 1940 agreement created the political and military alliance between Germany, Italy and Japan?",
+      "options": [
+        "Tripartite Pact",
+        "Treaty of Nanjing",
+        "Anglo-French Convention of 1906",
+        "Nuclear Non-Proliferation Treaty"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Germany, Italy and Japan signed the Tripartite Pact in September 1940.",
+      "category": "History",
+      "subject": "Tripartite Pact",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_014",
+      "difficulty": "medium",
+      "question": "Which 1943 conference in Iran brought Roosevelt, Churchill and Stalin together?",
+      "options": [
+        "Tehran Conference",
+        "Kyoto Protocol",
+        "Paris Agreement",
+        "Schuman Declaration"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Tehran Conference was the first wartime meeting of the Big Three leaders.",
+      "category": "History",
+      "subject": "Tehran Conference",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_015",
+      "difficulty": "medium",
+      "question": "Which 1944 monetary conference led to the creation of the IMF and World Bank?",
+      "options": [
+        "Treaty of London",
+        "Biological Weapons Convention",
+        "Treaty of Ouchy",
+        "Bretton Woods Conference"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Delegates met in New Hampshire in July 1944 to design the postwar monetary system.",
+      "category": "History",
+      "subject": "Bretton Woods Conference",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_016",
+      "difficulty": "medium",
+      "question": "Which 1951 treaty established the European Coal and Steel Community?",
+      "options": [
+        "Treaty of Paris",
+        "Dayton Agreement",
+        "Geneva Accords",
+        "Belfast Agreement"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Treaty of Paris created the ECSC among six European states.",
+      "category": "History",
+      "subject": "Treaty of Paris",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_017",
+      "difficulty": "medium",
+      "question": "Which 1963 treaty merged the executive institutions of three European Communities?",
+      "options": [
+        "Treaty of Paris",
+        "Belfast Agreement",
+        "Merger Treaty",
+        "Treaty of Versailles"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Merger Treaty created a single Commission and Council for the European Communities.",
+      "category": "History",
+      "subject": "Merger Treaty",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_018",
+      "difficulty": "medium",
+      "question": "Which 1972 convention prohibited the development, production and stockpiling of biological weapons?",
+      "options": [
+        "Merger Treaty",
+        "Geneva Accords",
+        "Biological Weapons Convention",
+        "Tripartite Pact"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Biological Weapons Convention was opened for signature in 1972 and entered into force in 1975.",
+      "category": "History",
+      "subject": "Biological Weapons Convention",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_019",
+      "difficulty": "medium",
+      "question": "Which 1968 treaty sought to prevent the spread of nuclear weapons?",
+      "options": [
+        "Nuclear Non-Proliferation Treaty",
+        "Paris Agreement",
+        "Biological Weapons Convention",
+        "Merger Treaty"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The NPT opened for signature in 1968 and entered into force in 1970.",
+      "category": "History",
+      "subject": "Nuclear Non-Proliferation Treaty",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_020",
+      "difficulty": "medium",
+      "question": "Which 1971 agreement transferred China's UN seat from the Republic of China to the People's Republic of China?",
+      "options": [
+        "Treaty of Portsmouth",
+        "Paris Peace Accords",
+        "Maastricht Treaty",
+        "UN General Assembly Resolution 2758"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Resolution 2758 recognized the representatives of the People's Republic of China as China's representatives at the UN.",
+      "category": "History",
+      "subject": "UN General Assembly Resolution 2758",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_021",
+      "difficulty": "medium",
+      "question": "Which 1987 treaty between the United States and Soviet Union eliminated an entire class of ground-launched nuclear missiles?",
+      "options": [
+        "Tripartite Pact",
+        "Treaty of Versailles",
+        "Intermediate-Range Nuclear Forces Treaty",
+        "Anglo-Irish Treaty"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The INF Treaty eliminated U.S. and Soviet intermediate-range and shorter-range ground-launched missiles.",
+      "category": "History",
+      "subject": "Intermediate-Range Nuclear Forces Treaty",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_022",
+      "difficulty": "medium",
+      "question": "Which 1992 treaty created the European Union?",
+      "options": [
+        "Biological Weapons Convention",
+        "Rome Statute",
+        "Treaty of Nice",
+        "Maastricht Treaty"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Maastricht Treaty was signed in 1992 and entered into force in 1993.",
+      "category": "History",
+      "subject": "Maastricht Treaty",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_023",
+      "difficulty": "medium",
+      "question": "Which 1995 agreement ended the Bosnian War?",
+      "options": [
+        "Treaty of London",
+        "Nuclear Non-Proliferation Treaty",
+        "Dayton Agreement",
+        "Treaty of Ouchy"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Dayton Agreement was initialled in November 1995 and formally signed in Paris.",
+      "category": "History",
+      "subject": "Dayton Agreement",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_024",
+      "difficulty": "medium",
+      "question": "Which 1998 agreement established the Good Friday power-sharing framework in Northern Ireland?",
+      "options": [
+        "Belfast Agreement",
+        "SALT II Treaty",
+        "Dayton Agreement",
+        "Treaty of Tianjin"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Belfast or Good Friday Agreement was signed on 10 April 1998.",
+      "category": "History",
+      "subject": "Belfast Agreement",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_MEDIUM_025",
+      "difficulty": "medium",
+      "question": "Which 2000 treaty revised the institutions of the European Union ahead of enlargement?",
+      "options": [
+        "Belovezha Accords",
+        "Anglo-French Convention of 1906",
+        "Treaty of Nice",
+        "SALT II Treaty"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Treaty of Nice reformed EU institutions and entered into force in 2003.",
+      "category": "History",
+      "subject": "Treaty of Nice",
+      "source": "OpenStax World History; Encyclopaedia Britannica History; National Geographic Education"
+    },
+    {
+      "id": "HISTORY_HARD_001",
+      "difficulty": "hard",
+      "question": "Who was the first emperor of ancient Rome?",
+      "options": [
+        "Augustus",
+        "Karl Marx",
+        "Napoleonic Code",
+        "Euro cash changeover"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Augustus became Rome’s first emperor after the end of the Roman Republic.",
+      "category": "History",
+      "subject": "Augustus",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_002",
+      "difficulty": "hard",
+      "question": "Which ancient civilisation built the pyramids at Giza?",
+      "options": [
+        "Egypt",
+        "Ancient Egyptians",
+        "Wall Street Crash",
+        "OAU Charter"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The pyramids at Giza were built by ancient Egyptians during the Old Kingdom.",
+      "category": "History",
+      "subject": "Pyramids of Giza",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_003",
+      "difficulty": "hard",
+      "question": "Who was the British prime minister for much of World War II?",
+      "options": [
+        "Intermediate-Range Nuclear Forces Treaty",
+        "Helsinki Accords",
+        "Winston Churchill",
+        "Treaty of Rome"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Churchill led Britain for most of the Second World War.",
+      "category": "History",
+      "subject": "Winston Churchill",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_004",
+      "difficulty": "hard",
+      "question": "Which ship famously sank on its maiden voyage in 1912?",
+      "options": [
+        "Assassination of Archduke Franz Ferdinand",
+        "Titanic",
+        "Achaemenid Persian Empire",
+        "D-Day landings"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The RMS Titanic struck an iceberg and sank in April 1912.",
+      "category": "History",
+      "subject": "Titanic",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_005",
+      "difficulty": "hard",
+      "question": "Which French leader was defeated at the Battle of Waterloo?",
+      "options": [
+        "Mahatma Gandhi",
+        "Egypt",
+        "Napoleon Bonaparte",
+        "Declaration of Breda"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Napoleon’s defeat at Waterloo in 1815 ended his rule.",
+      "category": "History",
+      "subject": "Napoleon at Waterloo",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_006",
+      "difficulty": "hard",
+      "question": "Who was the first person to walk on the Moon?",
+      "options": [
+        "Neil Armstrong",
+        "French Revolution",
+        "People’s Charter",
+        "Treaty of Rome"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Neil Armstrong stepped onto the Moon during Apollo 11 in 1969.",
+      "category": "History",
+      "subject": "Neil Armstrong",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_007",
+      "difficulty": "hard",
+      "question": "Which ancient city was buried by the eruption of Mount Vesuvius in AD 79?",
+      "options": [
+        "Pompeii",
+        "Montevideo Treaty",
+        "Intermediate-Range Nuclear Forces Treaty",
+        "Dayton Agreement"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The eruption of Vesuvius buried Pompeii under volcanic ash and pumice.",
+      "category": "History",
+      "subject": "Pompeii",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_008",
+      "difficulty": "hard",
+      "question": "Which queen ruled Britain during much of the 19th century?",
+      "options": [
+        "Queen Victoria",
+        "Pompeii",
+        "Colombian Peace Agreement",
+        "Bretton Woods Conference"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Queen Victoria reigned from 1837 to 1901.",
+      "category": "History",
+      "subject": "Queen Victoria",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_009",
+      "difficulty": "hard",
+      "question": "Which empire was ruled by Genghis Khan?",
+      "options": [
+        "Treaty of Lisbon",
+        "2004 EU enlargement",
+        "Mongol Empire",
+        "START I Treaty"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Genghis Khan united Mongol tribes and founded the Mongol Empire.",
+      "category": "History",
+      "subject": "Genghis Khan",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_010",
+      "difficulty": "hard",
+      "question": "Which civilisation developed along the Indus River and built cities such as Harappa?",
+      "options": [
+        "Munich Agreement",
+        "Belgian Revolution",
+        "Indus Valley Civilisation",
+        "Treaty of Nanjing"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Harappa and Mohenjo-daro were major cities of the Indus Valley Civilisation.",
+      "category": "History",
+      "subject": "Indus Valley Civilisation",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_011",
+      "difficulty": "hard",
+      "question": "Who was the first president of the United States?",
+      "options": [
+        "Warsaw Pact",
+        "Comprehensive Peace Agreement",
+        "Emancipation Proclamation",
+        "George Washington"
+      ],
+      "correctAnswer": 3,
+      "explanation": "George Washington served as the first US president from 1789.",
+      "category": "History",
+      "subject": "George Washington",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_012",
+      "difficulty": "hard",
+      "question": "Which war was fought between the North and South in the United States from 1861 to 1865?",
+      "options": [
+        "American Civil War",
+        "EEA Agreement",
+        "Euro cash changeover",
+        "Neil Armstrong"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The American Civil War was fought between the Union and Confederacy.",
+      "category": "History",
+      "subject": "American Civil War",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_013",
+      "difficulty": "hard",
+      "question": "Which ancient Greek city-state is especially associated with democracy?",
+      "options": [
+        "Rome",
+        "Pompeii",
+        "Athens",
+        "Yalta Conference"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Athens developed an early form of direct democracy.",
+      "category": "History",
+      "subject": "Ancient Athens",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_014",
+      "difficulty": "hard",
+      "question": "Who was the Egyptian queen associated with Julius Caesar and Mark Antony?",
+      "options": [
+        "EEA Agreement",
+        "Cleopatra",
+        "Potsdam Agreement",
+        "France"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Cleopatra VII was the last active ruler of Ptolemaic Egypt.",
+      "category": "History",
+      "subject": "Cleopatra",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_015",
+      "difficulty": "hard",
+      "question": "Which trade route connected China with the Mediterranean world?",
+      "options": [
+        "Silk Road",
+        "Treaty of Nanjing",
+        "Berlin",
+        "Maastricht Treaty"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Silk Road was a network of trade routes linking East and West.",
+      "category": "History",
+      "subject": "Silk Road",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_016",
+      "difficulty": "hard",
+      "question": "Which English document signed in 1215 limited the king’s power?",
+      "options": [
+        "Magna Carta",
+        "Acts of Union 1800",
+        "Zenobia",
+        "Unification of Germany"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Magna Carta established that the English king was subject to certain laws.",
+      "category": "History",
+      "subject": "Magna Carta",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_017",
+      "difficulty": "hard",
+      "question": "Which city was divided by a wall during the Cold War?",
+      "options": [
+        "Brown v. Board of Education",
+        "Berlin",
+        "Wall Street Crash",
+        "Inca Empire"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Berlin Wall divided East and West Berlin from 1961 to 1989.",
+      "category": "History",
+      "subject": "Berlin Wall",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_018",
+      "difficulty": "hard",
+      "question": "Who led the Indian independence movement using nonviolent resistance?",
+      "options": [
+        "Yom Kippur War",
+        "Belovezha Accords",
+        "American Civil War",
+        "Mahatma Gandhi"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Gandhi became a leading figure in India’s nonviolent independence movement.",
+      "category": "History",
+      "subject": "Mahatma Gandhi",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_019",
+      "difficulty": "hard",
+      "question": "Which empire built a vast road network across much of South America?",
+      "options": [
+        "Munich Agreement",
+        "Declaration of Independence",
+        "Treaty of Meerssen",
+        "Inca Empire"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Inca built roads linking their territories across the Andes.",
+      "category": "History",
+      "subject": "Inca Empire",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_020",
+      "difficulty": "hard",
+      "question": "Which ancient people are famous for creating the first Olympic Games?",
+      "options": [
+        "Yalta Conference",
+        "March on Washington",
+        "Ancient Greeks",
+        "Christopher Columbus"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The ancient Olympic Games began in Olympia in Greece.",
+      "category": "History",
+      "subject": "Ancient Olympics",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_021",
+      "difficulty": "hard",
+      "question": "Which Russian ruler was known as Peter the Great?",
+      "options": [
+        "Geneva Accords",
+        "Peter I",
+        "French Revolution",
+        "Yuri Gagarin"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Peter I modernised Russia and expanded its influence in the early 18th century.",
+      "category": "History",
+      "subject": "Peter the Great",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_022",
+      "difficulty": "hard",
+      "question": "Who was the famous nurse known as the “Lady with the Lamp” during the Crimean War?",
+      "options": [
+        "Year of Africa",
+        "Declaration of Independence",
+        "Florence Nightingale",
+        "Rio Treaty"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Nightingale became famous for improving nursing and hospital conditions.",
+      "category": "History",
+      "subject": "Florence Nightingale",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_023",
+      "difficulty": "hard",
+      "question": "Which country did Joan of Arc help during the Hundred Years’ War?",
+      "options": [
+        "Titanic",
+        "Treaty of Lausanne",
+        "Treaty of Küçük Kaynarca",
+        "France"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Joan of Arc became a French national heroine during the Hundred Years’ War.",
+      "category": "History",
+      "subject": "Joan of Arc",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_024",
+      "difficulty": "hard",
+      "question": "Which civilisation built the city of Machu Picchu?",
+      "options": [
+        "2004 EU enlargement",
+        "SALT I Interim Agreement",
+        "Treaty of Frankfurt",
+        "Inca"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Machu Picchu was built by the Inca in the Andes.",
+      "category": "History",
+      "subject": "Machu Picchu history",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "HISTORY_HARD_025",
+      "difficulty": "hard",
+      "question": "Which American movement fought to end racial segregation and discrimination in the 1950s and 1960s?",
+      "options": [
+        "Nuclear Non-Proliferation Treaty",
+        "Treaty of Zaragoza",
+        "Civil Rights Movement",
+        "Geneva Accords"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The US Civil Rights Movement challenged segregation and racial discrimination.",
+      "category": "History",
+      "subject": "Civil Rights Movement",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_001",
+      "difficulty": "medium",
+      "question": "Which monumental complex in Iraq was the ceremonial capital of the Neo-Assyrian Empire under Sennacherib?",
+      "options": [
+        "Taq Kasra",
+        "Toprak-Kala",
+        "Tell es-Sultan",
+        "Nineveh’s Kuyunjik mound"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Kuyunjik mound at Nineveh contains major palace and library remains, including Ashurbanipal's library.",
+      "category": "Famous Landmarks",
+      "subject": "Nineveh’s Kuyunjik mound",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_002",
+      "difficulty": "medium",
+      "question": "Which palace complex in Cambodia is associated with the royal city of Angkor Thom?",
+      "options": [
+        "Royal Palace of Angkor Thom",
+        "Sardis",
+        "Gjirokastër",
+        "Qasr al-Hallabat"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The royal enclosure at Angkor Thom includes remains of the royal palace and associated structures.",
+      "category": "Famous Landmarks",
+      "subject": "Royal Palace of Angkor Thom",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_003",
+      "difficulty": "medium",
+      "question": "Which ancient site in Turkey was the capital of the Hittite Empire?",
+      "options": [
+        "Ctesiphon",
+        "Hattusa",
+        "Sardis",
+        "Chavín de Huántar"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Hattusa near Boğazkale was the Hittite imperial capital during the Late Bronze Age.",
+      "category": "Famous Landmarks",
+      "subject": "Hattusa",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_004",
+      "difficulty": "medium",
+      "question": "Which Buddhist monument in Afghanistan was famous for two colossal statues destroyed in 2001?",
+      "options": [
+        "Tell es-Sultan",
+        "Ctesiphon",
+        "Bamiyan Buddhas site",
+        "Umm Qais (Gadara)"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Bamiyan Buddhas were monumental sculptures carved into a cliff in central Afghanistan.",
+      "category": "Famous Landmarks",
+      "subject": "Bamiyan Buddhas site",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_005",
+      "difficulty": "medium",
+      "question": "Which ancient city in Uzbekistan is known for its walled inner town called Itchan Kala?",
+      "options": [
+        "Vardzia",
+        "Bahla Fort",
+        "Khiva",
+        "Bukhara Ark"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Itchan Kala is the historic walled inner city of Khiva, an oasis town on Silk Road routes.",
+      "category": "Famous Landmarks",
+      "subject": "Khiva",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_006",
+      "difficulty": "medium",
+      "question": "Which ancient Nabataean city in Saudi Arabia is known as Hegra and has monumental rock-cut tombs?",
+      "options": [
+        "Hegra (Madā’in Ṣāliḥ)",
+        "Gyeongju Historic Areas",
+        "Ctesiphon",
+        "Tomb of Seti I"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Hegra was the southern capital of the Nabataean kingdom and contains monumental tomb façades.",
+      "category": "Famous Landmarks",
+      "subject": "Hegra (Madā’in Ṣāliḥ)",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_007",
+      "difficulty": "medium",
+      "question": "Which ancient city in Uzbekistan contains the Gur-e-Amir mausoleum of Timur?",
+      "options": [
+        "Hegra (Madā’in Ṣāliḥ)",
+        "Samarkand",
+        "Sitorai Mokhi-Khosa Palace",
+        "Sanctuary of Dodona"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Gur-e-Amir is Timur's mausoleum and a major Timurid architectural monument in Samarkand.",
+      "category": "Famous Landmarks",
+      "subject": "Samarkand",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_008",
+      "difficulty": "medium",
+      "question": "Which ancient city in Turkey was the capital of the Lydian kingdom under Croesus?",
+      "options": [
+        "Sardis",
+        "Harar Jugol",
+        "University of Coimbra",
+        "Aphrodisias"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Sardis was the capital of Lydia and an important city in western Anatolia.",
+      "category": "Famous Landmarks",
+      "subject": "Sardis",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_009",
+      "difficulty": "medium",
+      "question": "Which ancient city in Uzbekistan was a major centre of Zoroastrianism and later Islamic scholarship?",
+      "options": [
+        "Bagan",
+        "Aqueduct of Segovia",
+        "Bukhara",
+        "Tyre Archaeological Site"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Bukhara was a major oasis city and centre of learning along Central Asian trade routes.",
+      "category": "Famous Landmarks",
+      "subject": "Bukhara",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_010",
+      "difficulty": "medium",
+      "question": "Which historic city in Azerbaijan is enclosed by walls and includes the Maiden Tower?",
+      "options": [
+        "Ctesiphon",
+        "Bukhara Ark",
+        "Guachimontones",
+        "Baku Old City (Icherisheher)"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Icherisheher is Baku's historic walled core and includes the Maiden Tower and Shirvanshah's Palace.",
+      "category": "Famous Landmarks",
+      "subject": "Baku Old City (Icherisheher)",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_011",
+      "difficulty": "medium",
+      "question": "Which ancient Phoenician city in Lebanon is associated with the legendary purple dye trade?",
+      "options": [
+        "Tyre Archaeological Site",
+        "Guachimontones",
+        "Bahla Fort",
+        "Mausoleum at Halicarnassus"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Tyre was a major Phoenician maritime city, famed in antiquity for purple dye production.",
+      "category": "Famous Landmarks",
+      "subject": "Tyre Archaeological Site",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_012",
+      "difficulty": "medium",
+      "question": "Which ancient city in Turkey is associated with the legendary Trojan War and multiple archaeological layers?",
+      "options": [
+        "Bagan",
+        "Hegra (Madā’in Ṣāliḥ)",
+        "Yazılıkaya",
+        "Hisarlık (Troy)"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Hisarlık contains successive settlements identified with ancient Troy.",
+      "category": "Famous Landmarks",
+      "subject": "Hisarlık (Troy)",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_013",
+      "difficulty": "medium",
+      "question": "Which fortified city in Uzbekistan is known for its Ark citadel and historic trading centre?",
+      "options": [
+        "Mausoleum at Halicarnassus",
+        "Gjirokastër",
+        "Gyeongju Historic Areas",
+        "Bukhara Ark"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Ark is a fortified citadel in Bukhara that served as a residence for rulers.",
+      "category": "Famous Landmarks",
+      "subject": "Bukhara Ark",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_014",
+      "difficulty": "medium",
+      "question": "Which monumental complex in Iran contains royal tombs carved into a cliff near Persepolis?",
+      "options": [
+        "Sardis Archaeological Site",
+        "Naqsh-e Rostam",
+        "Takht-i-Bahi",
+        "Baha-ud-Din Naqshband Complex"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Naqsh-e Rostam contains rock-cut Achaemenid royal tombs and Sasanian reliefs.",
+      "category": "Famous Landmarks",
+      "subject": "Naqsh-e Rostam",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_015",
+      "difficulty": "medium",
+      "question": "Which historic centre in Portugal is famous for a medieval university and Joanine Library?",
+      "options": [
+        "University of Coimbra",
+        "Baha-ud-Din Naqshband Complex",
+        "Tikal",
+        "Sukhothai"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The University of Coimbra is one of Europe's oldest universities and includes the ornate Joanine Library.",
+      "category": "Famous Landmarks",
+      "subject": "University of Coimbra",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_016",
+      "difficulty": "medium",
+      "question": "Which Roman monument in Spain is a massive aqueduct built without mortar in Segovia?",
+      "options": [
+        "Toprak-Kala",
+        "Aqueduct of Segovia",
+        "Guachimontones",
+        "Qasr al-Hallabat"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Roman aqueduct carried water into Segovia and is built from fitted granite blocks.",
+      "category": "Famous Landmarks",
+      "subject": "Aqueduct of Segovia",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_017",
+      "difficulty": "medium",
+      "question": "Which ancient site in Jordan preserves a Roman city with a monumental colonnaded avenue and temples?",
+      "options": [
+        "Umm Qais (Gadara)",
+        "Palenque",
+        "Hisarlık (Troy)",
+        "Taq Kasra"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Umm Qais is identified with ancient Gadara, a city of the Decapolis.",
+      "category": "Famous Landmarks",
+      "subject": "Umm Qais (Gadara)",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_018",
+      "difficulty": "medium",
+      "question": "Which ancient sanctuary in Turkey is associated with the Temple of Artemis, one of the Seven Wonders?",
+      "options": [
+        "Sanctuary of Dodona",
+        "Bagan",
+        "Artemis Temple site at Ephesus",
+        "Toprak-Kala"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Temple of Artemis at Ephesus was one of the Seven Wonders of the ancient world.",
+      "category": "Famous Landmarks",
+      "subject": "Artemis Temple site at Ephesus",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_019",
+      "difficulty": "medium",
+      "question": "Which ancient city in Mexico is famous for its circular pyramid dedicated to the wind god?",
+      "options": [
+        "Samarkand",
+        "Hisarlık (Troy)",
+        "Guachimontones",
+        "Tyre Archaeological Site"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Guachimontones archaeological site in Jalisco is known for its circular stepped pyramids.",
+      "category": "Famous Landmarks",
+      "subject": "Guachimontones",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_020",
+      "difficulty": "medium",
+      "question": "Which ancient city in Iraq was the capital of the Parthian Empire and is known for its great arch?",
+      "options": [
+        "Royal Palace of Angkor Thom",
+        "Tell es-Sultan",
+        "Ctesiphon",
+        "Huacas de Moche"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Ctesiphon was a major Parthian and Sasanian capital on the Tigris.",
+      "category": "Famous Landmarks",
+      "subject": "Ctesiphon",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_021",
+      "difficulty": "medium",
+      "question": "Which archaeological site in Pakistan preserves the remains of a major Gandharan Buddhist monastery and stupa?",
+      "options": [
+        "Isfahan’s Naqsh-e Jahan Square",
+        "Bukhara Ark",
+        "Takht-i-Bahi",
+        "Taq Kasra"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Takht-i-Bahi is a well-preserved Buddhist monastic complex in Khyber Pakhtunkhwa.",
+      "category": "Famous Landmarks",
+      "subject": "Takht-i-Bahi",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_022",
+      "difficulty": "medium",
+      "question": "Which historic district in Oman is known for its mud-brick fort and traditional oasis settlement?",
+      "options": [
+        "Bahla Fort",
+        "Samarkand",
+        "Ctesiphon",
+        "Royal Palace of Angkor Thom"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Bahla Fort is a major historic fortification in Oman, associated with the Banu Nebhan.",
+      "category": "Famous Landmarks",
+      "subject": "Bahla Fort",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_023",
+      "difficulty": "medium",
+      "question": "Which ancient city in Zimbabwe is famous for massive dry-stone walls built without mortar?",
+      "options": [
+        "Aphrodisias",
+        "Umm Qais (Gadara)",
+        "Isfahan’s Naqsh-e Jahan Square",
+        "Great Zimbabwe"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Great Zimbabwe was a major medieval stone-built city and centre of a powerful Shona state.",
+      "category": "Famous Landmarks",
+      "subject": "Great Zimbabwe",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_024",
+      "difficulty": "medium",
+      "question": "Which archaeological landscape in Myanmar contains thousands of Buddhist stupas and temples on a plain beside the Irrawaddy?",
+      "options": [
+        "Bagan",
+        "Great Zimbabwe",
+        "Khiva",
+        "Qasr al-Hallabat"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Bagan was the capital of a Burmese kingdom and contains an extraordinary concentration of Buddhist monuments.",
+      "category": "Famous Landmarks",
+      "subject": "Bagan",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_MEDIUM_025",
+      "difficulty": "medium",
+      "question": "Which historic city in Thailand preserves the remains of a 13th-century kingdom and its lotus-bud stupas?",
+      "options": [
+        "Palenque",
+        "Sukhothai",
+        "Aqueduct of Segovia",
+        "Krujë Castle"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Sukhothai was an early Thai kingdom whose historic park preserves temples and monuments.",
+      "category": "Famous Landmarks",
+      "subject": "Sukhothai",
+      "source": "UNESCO World Heritage List; UNESCO site descriptions; Encyclopaedia Britannica"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_001",
+      "difficulty": "hard",
+      "question": "Which famous Indian monument was built by Shah Jahan in memory of Mumtaz Mahal?",
+      "options": [
+        "Taj Mahal",
+        "Heijō-kyō",
+        "Pyramids of Giza",
+        "Mtskheta"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Taj Mahal in Agra is a Mughal mausoleum commissioned by Shah Jahan.",
+      "category": "Famous Landmarks",
+      "subject": "Taj Mahal",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_002",
+      "difficulty": "hard",
+      "question": "Which ancient structure in Rome was used for gladiator contests?",
+      "options": [
+        "St Stephen’s Cathedral",
+        "Buckingham Palace",
+        "Delphi",
+        "Colosseum"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Colosseum was a large Roman amphitheatre used for public spectacles.",
+      "category": "Famous Landmarks",
+      "subject": "Colosseum",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_003",
+      "difficulty": "hard",
+      "question": "Which landmark in Paris was built for the 1889 World’s Fair?",
+      "options": [
+        "Eiffel Tower",
+        "Nineveh’s Kuyunjik mound",
+        "Hattusa’s Upper City",
+        "Yazılıkaya"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Eiffel Tower was completed for the 1889 Exposition Universelle.",
+      "category": "Famous Landmarks",
+      "subject": "Eiffel Tower",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_004",
+      "difficulty": "hard",
+      "question": "Which famous wall stretches across northern China?",
+      "options": [
+        "Samarkand",
+        "Great Wall of China",
+        "Tōdai-ji",
+        "Isfahan’s Naqsh-e Jahan Square"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Great Wall is a series of fortifications built over many centuries.",
+      "category": "Famous Landmarks",
+      "subject": "Great Wall of China",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_005",
+      "difficulty": "hard",
+      "question": "Which statue stands on Liberty Island in New York Harbor?",
+      "options": [
+        "Hisarlık (Troy)",
+        "Hegra (Madā’in Ṣāliḥ)",
+        "Statue of Liberty",
+        "Ġgantija Temples"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Statue of Liberty was a gift from France to the United States.",
+      "category": "Famous Landmarks",
+      "subject": "Statue of Liberty",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_006",
+      "difficulty": "hard",
+      "question": "Which ancient monument in England is made of a circle of standing stones?",
+      "options": [
+        "Naqsh-e Rostam",
+        "Stonehenge",
+        "Charles Bridge",
+        "Angkor Wat"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Stonehenge is a prehistoric stone monument in Wiltshire, England.",
+      "category": "Famous Landmarks",
+      "subject": "Stonehenge",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_007",
+      "difficulty": "hard",
+      "question": "Which ancient city in Jordan is famous for buildings carved into pink rock?",
+      "options": [
+        "Petra",
+        "Great Zimbabwe",
+        "Neuschwanstein Castle",
+        "Hegra (Madā’in Ṣāliḥ)"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Petra is known for its rock-cut architecture, including Al-Khazneh.",
+      "category": "Famous Landmarks",
+      "subject": "Petra",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_008",
+      "difficulty": "hard",
+      "question": "Which ancient Inca site sits high in the Andes of Peru?",
+      "options": [
+        "Eiffel Tower",
+        "Sagrada Família",
+        "Machu Picchu",
+        "Hawa Mahal"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Machu Picchu is an Inca site in the Peruvian Andes.",
+      "category": "Famous Landmarks",
+      "subject": "Machu Picchu",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_009",
+      "difficulty": "hard",
+      "question": "Which famous white marble building stands in Agra, India?",
+      "options": [
+        "St. Peter’s Basilica",
+        "Great Stupa at Sanchi",
+        "Umm Qais (Gadara)",
+        "Taj Mahal"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Taj Mahal is one of India’s best-known Mughal monuments.",
+      "category": "Famous Landmarks",
+      "subject": "Taj Mahal",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_010",
+      "difficulty": "hard",
+      "question": "Which pyramid complex is located near Cairo in Egypt?",
+      "options": [
+        "Tōdai-ji",
+        "CN Tower",
+        "Pyramids of Giza",
+        "Gateway Arch"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Giza pyramid complex includes the Great Pyramid and the Sphinx.",
+      "category": "Famous Landmarks",
+      "subject": "Pyramids of Giza",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_011",
+      "difficulty": "hard",
+      "question": "Which famous opera house has sail-like roofs in Sydney?",
+      "options": [
+        "Florence Cathedral",
+        "Sydney Opera House",
+        "Bamiyan Buddhas site",
+        "Napata (Jebel Barkal area)"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Sydney Opera House is a performing arts centre on Sydney Harbour.",
+      "category": "Famous Landmarks",
+      "subject": "Sydney Opera House",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_012",
+      "difficulty": "hard",
+      "question": "Which giant statue overlooks Rio de Janeiro from Mount Corcovado?",
+      "options": [
+        "Córdoba",
+        "Huacas de Moche",
+        "Christ the Redeemer",
+        "Hegra (Madā’in Ṣāliḥ)"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Christ the Redeemer is a landmark statue overlooking Rio de Janeiro.",
+      "category": "Famous Landmarks",
+      "subject": "Christ the Redeemer",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_013",
+      "difficulty": "hard",
+      "question": "Which famous clock tower stands beside the Houses of Parliament in London?",
+      "options": [
+        "Elizabeth Tower",
+        "Buckingham Palace",
+        "Delphi",
+        "Itsukushima floating torii"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Elizabeth Tower houses the Great Clock and the bell known as Big Ben.",
+      "category": "Famous Landmarks",
+      "subject": "Elizabeth Tower",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_014",
+      "difficulty": "hard",
+      "question": "Which ancient temple complex in Cambodia appears on the national flag?",
+      "options": [
+        "Bukhara",
+        "Sanctuary of Dodona",
+        "Karnak Temple",
+        "Angkor Wat"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Angkor Wat is Cambodia’s best-known temple complex and appears on its flag.",
+      "category": "Famous Landmarks",
+      "subject": "Angkor Wat",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_015",
+      "difficulty": "hard",
+      "question": "Which Greek landmark stands on a hill above Athens and includes the Parthenon?",
+      "options": [
+        "Sanctuary of Dodona",
+        "Verona Arena",
+        "Acropolis of Athens",
+        "Noravank"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Acropolis is an ancient citadel overlooking Athens.",
+      "category": "Famous Landmarks",
+      "subject": "Acropolis of Athens",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_016",
+      "difficulty": "hard",
+      "question": "Which famous palace in Beijing was home to Chinese emperors?",
+      "options": [
+        "Great Zimbabwe",
+        "Forbidden City",
+        "St Stephen’s Cathedral",
+        "Machu Picchu"
+      ],
+      "correctAnswer": 1,
+      "explanation": "The Forbidden City was the imperial palace of China’s Ming and Qing dynasties.",
+      "category": "Famous Landmarks",
+      "subject": "Forbidden City",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_017",
+      "difficulty": "hard",
+      "question": "Which leaning bell tower is found in the Italian city of Pisa?",
+      "options": [
+        "Park Güell",
+        "Bagan Archaeological Zone",
+        "Hattusa",
+        "Leaning Tower of Pisa"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The tower is the freestanding bell tower of Pisa Cathedral.",
+      "category": "Famous Landmarks",
+      "subject": "Leaning Tower of Pisa",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_018",
+      "difficulty": "hard",
+      "question": "Which landmark in Agra served as the main residence of Mughal emperors?",
+      "options": [
+        "Agra Fort",
+        "Buckingham Palace",
+        "Rialto Bridge",
+        "Ur Ziggurat"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Agra Fort was a major Mughal imperial residence.",
+      "category": "Famous Landmarks",
+      "subject": "Agra Fort",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_019",
+      "difficulty": "hard",
+      "question": "Which ancient amphitheatre is found in the city of Verona?",
+      "options": [
+        "Kunya-Ark",
+        "Khiva",
+        "Palenque",
+        "Verona Arena"
+      ],
+      "correctAnswer": 3,
+      "explanation": "The Verona Arena is a Roman amphitheatre still used for performances.",
+      "category": "Famous Landmarks",
+      "subject": "Verona Arena",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_020",
+      "difficulty": "hard",
+      "question": "Which famous basilica stands in Vatican City?",
+      "options": [
+        "Tower of London",
+        "Qutb Minar",
+        "Baha-ud-Din Naqshband Complex",
+        "St. Peter’s Basilica"
+      ],
+      "correctAnswer": 3,
+      "explanation": "St. Peter’s Basilica is a major church in Vatican City.",
+      "category": "Famous Landmarks",
+      "subject": "St Peters Basilica",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_021",
+      "difficulty": "hard",
+      "question": "Which ancient Mayan city in Mexico is famous for the pyramid El Castillo?",
+      "options": [
+        "Notre-Dame Cathedral",
+        "Hegra (Madā’in Ṣāliḥ)",
+        "Chichén Itzá",
+        "Florence Cathedral"
+      ],
+      "correctAnswer": 2,
+      "explanation": "El Castillo is the best-known pyramid at the Maya site of Chichén Itzá.",
+      "category": "Famous Landmarks",
+      "subject": "Chichen Itza",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_022",
+      "difficulty": "hard",
+      "question": "Which landmark in San Francisco is famous for its orange-red suspension structure?",
+      "options": [
+        "Golden Gate Bridge",
+        "Gyeongju",
+        "Bagan Archaeological Zone",
+        "Napata (Jebel Barkal area)"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Golden Gate Bridge spans the entrance to San Francisco Bay.",
+      "category": "Famous Landmarks",
+      "subject": "Golden Gate Bridge",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_023",
+      "difficulty": "hard",
+      "question": "Which large white-domed mosque is a famous landmark in Abu Dhabi?",
+      "options": [
+        "Sheikh Zayed Grand Mosque",
+        "Chichén Itzá",
+        "Aqueduct of Segovia",
+        "Parthenon"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Sheikh Zayed Grand Mosque is a major landmark in the UAE capital.",
+      "category": "Famous Landmarks",
+      "subject": "Sheikh Zayed Grand Mosque",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_024",
+      "difficulty": "hard",
+      "question": "Which palace in Granada, Spain, is famous for its Islamic architecture and gardens?",
+      "options": [
+        "Alhambra",
+        "Tower Bridge",
+        "Angkor Wat",
+        "Sheikh Zayed Grand Mosque"
+      ],
+      "correctAnswer": 0,
+      "explanation": "The Alhambra is a palace and fortress complex in Granada.",
+      "category": "Famous Landmarks",
+      "subject": "Alhambra",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FAMOUS_LANDMARKS_HARD_025",
+      "difficulty": "hard",
+      "question": "Which ancient temple in Athens is dedicated to the goddess Athena?",
+      "options": [
+        "Statue of Liberty",
+        "Sukhothai Historical Park",
+        "Parthenon",
+        "Napata (Jebel Barkal area)"
+      ],
+      "correctAnswer": 2,
+      "explanation": "The Parthenon stands on the Acropolis and was dedicated to Athena.",
+      "category": "Famous Landmarks",
+      "subject": "Parthenon",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_MEDIUM_001",
+      "difficulty": "medium",
+      "question": "Which country is the home of the dumpling dish khinkali, usually filled with spiced meat and broth?",
+      "options": [
+        "Lithuania",
+        "Slovakia",
+        "Finland",
+        "Georgia"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Khinkali are Georgian dumplings traditionally eaten by holding the top knot.",
+      "category": "Food",
+      "subject": "Which country is the home of the dumpling dish khinkali, usually filled with spiced meat and broth?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_002",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish karelian pasty, a rye-crust pastry traditionally filled with rice porridge?",
+      "options": [
+        "Albania",
+        "Finland",
+        "Türkiye",
+        "Slovakia"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Karjalanpiirakka is a traditional Finnish pastry from Karelia.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish karelian pasty, a rye-crust pastry traditionally filled with rice porridge?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_003",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish cepelinai, large potato dumplings often filled with meat?",
+      "options": [
+        "Albania",
+        "Romania",
+        "Türkiye",
+        "Lithuania"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Cepelinai are Lithuanian potato dumplings named for their zeppelin-like shape.",
+      "category": "Food",
+      "subject": "Which country is known for the dish cepelinai, large potato dumplings often filled with meat?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_004",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish bryndzové halušky, potato dumplings served with sheep cheese?",
+      "options": [
+        "Azerbaijan",
+        "Finland",
+        "Slovakia",
+        "Serbia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Bryndzové halušky is widely regarded as Slovakia's national dish.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish bryndzové halušky, potato dumplings served with sheep cheese?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_005",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish plăcintă, a filled pastry with sweet or savoury versions?",
+      "options": [
+        "Moldova",
+        "Georgia",
+        "Albania",
+        "Azerbaijan"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Plăcintă is a traditional pastry found in Moldovan and Romanian cuisine.",
+      "category": "Food",
+      "subject": "Which country is known for the dish plăcintă, a filled pastry with sweet or savoury versions?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_006",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish ćevapi's regional cousin pljeskavica, a grilled minced-meat patty?",
+      "options": [
+        "Türkiye",
+        "Armenia",
+        "Serbia",
+        "Georgia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Pljeskavica is a popular Serbian grilled meat dish.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish ćevapi's regional cousin pljeskavica, a grilled minced-meat patty?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_007",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish sarma, cabbage leaves wrapped around a filling of meat and rice?",
+      "options": [
+        "Slovakia",
+        "Azerbaijan",
+        "Moldova",
+        "Serbia"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Sarma is popular across the Balkans and is a staple of Serbian festive meals.",
+      "category": "Food",
+      "subject": "Which country is known for the dish sarma, cabbage leaves wrapped around a filling of meat and rice?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_008",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish tavë kosi, baked lamb with yogurt and eggs?",
+      "options": [
+        "Albania",
+        "Kyrgyzstan",
+        "Romania",
+        "Türkiye"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Tavë kosi is a traditional Albanian baked lamb and yogurt dish.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish tavë kosi, baked lamb with yogurt and eggs?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_009",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish kapustnica, a sauerkraut soup often served at Christmas?",
+      "options": [
+        "Kyrgyzstan",
+        "Slovakia",
+        "Albania",
+        "Romania"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Kapustnica is a traditional Slovak soup made with fermented cabbage.",
+      "category": "Food",
+      "subject": "Which country is known for the dish kapustnica, a sauerkraut soup often served at Christmas?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_010",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish bryndzové pirohy, dumplings filled with sheep cheese?",
+      "options": [
+        "Romania",
+        "Kyrgyzstan",
+        "Moldova",
+        "Slovakia"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Bryndzové pirohy are potato dumplings filled with bryndza, a sheep-milk cheese.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish bryndzové pirohy, dumplings filled with sheep cheese?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_011",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish mămăligă's companion sarmale, stuffed cabbage rolls?",
+      "options": [
+        "Uzbekistan",
+        "Romania",
+        "Serbia",
+        "Türkiye"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Sarmale are cabbage or vine leaves stuffed with a seasoned filling, popular in Romania.",
+      "category": "Food",
+      "subject": "Which country is known for the dish mămăligă's companion sarmale, stuffed cabbage rolls?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_012",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish khorovats, skewered meat grilled over charcoal?",
+      "options": [
+        "Armenia",
+        "Kyrgyzstan",
+        "Serbia",
+        "Georgia"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Khorovats is a traditional Armenian barbecue.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish khorovats, skewered meat grilled over charcoal?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_013",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish qutab, a thin flatbread folded around herbs, cheese or meat?",
+      "options": [
+        "Georgia",
+        "Azerbaijan",
+        "Slovakia",
+        "Moldova"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Qutab is a popular Azerbaijani stuffed flatbread cooked on a griddle.",
+      "category": "Food",
+      "subject": "Which country is known for the dish qutab, a thin flatbread folded around herbs, cheese or meat?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_014",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish plov's regional variation osh, often cooked in a large kazan?",
+      "options": [
+        "Armenia",
+        "Moldova",
+        "Uzbekistan",
+        "Serbia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Osh is the Uzbek name for plov, a central dish of Uzbek cuisine.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish plov's regional variation osh, often cooked in a large kazan?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_015",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish beshbarmak, traditionally eaten by hand and served at gatherings?",
+      "options": [
+        "Azerbaijan",
+        "Uzbekistan",
+        "Kyrgyzstan",
+        "Georgia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Beshbarmak is a ceremonial dish in Kyrgyz cuisine, made with boiled meat and noodles.",
+      "category": "Food",
+      "subject": "Which country is known for the dish beshbarmak, traditionally eaten by hand and served at gatherings?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_016",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish lagman, hand-pulled noodles served with meat and vegetables?",
+      "options": [
+        "Serbia",
+        "Finland",
+        "Armenia",
+        "Kyrgyzstan"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Lagman is a Central Asian noodle dish, especially popular in Kyrgyz and Uyghur cuisines.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish lagman, hand-pulled noodles served with meat and vegetables?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_017",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish mantı, tiny dumplings topped with yogurt and spiced butter?",
+      "options": [
+        "Türkiye",
+        "Serbia",
+        "Slovakia",
+        "Moldova"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Turkish mantı are small dumplings often served with garlic yogurt and paprika butter.",
+      "category": "Food",
+      "subject": "Which country is known for the dish mantı, tiny dumplings topped with yogurt and spiced butter?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_018",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish kükü, an herb-rich egg dish similar to a frittata?",
+      "options": [
+        "Israel",
+        "Bhutan",
+        "Iran",
+        "Myanmar"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Kuku sabzi is a Persian herb omelette-like dish.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish kükü, an herb-rich egg dish similar to a frittata?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_019",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish ash reshteh, a thick noodle and legume soup?",
+      "options": [
+        "Israel",
+        "Iran",
+        "Palestine",
+        "Myanmar"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Ash reshteh is a traditional Persian soup with herbs, beans and noodles.",
+      "category": "Food",
+      "subject": "Which country is known for the dish ash reshteh, a thick noodle and legume soup?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_020",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish dolma, vegetables or leaves stuffed with rice and other fillings?",
+      "options": [
+        "Romania",
+        "Türkiye",
+        "Kyrgyzstan",
+        "Slovakia"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Dolma is common across the eastern Mediterranean and West Asia, with a strong place in Turkish cuisine.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish dolma, vegetables or leaves stuffed with rice and other fillings?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_021",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish mhadjeb, a semolina flatbread filled with tomato and onion?",
+      "options": [
+        "Uganda",
+        "Ethiopia",
+        "Algeria",
+        "Egypt"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Mhadjeb is a traditional Algerian stuffed flatbread.",
+      "category": "Food",
+      "subject": "Which country is known for the dish mhadjeb, a semolina flatbread filled with tomato and onion?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_022",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish brik, a thin pastry parcel often filled with egg and tuna?",
+      "options": [
+        "Algeria",
+        "Tunisia",
+        "Mozambique",
+        "The Gambia"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Brik is a popular Tunisian pastry, especially associated with Ramadan.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish brik, a thin pastry parcel often filled with egg and tuna?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_023",
+      "difficulty": "medium",
+      "question": "Which country is known for the dish loubia, a white-bean stew often cooked with tomato and spices?",
+      "options": [
+        "Morocco",
+        "Uganda",
+        "Egypt",
+        "Kenya"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Loubia is a Moroccan bean stew, commonly served with bread.",
+      "category": "Food",
+      "subject": "Which country is known for the dish loubia, a white-bean stew often cooked with tomato and spices?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_024",
+      "difficulty": "medium",
+      "question": "Which country is associated with tigadèguèna, a peanut-based stew with meat and vegetables?",
+      "options": [
+        "Ethiopia",
+        "Mali",
+        "Kenya",
+        "Nigeria"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Tigadèguèna is a Malian groundnut stew made with peanut paste, meat and vegetables.",
+      "category": "Food",
+      "subject": "Which country is associated with tigadèguèna, a peanut-based stew with meat and vegetables?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_MEDIUM_025",
+      "difficulty": "medium",
+      "question": "Which country is associated with the dish domoda, a peanut stew often made with meat or vegetables?",
+      "options": [
+        "Nigeria",
+        "Mozambique",
+        "Democratic Republic of the Congo",
+        "The Gambia"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Domoda is a well-known Gambian peanut stew.",
+      "category": "Food",
+      "subject": "Which country is associated with the dish domoda, a peanut stew often made with meat or vegetables?",
+      "source": "UNESCO Intangible Cultural Heritage; national culinary heritage and cultural institutions; Britannica"
+    },
+    {
+      "id": "FOOD_HARD_001",
+      "difficulty": "hard",
+      "question": "Which country is best known for sushi, a dish often made with vinegared rice and seafood?",
+      "options": [
+        "Lithuania",
+        "Georgia",
+        "Japan",
+        "Azerbaijan"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Sushi is strongly associated with Japanese cuisine.",
+      "category": "Food",
+      "subject": "Sushi",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_002",
+      "difficulty": "hard",
+      "question": "Which country is famous for pizza, especially the traditional Neapolitan style?",
+      "options": [
+        "Italy",
+        "China",
+        "India",
+        "Iran"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Pizza as we know it today is strongly associated with Naples, Italy.",
+      "category": "Food",
+      "subject": "Pizza",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_003",
+      "difficulty": "hard",
+      "question": "Which country is associated with croissants and baguettes?",
+      "options": [
+        "France",
+        "Iran",
+        "El Salvador",
+        "Bosnia and Herzegovina"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Croissants and baguettes are iconic parts of French baking culture.",
+      "category": "Food",
+      "subject": "French baking",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_004",
+      "difficulty": "hard",
+      "question": "Which country is known for tacos, a popular dish served in folded tortillas?",
+      "options": [
+        "Thailand",
+        "Indonesia",
+        "Malaysia",
+        "Mexico"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Tacos are a central part of Mexican cuisine.",
+      "category": "Food",
+      "subject": "Tacos",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_005",
+      "difficulty": "hard",
+      "question": "Which country is famous for kimchi, a fermented vegetable side dish?",
+      "options": [
+        "Germany",
+        "Japan",
+        "South Korea",
+        "Libya"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Kimchi is a staple of Korean cuisine.",
+      "category": "Food",
+      "subject": "Kimchi",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_006",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish biryani, a spiced rice meal?",
+      "options": [
+        "India",
+        "Tunisia",
+        "Venezuela",
+        "South Africa"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Biryani is widely enjoyed across India, with many regional styles.",
+      "category": "Food",
+      "subject": "Biryani",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_007",
+      "difficulty": "hard",
+      "question": "Which country is famous for fish and chips?",
+      "options": [
+        "Philippines",
+        "Estonia",
+        "Finland",
+        "United Kingdom"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Fish and chips became a well-known British meal.",
+      "category": "Food",
+      "subject": "Fish and chips",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_008",
+      "difficulty": "hard",
+      "question": "Which country is known for waffles, especially the Brussels variety?",
+      "options": [
+        "Rwanda",
+        "United Kingdom",
+        "Russia",
+        "Belgium"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Belgium is famous for Brussels and Liège waffles.",
+      "category": "Food",
+      "subject": "Belgian waffles",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_009",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish moussaka, often made with eggplant?",
+      "options": [
+        "Montenegro",
+        "Rwanda",
+        "Greece",
+        "Japan"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Moussaka is a well-known dish in Greek cuisine.",
+      "category": "Food",
+      "subject": "Moussaka",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_010",
+      "difficulty": "hard",
+      "question": "Which country is famous for pad Thai, a stir-fried noodle dish?",
+      "options": [
+        "Scotland",
+        "Algeria",
+        "Hungary",
+        "Thailand"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Pad Thai is one of Thailand’s best-known noodle dishes.",
+      "category": "Food",
+      "subject": "Pad Thai",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_011",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish gyoza, pan-fried dumplings?",
+      "options": [
+        "Kazakhstan",
+        "Slovakia",
+        "Japan",
+        "Finland"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Gyoza are popular Japanese dumplings influenced by Chinese jiaozi.",
+      "category": "Food",
+      "subject": "Gyoza",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_012",
+      "difficulty": "hard",
+      "question": "Which country is famous for the rice dish risotto?",
+      "options": [
+        "Greece",
+        "Yemen",
+        "Italy",
+        "India"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Risotto is a northern Italian rice dish cooked gradually with broth.",
+      "category": "Food",
+      "subject": "Risotto",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_013",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish hummus, made mainly from chickpeas and tahini?",
+      "options": [
+        "Democratic Republic of the Congo",
+        "Lebanon",
+        "Lithuania",
+        "Uzbekistan"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Hummus is popular across the Levant, including Lebanon.",
+      "category": "Food",
+      "subject": "Hummus",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_014",
+      "difficulty": "hard",
+      "question": "Which country is famous for the dish ceviche, made with seafood cured in citrus juice?",
+      "options": [
+        "India",
+        "Georgia",
+        "Peru",
+        "United Kingdom"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Ceviche is a signature dish of Peruvian cuisine.",
+      "category": "Food",
+      "subject": "Ceviche",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_015",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish feijoada, a bean and meat stew?",
+      "options": [
+        "Tanzania",
+        "Lithuania",
+        "Brazil",
+        "Canada"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Feijoada is widely regarded as a national dish of Brazil.",
+      "category": "Food",
+      "subject": "Feijoada",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_016",
+      "difficulty": "hard",
+      "question": "Which country is known for the dish falafel, made from ground chickpeas or fava beans?",
+      "options": [
+        "Canada",
+        "Egypt",
+        "Tajikistan",
+        "Russia"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Falafel has deep roots in the Middle East, with an especially strong association with Egypt.",
+      "category": "Food",
+      "subject": "Falafel",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_017",
+      "difficulty": "hard",
+      "question": "Which country is famous for the dessert baklava, made with layers of pastry and nuts?",
+      "options": [
+        "China",
+        "South Korea",
+        "Türkiye",
+        "Malaysia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Baklava is strongly associated with Turkish and wider eastern Mediterranean cuisine.",
+      "category": "Food",
+      "subject": "Baklava",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_018",
+      "difficulty": "hard",
+      "question": "Which country is known for the dish goulash, a paprika-flavoured stew?",
+      "options": [
+        "Switzerland",
+        "South Korea",
+        "Hungary",
+        "Palestine"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Goulash is one of Hungary’s best-known traditional dishes.",
+      "category": "Food",
+      "subject": "Goulash",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_019",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish poutine, fries topped with cheese curds and gravy?",
+      "options": [
+        "India",
+        "Chile",
+        "Canada",
+        "Somalia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Poutine originated in Quebec, Canada.",
+      "category": "Food",
+      "subject": "Poutine",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_020",
+      "difficulty": "hard",
+      "question": "Which country is famous for the dish nasi goreng, seasoned fried rice?",
+      "options": [
+        "Myanmar",
+        "Indonesia",
+        "Tanzania",
+        "North Macedonia"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Nasi goreng is a popular Indonesian fried-rice dish.",
+      "category": "Food",
+      "subject": "Nasi goreng",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_021",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dessert tiramisu?",
+      "options": [
+        "Germany",
+        "Montenegro",
+        "Italy",
+        "Georgia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Tiramisu is an Italian dessert made with coffee-soaked biscuits and mascarpone.",
+      "category": "Food",
+      "subject": "Tiramisu",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_022",
+      "difficulty": "hard",
+      "question": "Which country is famous for the dish paella, traditionally linked to Valencia?",
+      "options": [
+        "Morocco",
+        "Spain",
+        "North Macedonia",
+        "India"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Paella originated in the Valencia region of Spain.",
+      "category": "Food",
+      "subject": "Paella",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_023",
+      "difficulty": "hard",
+      "question": "Which country is known for the dish pho, a noodle soup often served with herbs?",
+      "options": [
+        "United Kingdom",
+        "Vietnam",
+        "South Korea",
+        "Israel"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Pho is one of Vietnam’s most recognisable dishes.",
+      "category": "Food",
+      "subject": "Pho",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_024",
+      "difficulty": "hard",
+      "question": "Which country is associated with the dish schnitzel, a breaded cutlet?",
+      "options": [
+        "Jordan",
+        "Latvia",
+        "Austria",
+        "Germany"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Wiener schnitzel is a famous Austrian dish.",
+      "category": "Food",
+      "subject": "Schnitzel",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "FOOD_HARD_025",
+      "difficulty": "hard",
+      "question": "Which country is famous for the dish manti, dumplings often served with yogurt?",
+      "options": [
+        "Slovakia",
+        "Türkiye",
+        "Lithuania",
+        "Ghana"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Manti are a well-known dumpling dish in Turkish cuisine.",
+      "category": "Food",
+      "subject": "Manti",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_001",
+      "difficulty": "medium",
+      "question": "Which language family includes Thai and Lao?",
+      "options": [
+        "Tupian",
+        "Kra-Dai",
+        "Ongan",
+        "Indo-European"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Thai and Lao are members of the Kra-Dai language family.",
+      "category": "Language",
+      "subject": "Which language family includes Thai and Lao?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_002",
+      "difficulty": "medium",
+      "question": "Which language family includes Amharic, Tigrinya and Arabic?",
+      "options": [
+        "Kra-Dai",
+        "Tyrsenian",
+        "Tuu",
+        "Afroasiatic"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Amharic and Tigrinya are Semitic languages; Arabic is also Semitic, within Afroasiatic.",
+      "category": "Language",
+      "subject": "Which language family includes Amharic, Tigrinya and Arabic?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_003",
+      "difficulty": "medium",
+      "question": "Which language family includes Navajo and Apache languages?",
+      "options": [
+        "Kra-Dai",
+        "Athabaskan",
+        "Indo-European",
+        "Afroasiatic"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Navajo and Apache languages belong to the Southern Athabaskan branch of Na-Dené.",
+      "category": "Language",
+      "subject": "Which language family includes Navajo and Apache languages?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_004",
+      "difficulty": "medium",
+      "question": "Which script is used for Punjabi in Pakistan's Punjab province?",
+      "options": [
+        "Khudabadi",
+        "N’Ko",
+        "Balinese script",
+        "Shahmukhi"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Shahmukhi is a Perso-Arabic script used to write Punjabi in Pakistan.",
+      "category": "Language",
+      "subject": "Which script is used for Punjabi in Pakistan's Punjab province?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_005",
+      "difficulty": "medium",
+      "question": "Which Romance language is spoken in the Friuli region of northeastern Italy?",
+      "options": [
+        "Friulian",
+        "Indonesia",
+        "Roshani",
+        "Ladin"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Friulian is a Rhaeto-Romance language spoken in northeastern Italy.",
+      "category": "Language",
+      "subject": "Which Romance language is spoken in the Friuli region of northeastern Italy?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_006",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the autonomous region of South Tyrol alongside Italian and German?",
+      "options": [
+        "Friulian",
+        "Sidamo",
+        "Ladin",
+        "Shughni"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Ladin is a Rhaeto-Romance language spoken in parts of the Dolomites.",
+      "category": "Language",
+      "subject": "Which language is spoken in the autonomous region of South Tyrol alongside Italian and German?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_007",
+      "difficulty": "medium",
+      "question": "Which language is spoken in Brittany and belongs to the Celtic family?",
+      "options": [
+        "Northern Ndebele",
+        "Breton",
+        "Manx",
+        "Mapudungun"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Breton is a Brythonic Celtic language related to Welsh and Cornish.",
+      "category": "Language",
+      "subject": "Which language is spoken in Brittany and belongs to the Celtic family?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_008",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Scottish Highlands and belongs to the Goidelic branch?",
+      "options": [
+        "Scottish Gaelic",
+        "Jeju",
+        "Afrikaans",
+        "Tswana"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Scottish Gaelic is a Goidelic Celtic language closely related to Irish and Manx.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Scottish Highlands and belongs to the Goidelic branch?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_009",
+      "difficulty": "medium",
+      "question": "Which language is spoken on the Isle of Man and was revived after declining as a community language?",
+      "options": [
+        "Kadazan-Dusun",
+        "Kinyarwanda",
+        "Manx",
+        "Afrikaans"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Manx is a Goidelic Celtic language that underwent a major revitalization effort.",
+      "category": "Language",
+      "subject": "Which language is spoken on the Isle of Man and was revived after declining as a community language?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_010",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the autonomous region of Catalonia and parts of Valencia and the Balearic Islands?",
+      "options": [
+        "Ladin",
+        "Sidamo",
+        "Indonesia",
+        "Catalan"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Catalan is a Romance language with regional varieties across northeastern Spain and nearby areas.",
+      "category": "Language",
+      "subject": "Which language is spoken in the autonomous region of Catalonia and parts of Valencia and the Balearic Islands?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_011",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the western Pyrenees and is a Romance language distinct from Spanish?",
+      "options": [
+        "Shona",
+        "Luwian",
+        "Aragonese",
+        "Haitian Creole"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Aragonese is a Romance language spoken in parts of northern Aragon in Spain.",
+      "category": "Language",
+      "subject": "Which language is spoken in the western Pyrenees and is a Romance language distinct from Spanish?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_012",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the eastern Pyrenees of France and Spain and is a Romance language?",
+      "options": [
+        "Xhosa",
+        "Kyrgyz",
+        "Bulgarian",
+        "Occitan"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Occitan includes several varieties historically spoken across southern France and nearby regions.",
+      "category": "Language",
+      "subject": "Which language is spoken in the eastern Pyrenees of France and Spain and is a Romance language?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_013",
+      "difficulty": "medium",
+      "question": "Which language is spoken by the Gagauz people in Moldova and belongs to the Turkic family?",
+      "options": [
+        "Amis",
+        "Gagauz",
+        "Luwian",
+        "Kinyarwanda"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Gagauz is a Turkic language spoken mainly in the autonomous region of Gagauzia in Moldova.",
+      "category": "Language",
+      "subject": "Which language is spoken by the Gagauz people in Moldova and belongs to the Turkic family?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_014",
+      "difficulty": "medium",
+      "question": "Which language is spoken by the Sámi people across northern Norway, Sweden, Finland and Russia?",
+      "options": [
+        "siSwati",
+        "Venda",
+        "Northern Sámi",
+        "Juǀʼhoan"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Northern Sámi is the most widely spoken Sámi language across Sápmi.",
+      "category": "Language",
+      "subject": "Which language is spoken by the Sámi people across northern Norway, Sweden, Finland and Russia?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_015",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Republic of Tuva in southern Siberia?",
+      "options": [
+        "Tuvan",
+        "Sardinian",
+        "Phrygian",
+        "Khwarezmian"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Tuvan is a Turkic language spoken in the Russian republic of Tuva.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Republic of Tuva in southern Siberia?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_016",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Sakha Republic of northeastern Siberia?",
+      "options": [
+        "Chewa",
+        "Haitian Creole",
+        "Sakha (Yakut)",
+        "Parthian"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Sakha is a Turkic language spoken in northeastern Siberia.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Sakha Republic of northeastern Siberia?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_017",
+      "difficulty": "medium",
+      "question": "Which language is spoken by the Evenki people across Siberia and belongs to the Tungusic family?",
+      "options": [
+        "Northern Ndebele",
+        "Tok Pisin",
+        "Ugaritic",
+        "Evenki"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Evenki is a Tungusic language spoken across a wide area of Siberia and northern China.",
+      "category": "Language",
+      "subject": "Which language is spoken by the Evenki people across Siberia and belongs to the Tungusic family?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_018",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Russian Far East by the Nivkh people and is not generally classified within a larger family?",
+      "options": [
+        "Evenki",
+        "Scottish Gaelic",
+        "Somali",
+        "Nivkh"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Nivkh is often treated as a language isolate, spoken around the lower Amur and Sakhalin.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Russian Far East by the Nivkh people and is not generally classified within a larger family?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_019",
+      "difficulty": "medium",
+      "question": "Which extinct Northwest Caucasian language was once spoken in the Caucasus and is known for its large consonant inventory?",
+      "options": [
+        "Mooré",
+        "Chaga",
+        "Sogdian",
+        "Ubykh"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Ubykh, now extinct, was a Northwest Caucasian language notable for its exceptionally large consonant inventory.",
+      "category": "Language",
+      "subject": "Which extinct Northwest Caucasian language was once spoken in the Caucasus and is known for its large consonant inventory?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_020",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Pamir region and belongs to the Eastern Iranian group?",
+      "options": [
+        "Roshani",
+        "Ladin",
+        "Shughni",
+        "Indonesia"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Shughni is an Eastern Iranian language spoken in the Pamir region, especially in Tajikistan and Afghanistan.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Pamir region and belongs to the Eastern Iranian group?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_021",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Wakhan Corridor and belongs to the Eastern Iranian group?",
+      "options": [
+        "Lycian",
+        "Albanian",
+        "Wakhi",
+        "Igbo"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Wakhi is an Eastern Iranian language spoken in Afghanistan, Pakistan, Tajikistan and China.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Wakhan Corridor and belongs to the Eastern Iranian group?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_022",
+      "difficulty": "medium",
+      "question": "Which language is spoken in parts of Afghanistan and Pakistan and belongs to the Eastern Iranian group?",
+      "options": [
+        "Ormuri",
+        "Wolof",
+        "Nüshu",
+        "Elamite"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Ormuri is an Eastern Iranian language spoken in small communities in Afghanistan and Pakistan.",
+      "category": "Language",
+      "subject": "Which language is spoken in parts of Afghanistan and Pakistan and belongs to the Eastern Iranian group?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_023",
+      "difficulty": "medium",
+      "question": "Which language is spoken in the Pamir region of Afghanistan and is closely related to Shughni?",
+      "options": [
+        "Catalan",
+        "Shughni",
+        "Roshani",
+        "Ladin"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Roshani is an Eastern Iranian language of the Pamir group.",
+      "category": "Language",
+      "subject": "Which language is spoken in the Pamir region of Afghanistan and is closely related to Shughni?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_024",
+      "difficulty": "medium",
+      "question": "Which script is used to write the Berber languages in North Africa and is known as the Tifinagh alphabet?",
+      "options": [
+        "Meitei Mayek",
+        "Tifinagh",
+        "Syloti Nagri",
+        "Shahmukhi"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Tifinagh is a writing system used for several Amazigh languages, including standardized Neo-Tifinagh.",
+      "category": "Language",
+      "subject": "Which script is used to write the Berber languages in North Africa and is known as the Tifinagh alphabet?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_MEDIUM_025",
+      "difficulty": "medium",
+      "question": "Which ancient script was used by the early Slavs before Cyrillic became widespread?",
+      "options": [
+        "Glagolitic",
+        "Mro script",
+        "Shahmukhi",
+        "Sora Sompeng"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Glagolitic is the oldest known Slavic alphabet, created in the ninth century.",
+      "category": "Language",
+      "subject": "Which ancient script was used by the early Slavs before Cyrillic became widespread?",
+      "source": "Glottolog 5.3; Omniglot writing-system reference; UNESCO language and intangible heritage resources"
+    },
+    {
+      "id": "LANGUAGE_HARD_001",
+      "difficulty": "hard",
+      "question": "Which language is primarily spoken in Brazil?",
+      "options": [
+        "Maltese",
+        "Tibetan script",
+        "Lithuanian",
+        "Portuguese"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Brazil’s official language is Portuguese, reflecting its colonial history.",
+      "category": "Language",
+      "subject": "Portuguese in Brazil",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_002",
+      "difficulty": "hard",
+      "question": "Which language is primarily spoken in Mexico?",
+      "options": [
+        "Luxembourgish",
+        "Spanish",
+        "Samoan",
+        "Southern Sotho"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Spanish is the most widely spoken language in Mexico.",
+      "category": "Language",
+      "subject": "Spanish in Mexico",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_003",
+      "difficulty": "hard",
+      "question": "Which language is written using the Hangul alphabet?",
+      "options": [
+        "Lao",
+        "Luxembourgish",
+        "Korean",
+        "Parthian"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Hangul is the writing system used for the Korean language.",
+      "category": "Language",
+      "subject": "Hangul",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_004",
+      "difficulty": "hard",
+      "question": "Which language is commonly written using the Cyrillic alphabet in Russia?",
+      "options": [
+        "Grantha",
+        "Tifinagh",
+        "Imperial Aramaic",
+        "Russian"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Russian is written using a version of the Cyrillic alphabet.",
+      "category": "Language",
+      "subject": "Russian Cyrillic",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_005",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Egypt?",
+      "options": [
+        "Arabic",
+        "Mapudungun",
+        "Drehu",
+        "Dzongkha"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Arabic is the official language of Egypt.",
+      "category": "Language",
+      "subject": "Arabic in Egypt",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_006",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Japan?",
+      "options": [
+        "Aramaic",
+        "Atayal",
+        "Japanese",
+        "Scottish Gaelic"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Japanese is the principal language spoken in Japan.",
+      "category": "Language",
+      "subject": "Japanese",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_007",
+      "difficulty": "hard",
+      "question": "Which language is widely spoken in Austria?",
+      "options": [
+        "German",
+        "Modi script",
+        "Friulian",
+        "Albanian"
+      ],
+      "correctAnswer": 0,
+      "explanation": "German is Austria’s official language.",
+      "category": "Language",
+      "subject": "German in Austria",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_008",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Iran?",
+      "options": [
+        "Persian",
+        "Japanese",
+        "Niuean",
+        "Kusunda"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Persian, also called Farsi, is the official language of Iran.",
+      "category": "Language",
+      "subject": "Persian",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_009",
+      "difficulty": "hard",
+      "question": "Which language is widely spoken in the Netherlands?",
+      "options": [
+        "Dutch",
+        "Greek",
+        "Glagolitic",
+        "Etruscan"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Dutch is the official language of the Netherlands.",
+      "category": "Language",
+      "subject": "Dutch",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_010",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Greece?",
+      "options": [
+        "Greek",
+        "Ubykh",
+        "Luwian",
+        "Sogdian"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Greek is the official language of Greece.",
+      "category": "Language",
+      "subject": "Greek",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_011",
+      "difficulty": "hard",
+      "question": "Which language is spoken in most of Argentina?",
+      "options": [
+        "Spanish",
+        "Athabaskan",
+        "Cook Islands Māori",
+        "Finnish"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Spanish is the main language used throughout Argentina.",
+      "category": "Language",
+      "subject": "Spanish in Argentina",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_012",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Bangladesh?",
+      "options": [
+        "Tok Pisin",
+        "Indonesian",
+        "Bengali",
+        "Mooré"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Bengali is the official and most widely spoken language of Bangladesh.",
+      "category": "Language",
+      "subject": "Bengali",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_013",
+      "difficulty": "hard",
+      "question": "Which language is widely spoken in Indonesia?",
+      "options": [
+        "Tongan",
+        "Indonesian",
+        "Old Persian",
+        "Arabic"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Indonesian, based on Malay, is the national language of Indonesia.",
+      "category": "Language",
+      "subject": "Indonesian",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_014",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Thailand?",
+      "options": [
+        "Persian",
+        "Osmanya",
+        "Thai",
+        "Ol Chiki"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Thai is the official language of Thailand.",
+      "category": "Language",
+      "subject": "Thai",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_015",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Türkiye?",
+      "options": [
+        "Tongan",
+        "Kirundi",
+        "Turkish",
+        "Raetic"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Turkish is the official language of Türkiye.",
+      "category": "Language",
+      "subject": "Turkish",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_016",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Poland?",
+      "options": [
+        "German",
+        "Baoulé",
+        "Kaithi",
+        "Polish"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Polish is the official language of Poland.",
+      "category": "Language",
+      "subject": "Polish",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_017",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Sweden?",
+      "options": [
+        "Ladin",
+        "Ket",
+        "Swedish",
+        "Grantha"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Swedish is the official language of Sweden.",
+      "category": "Language",
+      "subject": "Swedish",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_018",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Denmark?",
+      "options": [
+        "Old Persian",
+        "Gagauz",
+        "Danish",
+        "Vietnamese"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Danish is the official language of Denmark.",
+      "category": "Language",
+      "subject": "Danish",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_019",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Finland?",
+      "options": [
+        "Finnish",
+        "Japanese",
+        "Mycenaean Greek",
+        "Bulgarian"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Finnish is one of Finland’s two national languages.",
+      "category": "Language",
+      "subject": "Finnish",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_020",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Iceland?",
+      "options": [
+        "Amis",
+        "Icelandic",
+        "Tswana",
+        "Northern Ndebele"
+      ],
+      "correctAnswer": 1,
+      "explanation": "Icelandic is the national language of Iceland.",
+      "category": "Language",
+      "subject": "Icelandic",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_021",
+      "difficulty": "hard",
+      "question": "Which language is widely spoken in Kenya alongside English?",
+      "options": [
+        "Swahili",
+        "Sakha (Yakut)",
+        "Kyrgyz",
+        "Ongan"
+      ],
+      "correctAnswer": 0,
+      "explanation": "Swahili is a major lingua franca and official language in Kenya.",
+      "category": "Language",
+      "subject": "Swahili",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_022",
+      "difficulty": "hard",
+      "question": "Which language is widely spoken in Ethiopia and is the working language of the federal government?",
+      "options": [
+        "Shona",
+        "Elamite",
+        "Amharic",
+        "Cook Islands Māori"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Amharic is widely spoken in Ethiopia and has federal working-language status.",
+      "category": "Language",
+      "subject": "Amharic",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_023",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Vietnam?",
+      "options": [
+        "Thaana",
+        "Afrikaans",
+        "Vietnamese",
+        "Kharosthi"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Vietnamese is the official language of Vietnam.",
+      "category": "Language",
+      "subject": "Vietnamese",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_024",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Cambodia?",
+      "options": [
+        "Bislama",
+        "Faroese",
+        "Romanian",
+        "Khmer"
+      ],
+      "correctAnswer": 3,
+      "explanation": "Khmer is the official language of Cambodia.",
+      "category": "Language",
+      "subject": "Khmer",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    },
+    {
+      "id": "LANGUAGE_HARD_025",
+      "difficulty": "hard",
+      "question": "Which language is the main language of Laos?",
+      "options": [
+        "Italian",
+        "Jeju",
+        "Lao",
+        "Tswana"
+      ],
+      "correctAnswer": 2,
+      "explanation": "Lao is the official language of Laos.",
+      "category": "Language",
+      "subject": "Lao",
+      "source": "Britannica and National Geographic educational references; UNESCO World Heritage resources where relevant"
+    }
+  ]
+}

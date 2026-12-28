@@ -1,4 +1,4 @@
-// Marks the event ended at its seven-day deadline without deleting scores.
+// Marks the event ended at its configured deadline without deleting scores.
 const { getState, setState } = require('./weeklyRedis');
 let schedulerTimer = null;
 let activeRecovery = null;
@@ -12,9 +12,9 @@ async function checkCompetitionDeadline() {
         state.endedAt = Date.now();
         state.endReason = 'deadline';
         await setState(state);
-        console.log('[weekly] The seven-day event ended. Scores and question history remain saved until /weekly action:end.');
+        console.log('[competition] The event reached its configured deadline. Scores and question history remain saved until /competition action:end.');
     } catch (error) {
-        console.error('[weekly] deadline check failed:', error.message || error);
+        console.error('[competition] deadline check failed:', error.message || error);
     }
 }
 function startWeeklyScheduler(client = null, recoverExpired = null) {
@@ -28,7 +28,7 @@ function startWeeklyScheduler(client = null, recoverExpired = null) {
             await checkCompetitionDeadline();
             if (activeClient && activeRecovery) await activeRecovery(activeClient);
         } catch (error) {
-            console.error('[weekly] scheduler tick failed:', error.message || error);
+            console.error('[competition] scheduler tick failed:', error.message || error);
         } finally {
             schedulerTickRunning = false;
         }

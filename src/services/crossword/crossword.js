@@ -2,7 +2,7 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const { redis, key } = require("./crosswordStore");
-const { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi } = require("./crosswordPool");
+const { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi, getMainWordPool } = require("./crosswordPool");
 const CROSSWORD_CONFIG = require("./crosswordConfig.json");
 const eventRotation = require("../Utils/eventRotation");
 const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags, WebhookClient } = require("discord.js");
@@ -157,25 +157,18 @@ async function rememberUserWords(userId, words) {
   await redis.set(key(`used-words:${userId}`), all.slice(-USER_WORD_HISTORY_LIMIT));
 }
 async function getLearntWord(session) {
-  const entries = shuffle((session.layouts || []).flatMap(layout => layout.entries || []));
-  let fallback = null;
-  for (const entry of entries) {
-    if (!/^[A-Z]{3,12}$/.test(String(entry.word || "").toUpperCase())) continue;
-    const clue = typeof entry.clue === "string" && entry.clue.trim()
-      ? learnedWordDefinition(entry.clue)
-      : "A word from the World Crossword";
-    const learned = { word: String(entry.word).toUpperCase(), clue };
-    fallback ||= learned;
+  for (const entry of shuffle(getMainWordPool())) {
+    const learned = { word: entry.word, clue: learnedWordDefinition(entry.clue) };
     try {
-      const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true, ex: 315360000 });
+      const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true });
       if (reservation === "OK") return learned;
     } catch (error) {
-      console.warn("[CROSSWORD] Could not reserve a unique learned word; using a puzzle answer:", error.message);
-      return learned;
+      console.warn("[CROSSWORD] Could not reserve a unique learned word:", error.message);
+      return null;
     }
   }
-  // Reuse a crossword answer when every word has already been shared.
-  return fallback;
+  // Keep the reward globally unique; once the finite main pool is exhausted, do not repeat.
+  return null;
 }
 function learnedWordDefinition(clue) {
   let text = String(clue).replace(/\s+/g, " ").trim().replace(/^(?:geography|history|landmarks?|food):\s*/i, "");

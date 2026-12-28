@@ -114,7 +114,7 @@ async function getWeeklyStatsPage(client, snapshotId, pageIndex) {
         return {
             embed: new EmbedBuilder()
                 .setColor(0x5865F2)
-                .setTitle("🏆 WEEKLY WORLD QUIZ STATS")
+                .setTitle("🏆 WORLD QUIZ STATS")
                 .setDescription("This stats snapshot has expired. Run `/stats` again to load the latest data."),
             components: [],
         };
@@ -138,12 +138,12 @@ async function getWeeklyStatsPage(client, snapshotId, pageIndex) {
         );
     }
 
-    const description = lines.length ? lines.join("\n\n") : "No weekly participants found.";
+    const description = lines.length ? lines.join("\n\n") : "No participants found.";
     const embed = new EmbedBuilder()
         .setColor(0x5865F2)
-        .setTitle("🏆 WEEKLY WORLD QUIZ STATS")
+        .setTitle("🏆 WORLD QUIZ STATS")
         .setDescription(`**Players:** ${formatNumber(snapshot.rows.length)}\n**Page:** ${safePage + 1}/${totalPages}\n\n${description}`)
-        .setFooter({ text: `World Adventure Club • Weekly Stats • Snapshot expires in 15 minutes` });
+        .setFooter({ text: `World Adventure Club • Stats • Snapshot expires in 15 minutes` });
 
     return {
         embed,
@@ -525,15 +525,15 @@ async function handleStatsCommand(
             const page = await getWeeklyStatsPage(interaction.client, snapshotId, 0);
             await interaction.editReply({ embeds: [page.embed], components: page.components });
         } catch (error) {
-            console.error("❌ Failed to load weekly stats:", error);
+            console.error("❌ Failed to load competition stats:", error);
             if (interaction.deferred || interaction.replied) {
                 await interaction.editReply({
-                    content: "⚠️ I couldn't load Weekly World Quiz statistics right now.",
+                    content: "⚠️ I couldn't load World Quiz statistics right now.",
                     embeds: [],
                     components: [],
                 });
             } else {
-                await interaction.reply({ content: "⚠️ I couldn't load Weekly World Quiz statistics right now.", flags: MessageFlags.Ephemeral });
+                await interaction.reply({ content: "⚠️ I couldn't load World Quiz statistics right now.", flags: MessageFlags.Ephemeral });
             }
         }
         return;
@@ -620,7 +620,7 @@ async function handleStatsButton(
             const page = await getWeeklyStatsPage(interaction.client, snapshotId, targetPage);
             await interaction.editReply({ embeds: [page.embed], components: page.components });
         } catch (error) {
-            console.error("❌ Failed to update weekly stats:", error);
+            console.error("❌ Failed to update competition stats:", error);
         }
         return;
     }

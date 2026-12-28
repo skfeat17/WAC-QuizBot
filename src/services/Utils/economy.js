@@ -9,7 +9,7 @@ const SOURCES = [
     { id: "world-puzzle", label: "World Puzzle Event" },
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
-    { id: "live-events", label: "Weekly Live Event" },
+    { id: "live-events", label: "Live Event" },
     { id: "salary", label: "Salary Payments" },
 ];
 const PERIODS = [

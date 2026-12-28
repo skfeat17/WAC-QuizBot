@@ -17,6 +17,10 @@ const WORD_BANKS = [
 ];
 
 function shuffle(items) { const out = [...items]; for (let i = out.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [out[i], out[j]] = [out[j], out[i]]; } return out; }
+function getMainWordPool() {
+  return [...new Map(WORD_BANKS.flat().map(([word, clue]) => [word.toUpperCase(), { word: word.toUpperCase(), clue }])).values()]
+    .filter(entry => /^[A-Z]{3,12}$/.test(entry.word));
+}
 function wordCells(entry) {
   return [...entry.word].map((letter, offset) => ({ row: entry.row + (entry.direction === "down" ? offset : 0), col: entry.col + (entry.direction === "across" ? offset : 0), letter, direction: entry.direction, offset }));
 }
@@ -91,4 +95,4 @@ function generateLevel(levelIndex, aiEntries = [], timeLimitSeconds = LEVEL_TIME
   throw new Error("No unseen crossword words are available for this level.");
 }
 
-module.exports = { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi, WORD_BANKS };
+module.exports = { LEVEL_TIMES, generateLevel, shuffle, CrosswordAi, WORD_BANKS, getMainWordPool };

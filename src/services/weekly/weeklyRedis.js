@@ -5,8 +5,9 @@ const { Redis } = require('@upstash/redis');
 const crypto = require('node:crypto');
 
 const redis = new Redis({
-    url: process.env.NEW_WEEKLY_REDIS_REST_URL,
-    token: process.env.NEW_WEEKLY_REDIS_REST_TOKEN,
+    // Keep weekly keys isolated by PREFIX while using the reachable shared Redis.
+    url: process.env.UPSTASH_REDIS_REST_URL,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN,
 });
 
 const PREFIX = 'wac:weekly:v2:';

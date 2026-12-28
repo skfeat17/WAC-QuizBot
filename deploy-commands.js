@@ -256,7 +256,7 @@ const commands = [
                         value: "mystery",
                     },
                     {
-                        name: "Weekly World Quiz",
+                        name: "World Quiz Challenge",
                         value: "weekly",
                     }
                 )
@@ -372,7 +372,7 @@ const commands = [
         )
         .toJSON(),
     // ==========================================
-    // WEEKLY WORLD QUIZ
+    // WORLD QUIZ COMPETITION
     // ==========================================
 
     weeklyCommand().toJSON(),

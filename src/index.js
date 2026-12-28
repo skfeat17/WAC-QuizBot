@@ -505,10 +505,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
         }
 
         // ==========================================
-        // WEEKLY WORLD QUIZ — ACKNOWLEDGE IMMEDIATELY
+        // WORLD QUIZ — ACKNOWLEDGE IMMEDIATELY
         // This must run before generic command routing/access checks.
         // ==========================================
-        if (interaction.commandName === "weekly") {
+        if (interaction.commandName === "competition") {
             const action = interaction.options.getString("action", true);
             const isAuthorizedStart = action === "start" &&
                 await hasCommandAccess("weekly", interaction.user.id);
@@ -518,17 +518,17 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     isAuthorizedStart ? {} : { flags: MessageFlags.Ephemeral }
                 );
             } catch (ackError) {
-                console.error("[weekly] Could not acknowledge command:", ackError);
+                console.error("[competition] Could not acknowledge command:", ackError);
                 return;
             }
 
             try {
                 await handleWeeklyCommand(interaction, client);
             } catch (error) {
-                console.error("[weekly] Command failed:", error);
+                console.error("[competition] Command failed:", error);
 
                 const response = {
-                    content: "❌ The weekly command failed. Please try again.",
+                    content: "❌ The competition command failed. Please try again.",
                     embeds: [],
                     components: [],
                 };
@@ -548,7 +548,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                         });
                     }
                 } catch (responseError) {
-                    console.error("[weekly] Could not send command error:", responseError);
+                    console.error("[competition] Could not send command error:", responseError);
                 }
             }
 
@@ -662,7 +662,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             try {
                 const action = interaction.options.getString("action", true);
 
-                // Same authorization convention as Weekly Quiz.
+                // Same authorization convention as World Quiz.
                 const isAdmin = await hasCommandAccess("boss", interaction.user.id);
 
                 const adminActions = [
@@ -1423,7 +1423,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             return;
         }
         // ==========================================
-        // WEEKLY WORLD QUIZ BUTTONS
+        // WORLD QUIZ BUTTONS
         // ==========================================
 
         if (
@@ -1433,7 +1433,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             try {
                 await handleWeeklyButton(interaction, client);
             } catch (error) {
-                console.error("[weekly] Button failed:", error);
+                console.error("[competition] Button failed:", error);
 
                 if (!interaction.replied && !interaction.deferred) {
                     await interaction.reply({

@@ -1,4 +1,4 @@
-// Boss Mode Redis storage. Separate namespace: Weekly Quiz data is untouched.
+// Boss Mode Redis storage. Separate namespace: World Quiz data is untouched.
 require('dotenv').config();
 const { Redis } = require('@upstash/redis');
 
