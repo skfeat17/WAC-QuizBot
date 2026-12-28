@@ -277,11 +277,10 @@ function leaderboardEmbed(state, rows, participantCount, participatedToday = new
         .setTitle('🏆 WORLD QUIZ • TOP 10')
         .setDescription(
             `**Status:** ${status}\n**Competition ends:** <t:${end}:F>\n\n` +
-            `${board}\n\n🟢 Participated today  •  🔴 Not participated yet`
+            `${board}\n\n🟢 Participated  •  🔴 Not Participatedt`
         )
         .addFields(
             { name: '👥 Participants', value: String(participantCount), inline: true },
-            { name: '📅 Duration', value: '7 days', inline: true },
         )
         .setFooter({ text: 'Points and individual prizes are not shown on this public leaderboard.' })
         .setTimestamp();
