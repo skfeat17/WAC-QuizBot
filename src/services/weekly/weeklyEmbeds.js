@@ -77,13 +77,6 @@ function rulesGuideEmbed() {
                     '• If time runs out, you earn **0 points** for that question.',
             },
             {
-                name: '🔥 Streaks & Missed Attempts',
-                value: '• Keep completing your daily challenge to build your streak.\n' +
-                    '• Regular daily challenges can earn a streak bonus of **25 × your streak**.\n' +
-                    '• Eligible missed challenges can be restored from **My Profile → Missed Attempts**.\n' +
-                    '• Missed attempts do **not** earn streak bonuses.',
-            },
-            {
                 name: '🏆 Competition & Prizes',
                 value: '• Points accumulate on the leaderboard.\n' +
                     'Prize places and fixed Mora payouts are configured for each competition.\n' +
@@ -245,21 +238,8 @@ function drawMetric(ctx, x, y, label, value, valueColor) {
     ctx.fillStyle = valueColor; ctx.font = 'bold 29px Sans'; ctx.fillText(String(value), x, y + 38);
 }
 
-function profileComponents() {
-    return [
-        new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('weekly:missed').setLabel('Missed Days').setEmoji('🔄').setStyle(ButtonStyle.Success),
-            new ButtonBuilder().setCustomId('weekly:reattempt').setLabel('Reattempt Today').setEmoji('🔁').setStyle(ButtonStyle.Primary),
-        ),
-        new ActionRowBuilder().addComponents(
-            new ButtonBuilder().setCustomId('weekly:points-history:0').setLabel('Points History').setEmoji('📊').setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId('weekly:attempt-history:0').setLabel('Attempt History').setEmoji('📝').setStyle(ButtonStyle.Secondary),
-        ),
-    ];
-}
-
 function profileMenuEmbed() {
-    return new EmbedBuilder().setColor(0x5865F2).setTitle('👤 MY PROFILE').setDescription('View your stats, make up missed challenges, reattempt today, or review your histories.');
+    return new EmbedBuilder().setColor(0x5865F2).setTitle('👤 MY PROFILE').setDescription('View your World Quiz stats and progress.');
 }
 
 function leaderboardEmbed(state, rows, participantCount, participatedToday = new Set()) {
@@ -424,7 +404,7 @@ function leaderboardSealedEmbed() {
 module.exports = {
     participationEmbed, participationComponents, leaderboardEmbed, questionEmbed,
     answerRows, resultEmbed, challengeReadyEmbed, challengeReadyComponents, answerFeedbackEmbed,
-    profileCardBuffer, profileComponents, profileMenuEmbed, rulesGuideEmbed,
+    profileCardBuffer, profileMenuEmbed, rulesGuideEmbed,
     rankingSealedEmbed, leaderboardSealedEmbed,
 };
 

@@ -73,6 +73,13 @@ async function setDailyRecord(userId, competitionId, date, record) {
     await redis.sadd(keys.dailyRecords(), key);
     return record;
 }
+async function deleteDailyRecord(userId, competitionId, date) {
+    const key = keys.dailyRecord(userId, competitionId, date);
+    await Promise.all([
+        redis.del(key),
+        redis.srem(keys.dailyRecords(), key),
+    ]);
+}
 async function initializeDailyRecords(userId, state) {
     if (!userId || !state?.competitionId || !state?.startedAt) return [];
     const startDate = new Date(state.startedAt);
@@ -269,8 +276,18 @@ async function deleteAttemptDayHistory(userId, dayKey) {
         if (typeof row !== 'string') return row;
         try { return JSON.parse(row); } catch { return null; }
     };
+    const date = String(dayKey).split(':date-')[1];
+    const dayStart = date ? Date.parse(`${date}T00:00:00.000Z`) : NaN;
+    const dayEnd = Number.isFinite(dayStart) ? dayStart + 86400000 : NaN;
+    const isPointsHistoryForDay = (row) => {
+        if (!row) return false;
+        if (row.dayKey === dayKey) return true;
+        // Older browser quiz records did not store dayKey on point history.
+        const at = Number(row.at);
+        return Number.isFinite(dayStart) && Number.isFinite(at) && at >= dayStart && at < dayEnd;
+    };
     const keptAttempts = (attemptRows || []).map(parse).filter((row) => row && row.dayKey !== dayKey);
-    const keptPoints = (pointsRows || []).map(parse).filter((row) => row && row.dayKey !== dayKey);
+    const keptPoints = (pointsRows || []).map(parse).filter((row) => !isPointsHistoryForDay(row));
     await Promise.all([
         redis.del(attemptHistoryKey, pointsHistoryKey),
         ...(keptAttempts.length ? [redis.rpush(attemptHistoryKey, ...keptAttempts.map((row) => JSON.stringify(row)))] : []),
@@ -331,7 +348,7 @@ module.exports = {
     redis, keys, getState, setState, getPool, setPool, getQuestionPoolSize,
     addQuestionsToPool, takeQuestionFromPool, nextEmergencyQuestionIndex, join,
     getParticipant, saveParticipant, getLeaderboard, getAttempt, setAttempt,
-    getDailyRecord, setDailyRecord, initializeDailyRecords, getDailyRecords,
+    getDailyRecord, setDailyRecord, deleteDailyRecord, initializeDailyRecords, getDailyRecords,
     deleteAttempt, deleteAttemptDayHistory, deleteUserData, getTrackedAttempts, getActiveAttempts, acquireLock, releaseLock,
     hasQuestionBeenUsed, hasSubjectBeenUsed, getUsedSubjectNames, getUsedQuestionTexts,
     markQuestionsAndSubjectsUsed, getUsedQuestionIds, hasPlayerUsedQuestion,

@@ -17,7 +17,7 @@ const {
     challengeReadyEmbed,
     challengeReadyComponents,
     answerFeedbackEmbed,
-    profileCardBuffer, profileComponents, profileMenuEmbed, rulesGuideEmbed,
+    profileCardBuffer, profileMenuEmbed, rulesGuideEmbed,
 } = require('./weeklyEmbeds');
 const { startWeeklyScheduler } = require('./weeklyScheduler');
 const { utcDateKey, scoreForAnswer } = require('./weeklyUtils');
@@ -237,6 +237,7 @@ function weeklyCommand() {
                 { name: 'End', value: 'end' },
                 { name: 'Participants List', value: 'leader' },
                 { name: 'Reset user attempt (one day)', value: 'resetday' },
+                { name: 'Set user score (one day)', value: 'setscore' },
                 { name: 'Delete all user data', value: 'deleteuser' },
                 { name: 'Hide Rankings', value: 'hide' },
                 { name: 'Unhide Rankings', value: 'unhide' },
@@ -251,7 +252,13 @@ function weeklyCommand() {
             .setRequired(false))
         .addStringOption((option) => option
             .setName('date')
-            .setDescription('UTC date YYYY-MM-DD for resetday; defaults to today')
+            .setDescription('UTC date YYYY-MM-DD for resetday/setscore; defaults to today')
+            .setRequired(false))
+        .addIntegerOption((option) => option
+            .setName('score')
+            .setDescription('New score for the day (used with setscore; negative allowed)')
+            .setMinValue(-100000)
+            .setMaxValue(100000)
             .setRequired(false));
 }
 
@@ -323,6 +330,74 @@ async function updateDailyRecordFromAttempt(attempt, extra = {}) {
         ...extra,
     };
     return R.setDailyRecord(attempt.userId, attempt.competitionId, date, next);
+}
+
+// Remove one UTC day's complete quiz result and its contribution to player stats.
+// Callers hold the user's per-day operation lock while this runs.
+async function resetAttemptDay(userId, state, date) {
+    const dayKey = `${state.competitionId}:date-${date}`;
+    const cacheKey = attemptCacheKey(userId, dayKey);
+    const reattemptKey = `${R.keys.participant(userId)}:reattempt:${dayKey}`;
+
+    await Promise.all([
+        participantWriteChains.get(userId)?.catch(() => { }),
+        attemptWriteChains.get(cacheKey)?.catch(() => { }),
+    ]);
+
+    const [attempt, participant] = await Promise.all([
+        R.getAttempt(userId, dayKey),
+        R.getParticipant(userId),
+    ]);
+
+    await R.redis.del(reattemptKey, `${reattemptKey}:bonus`);
+
+    if (attempt && participant) {
+        // Prefer the saved answer deltas so both Discord (`pointsDelta`) and
+        // browser (`delta`) attempt formats reverse exactly what they awarded.
+        const answers = Array.isArray(attempt.answers) ? attempt.answers : [];
+        const answerTotal = answers.reduce((sum, answer) => {
+            const delta = Number(answer?.pointsDelta ?? answer?.delta);
+            return sum + (Number.isFinite(delta) ? delta : 0);
+        }, 0);
+        const storedTotal = Number(attempt.points ?? attempt.score);
+        const attemptTotal = attempt.manualScore && Number.isFinite(storedTotal)
+            ? storedTotal
+            : (answers.length
+                ? answerTotal + (Number(attempt.streakBonus) || 0)
+                : (Number.isFinite(storedTotal) ? storedTotal : 0));
+        participant.points = (Number(participant.points) || 0) - attemptTotal;
+        participant.correct = Math.max(0, (Number(participant.correct) || 0) - (Number(attempt.correct) || 0));
+        participant.incorrect = Math.max(0, (Number(participant.incorrect) || 0) - (Number(attempt.incorrect) || 0));
+        participant.answered = Math.max(0, (Number(participant.answered) || 0) - (Number(attempt.answered) || 0));
+        if (attempt.status === 'completed') {
+            participant.challengesCompleted = Math.max(0, (Number(participant.challengesCompleted) || 0) - 1);
+        }
+        participant.streakBonusTotal = Math.max(0, (Number(participant.streakBonusTotal) || 0) - (Number(attempt.streakBonus) || 0));
+
+        // Rebuild the current streak from today, stopping at the reset day.
+        let streak = 0;
+        const cursor = new Date(`${utcDateKey()}T00:00:00.000Z`);
+        for (let i = 0; i < 7; i++) {
+            const priorDate = cursor.toISOString().slice(0, 10);
+            if (priorDate === date) break;
+            const prior = await R.getAttempt(userId, `${state.competitionId}:date-${priorDate}`);
+            if (prior?.status !== 'completed') break;
+            streak++;
+            cursor.setUTCDate(cursor.getUTCDate() - 1);
+        }
+        participant.currentStreak = streak;
+        participantCache.set(userId, participant);
+        await R.saveParticipant(participant);
+    }
+
+    await Promise.all([
+        R.deleteAttempt(userId, dayKey),
+        R.deleteAttemptDayHistory(userId, dayKey),
+        R.deleteDailyRecord(userId, state.competitionId, date),
+    ]);
+    attemptCache.delete(cacheKey);
+    if (attempt?.attemptId) liveResponses.delete(attempt.attemptId);
+    return { attempt, participant };
 }
 
 async function startWeekly(interaction) {
@@ -407,7 +482,7 @@ async function updateParticipationMessage(client, state) {
     }
 }
 
-async function beginAttempt(interaction, requestedDayKey = null) {
+async function beginAttempt(interaction) {
     const userId = interaction.user.id;
 
     // weeklyLogs.action(
@@ -428,31 +503,7 @@ async function beginAttempt(interaction, requestedDayKey = null) {
         });
     }
 
-    const todayDayKey = getDayKey(state);
-    const dayKey = requestedDayKey || todayDayKey;
-
-    if (requestedDayKey) {
-        const datePart = String(requestedDayKey).split(':date-')[1];
-        const todayDate = utcDateKey();
-        const startDate = new Date(state.startedAt).toISOString().slice(0, 10);
-
-        const dailyRecord = datePart
-            ? await R.getDailyRecord(userId, state.competitionId, datePart)
-            : null;
-        if (
-            !datePart ||
-            datePart >= todayDate ||
-            datePart < startDate ||
-            requestedDayKey.split(':date-')[0] !== String(state.competitionId) ||
-            !dailyRecord || dailyRecord.status === 'completed' || dailyRecord.missedAttemptUsed
-        ) {
-            return interaction.editReply({
-                content: 'That missed challenge date is not available.',
-                embeds: [],
-                components: [],
-            });
-        }
-    }
+    const dayKey = getDayKey(state);
 
     const cacheKey = attemptCacheKey(userId, dayKey);
     const lockKey = R.keys.operationLock(userId, dayKey);
@@ -493,32 +544,9 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             });
         }
 
-        const reattemptKey =
-            `${R.keys.participant(userId)}:reattempt:${dayKey}`;
+        const existingAttempt = await R.getAttempt(userId, dayKey);
 
-        // These reads do not depend on one another, so do them concurrently.
-        const [existingAttempt, reattemptStatus] = await Promise.all([
-            R.getAttempt(userId, dayKey),
-            R.redis.get(reattemptKey),
-        ]);
-        const isReattempt = reattemptStatus === 'available';
-        const reattemptBonusKey = `${reattemptKey}:bonus`;
-        const preservedStreakBonus = isReattempt
-            ? Math.max(0, Number(await R.redis.get(reattemptBonusKey)) || 0)
-            : 0;
-
-        // A used reattempt cannot be started again if the original attempt
-        // no longer exists in Redis.
-        if (!existingAttempt && reattemptStatus === 'used') {
-            return interaction.editReply({
-                content: '🔒 Your one reattempt for today has already been used.',
-                embeds: [],
-                components: [],
-            });
-        }
-
-        // Completed attempts can be replaced only when a reattempt is available.
-        if (existingAttempt?.status === 'completed' && !isReattempt) {
+        if (existingAttempt?.status === 'completed') {
             weeklyLogs.blocked(
                 interaction.user,
                 'daily challenge already completed',
@@ -661,10 +689,6 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             competitionId: currentState.competitionId,
             answerTimeSeconds: currentState.answerTimeSeconds || WEEKLY_CONFIG.answerTimeSeconds,
             dayKey,
-            isReattempt,
-            // Carry forward the original day's bonus without awarding it twice.
-            preservedStreakBonus: isReattempt ? preservedStreakBonus : 0,
-            isMissedAttempt: Boolean(requestedDayKey),
             status: 'active',
             questionIndex: 0,
             totalQuestions: QUESTIONS_PER_ATTEMPT,
@@ -681,25 +705,14 @@ async function beginAttempt(interaction, requestedDayKey = null) {
             webhook: webhookDetails(interaction),
         };
 
-        // Consume the reattempt only after a replacement attempt has been
-        // successfully prepared.
         attemptCache.set(cacheKey, attempt);
         await R.setAttempt(userId, dayKey, attempt);
         // Daily-record bookkeeping is not needed to render or answer the question.
         // Keep the UI responsive and reconcile the record asynchronously.
-        updateDailyRecordFromAttempt(
-            attempt,
-            requestedDayKey ? { restoreStartedAt: attemptCreatedAt } : {}
-        ).catch((error) => console.error('[competition] daily record background save failed:', error.message || error));
-
-        if (isReattempt) {
-            await R.redis.set(reattemptKey, 'used', {
-                ex: 8 * 24 * 60 * 60,
-            });
-        }
+        updateDailyRecordFromAttempt(attempt).catch((error) => console.error('[competition] daily record background save failed:', error.message || error));
 
         weeklyLogs.action(
-            isReattempt ? 'Reattempt started' : 'Attempt started',
+            'Attempt started',
             `${weeklyLogs.formatUser(interaction.user)} | attempt=${attempt.attemptId} | dayKey=${dayKey}`
         );
 
@@ -1127,8 +1140,7 @@ async function processAnswer(client, input) {
                     ) + 1
                     : 1;
 
-            // Every completed replacement earns a newly calculated daily bonus.
-            // The old attempt's bonus was reversed when the reattempt was confirmed.
+            // Award the regular daily streak bonus when the challenge is complete.
             const streakBonus = attempt.isMissedAttempt ? 0 : 25 * nextStreak;
 
             attempt.streak = attempt.isMissedAttempt ? 0 : nextStreak;
@@ -1444,11 +1456,6 @@ async function handleWeeklyButton(interaction, client) {
         'weekly:profile:history': 'Profile History',
         'weekly:points-history': 'Points History',
         'weekly:attempt-history': 'Attempt History',
-        'weekly:missed': 'Missed Attempts',
-        'weekly:missed:restore': 'Restore Missed Attempt',
-        'weekly:reattempt': 'Reattempt',
-        'weekly:reattempt:confirm': 'Confirm Reattempt',
-        'weekly:reattempt:cancel': 'Cancel Reattempt',
         'weekly:leaderboard': 'Leaderboard',
         'weekly:my-ranking': 'Check My Ranking',
         'weekly:home': 'Home',
@@ -1495,7 +1502,7 @@ async function handleWeeklyButton(interaction, client) {
                 );
 
                 await interaction.editReply({
-                    content: '✅ You’ve already completed today’s challenge! Come back tomorrow or use your **one daily reattempt** via **My Profile → Reattempt**.\n\n📅 Have any missed challenges? You can attempt eligible missed days via **My Profile → Missed Attempts**!',
+                    content: 'You have already completed today’s challenge. Come back tomorrow.',
                     embeds: [],
                     embeds: [],
                     components: [],
@@ -1655,7 +1662,7 @@ async function handleWeeklyButton(interaction, client) {
                 content: '',
                 embeds: [],
                 files: [attachment],
-                components: profileComponents(),
+                components: [],
                 allowedMentions: { parse: [] },
             });
         } catch (error) {
@@ -1722,11 +1729,7 @@ async function handleWeeklyButton(interaction, client) {
                     const totalPoints = Number.isFinite(Number(attempt.points))
                         ? Number(attempt.points)
                         : questionPoints + bonus;
-                    const attemptType = attempt.isReattempt
-                        ? '🔁 Reattempt'
-                        : attempt.isMissedAttempt
-                            ? '📅 Missed-day attempt'
-                            : '🌍 Daily attempt';
+                    const attemptType = '🌍 Daily attempt';
 
                     embed = new EmbedBuilder()
                         .setColor(0x5865F2)
@@ -1824,206 +1827,6 @@ async function handleWeeklyButton(interaction, client) {
         return true;
     }
 
-    if (customId === 'weekly:missed') {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        try {
-            const state = await R.getState();
-            if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
-                return interaction.editReply({
-                    content: 'There is no active competition.',
-                    embeds: [],
-                    components: [],
-                });
-            }
-
-            await ensureUserDailyRecords(interaction.user.id, state);
-            const today = utcDateKey();
-            const dailyRecords = await R.getDailyRecords(interaction.user.id, state.competitionId);
-            const eligible = dailyRecords.filter((record) =>
-                record.date < today && record.status !== 'completed' &&
-                !record.missedAttemptUsed && record.restoreStatus !== 'used'
-            ).map((record) => record.date).sort();
-
-            if (!eligible.length) {
-                return interaction.editReply({
-                    embeds: [
-                        new EmbedBuilder()
-                            .setColor(0x95A5A6)
-                            .setTitle('📅 Missed Attempts')
-                            .setDescription('✅ You have no missed attempts available right now.'),
-                    ],
-                    components: [],
-                });
-            }
-
-            const firstDate = eligible[0];
-            const embed = new EmbedBuilder()
-                .setColor(0x5865F2)
-                .setTitle('🔄 Restore a Missed Attempt')
-                .setDescription([
-                    `You have **${eligible.length} missed attempt${eligible.length === 1 ? '' : 's'}** available.`,
-                    '',
-                    'Click **Restore Attempt** and I’ll automatically start your **earliest missed day**.',
-                    'After you complete it, return here to restore the next missed day.',
-                    '',
-                    '🎯 **Quiz points:** Earned normally',
-                    '🔥 **Daily streak bonus:** Not awarded for restored attempts',
-                ].join('\n'))
-                .addFields({
-                    name: '⏭️ Next restoration',
-                    value: `**${firstDate}** (earliest missed day)`,
-                })
-                .setFooter({ text: 'Only one missed day is restored at a time.' });
-
-            const row = new ActionRowBuilder().addComponents(
-                new ButtonBuilder()
-                    .setCustomId('weekly:missed:restore')
-                    .setLabel('Restore Attempt')
-                    .setEmoji('🔄')
-                    .setStyle(ButtonStyle.Success),
-            );
-
-            await interaction.editReply({ embeds: [embed], components: [row] });
-        } catch (error) {
-            console.error('[competition] missed challenge menu failed:', error.message || error);
-            await interaction.editReply({
-                content: 'Could not load missed attempts. Please try again.',
-                embeds: [],
-                components: [],
-            }).catch(() => { });
-        }
-        return true;
-    }
-
-    if (customId === 'weekly:missed:restore') {
-        await interaction.deferUpdate();
-        // Immediate feedback while locating and preparing the earliest missed day.
-        await interaction.editReply({
-            content: '⏳ **Preparing your missed challenge…** Your configured timer starts when the question appears.',
-            embeds: [],
-            components: [],
-        }).catch(() => { });
-        try {
-            const state = await R.getState();
-            if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
-                return interaction.editReply({
-                    content: 'There is no active competition.',
-                    embeds: [],
-                    components: [],
-                });
-            }
-
-            await ensureUserDailyRecords(interaction.user.id, state);
-            const today = utcDateKey();
-            const dailyRecords = await R.getDailyRecords(interaction.user.id, state.competitionId);
-            const earliest = dailyRecords.find((record) =>
-                record.date < today && record.status !== 'completed' &&
-                !record.missedAttemptUsed && record.restoreStatus !== 'used'
-            );
-            const earliestMissedDate = earliest?.date || null;
-
-            if (!earliestMissedDate) {
-                return interaction.editReply({
-                    content: '✅ You have no missed attempts available right now.',
-                    embeds: [],
-                    components: [],
-                });
-            }
-
-            // beginAttempt resumes an existing in-progress record or starts this
-            // user's earliest eligible missed day. The day is never user-selected.
-            return beginAttempt(
-                interaction,
-                `${state.competitionId}:date-${earliestMissedDate}`,
-            );
-        } catch (error) {
-            console.error('[competition] missed attempt restore failed:', error.message || error);
-            return interaction.editReply({
-                content: 'Could not start the missed attempt. Please try again.',
-                embeds: [],
-                components: [],
-            }).catch(() => { });
-        }
-    }
-
-    if (customId === 'weekly:reattempt') {
-        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        try {
-            const state = await R.getState();
-            if (!state || state.status !== 'active') return interaction.editReply('There is no active competition.');
-            const dayKey = getDayKey(state);
-            const attempt = await R.getAttempt(interaction.user.id, dayKey);
-            if (!attempt || attempt.status !== 'completed') return interaction.editReply('Complete today’s challenge before using a reattempt.');
-            if (await R.redis.get(`${R.keys.participant(interaction.user.id)}:reattempt:${dayKey}`)) return interaction.editReply('You have already used today’s reattempt.');
-            const embed = new EmbedBuilder().setColor(0xE67E22).setTitle('⚠️ Reattempt Today’s Challenge?')
-                .setDescription('Are you sure you want to reattempt today’s challenge?\n\n**This will remove the entire current daily result, including its streak bonus, from your total.** Your previous attempt will remain in Attempt History.\n\nWhen you finish the replacement attempt, a new streak bonus will be calculated and awarded.')
-                .setFooter({ text: 'This action cannot be undone.' });
-            const row = new ActionRowBuilder().addComponents(
-                new ButtonBuilder().setCustomId('weekly:reattempt:confirm').setLabel('Yes, Reattempt').setEmoji('🔁').setStyle(ButtonStyle.Danger),
-                new ButtonBuilder().setCustomId('weekly:reattempt:cancel').setLabel('Cancel').setEmoji('✖️').setStyle(ButtonStyle.Secondary),
-            );
-            await interaction.editReply({ embeds: [embed], components: [row] });
-        } catch (error) {
-            console.error('[competition] reattempt prompt failed:', error.message || error);
-            await interaction.editReply('Could not prepare your reattempt. Please try again.').catch(() => { });
-        }
-        return true;
-    }
-
-    if (customId === 'weekly:reattempt:cancel') {
-        await interaction.update({ content: 'Reattempt cancelled. Your current score is unchanged.', embeds: [], components: [] });
-        return true;
-    }
-
-    if (customId === 'weekly:reattempt:confirm') {
-        await interaction.deferUpdate();
-        try {
-            const state = await R.getState();
-            if (!state || state.status !== 'active') return interaction.editReply({ content: 'There is no active competition.', embeds: [], components: [] });
-            const dayKey = getDayKey(state);
-            const attempt = await R.getAttempt(interaction.user.id, dayKey);
-            if (!attempt || attempt.status !== 'completed') return interaction.editReply({ content: 'Complete today’s challenge before using a reattempt.', embeds: [], components: [] });
-            const reattemptKey = `${R.keys.participant(interaction.user.id)}:reattempt:${dayKey}`;
-            if (await R.redis.get(reattemptKey)) return interaction.editReply({ content: 'You have already used today’s reattempt.', embeds: [], components: [] });
-            const lockKey = R.keys.operationLock(interaction.user.id, dayKey);
-            const lock = await R.acquireLock(lockKey, 35);
-            if (!lock) return interaction.editReply({ content: 'Your score is being updated. Try again shortly.', embeds: [], components: [] });
-            try {
-                // Wait for queued answer saves before reversing the completed attempt;
-                // otherwise a stale background save could restore the old balance.
-                const cacheKey = attemptCacheKey(interaction.user.id, dayKey);
-                await Promise.all([
-                    participantWriteChains.get(interaction.user.id)?.catch(() => { }),
-                    attemptWriteChains.get(cacheKey)?.catch(() => { }),
-                ]);
-                const participant = await R.getParticipant(interaction.user.id);
-                const originalStreakBonus = Math.max(0, Number(attempt.streakBonus) || 0);
-                const originalTotal = Number(attempt.points) || 0;
-                if (participant) {
-                    // A reattempt replaces the entire daily result, including its
-                    // bonus. The replacement attempt will calculate and award a new bonus.
-                    participant.points = (Number(participant.points) || 0) - originalTotal;
-                    participant.correct = Math.max(0, (Number(participant.correct) || 0) - (Number(attempt.correct) || 0));
-                    participant.incorrect = Math.max(0, (Number(participant.incorrect) || 0) - (Number(attempt.incorrect) || 0));
-                    participant.answered = Math.max(0, (Number(participant.answered) || 0) - (Number(attempt.answered) || 0));
-                    participant.streakBonusTotal = Math.max(0, (Number(participant.streakBonusTotal) || 0) - originalStreakBonus);
-                    participant.currentStreak = Math.max(0, (Number(attempt.streak) || Number(participant.currentStreak) || 0) - 1);
-                    await R.saveParticipant(participant);
-                    participantCache.set(interaction.user.id, participant);
-                }
-                await R.appendPointsHistory(interaction.user.id, { at: Date.now(), dayKey, type: 'reattempt-score-reversal', delta: -originalTotal, balance: participant?.points ?? 0, note: 'Entire previous daily result reversed, including its streak bonus; replacement will earn a new bonus' });
-                await R.redis.set(`${reattemptKey}:bonus`, '0', { ex: 8 * 24 * 60 * 60 });
-                await R.redis.set(reattemptKey, 'available', { ex: 8 * 24 * 60 * 60 });
-                await R.deleteAttempt(interaction.user.id, dayKey);
-                await interaction.editReply({ content: '🔁 Today’s previous score and streak bonus have been removed. Press **Challenge** to start your one reattempt; a new streak bonus will be calculated when you finish.', embeds: [], components: [] });
-            } finally { await R.releaseLock(lockKey, lock).catch(() => { }); }
-        } catch (error) {
-            console.error('[competition] reattempt failed:', error.message || error);
-            await interaction.editReply({ content: 'Could not prepare your reattempt. Please try again.', embeds: [], components: [] }).catch(() => { });
-        }
-        return true;
-    }
-
     if (customId === 'weekly:leaderboard' || customId === 'weekly:my-ranking') {
 
         await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -2063,7 +1866,7 @@ async function handleWeeklyButton(interaction, client) {
             if (customId === 'weekly:leaderboard') {
                 // A player counts as participated today as soon as their daily
                 // attempt record exists (registered, active, or completed).
-                // This uses the UTC day key and intentionally ignores reattempt status.
+                // Participation is based on today's UTC attempt record.
                 const todayDayKey = getDayKey(state);
                 const todayAttempts = await Promise.all(
                     rows.map((player) => R.getAttempt(player.userId, todayDayKey))
@@ -2123,7 +1926,7 @@ async function handleWeeklyButton(interaction, client) {
         if (!state) return true;
         stateCache = state;
 
-        // A missed attempt belongs to its original day, not today's key.
+        // Answers use the day key encoded in their button for safe validation.
         const date = encodedDate ? Buffer.from(encodedDate, 'base64url').toString('utf8') : null;
         const dayKey = date ? `${state.competitionId}:date-${date}` : getDayKey(state);
         const attempt = attemptCache.get(attemptCacheKey(interaction.user.id, dayKey)) || await R.getAttempt(interaction.user.id, dayKey);
@@ -2251,72 +2054,89 @@ async function handleWeeklyCommand(interaction) {
             return interaction.editReply('⚠️ Date must use `YYYY-MM-DD` (UTC), for example `2026-10-28`.');
         }
         const dayKey = `${state.competitionId}:date-${requestedDate}`;
-        const cacheKey = attemptCacheKey(target.id, dayKey);
         const lockKey = R.keys.operationLock(target.id, dayKey);
-        const reattemptKey = `${R.keys.participant(target.id)}:reattempt:${dayKey}`;
         const lock = await R.acquireLock(lockKey, 35);
         if (!lock) return interaction.editReply('⏳ That participant’s challenge is being processed. Try again shortly.');
 
         try {
-            await Promise.all([
-                participantWriteChains.get(target.id)?.catch(() => { }),
-                attemptWriteChains.get(cacheKey)?.catch(() => { }),
-            ]);
-
-            const [attempt, participant] = await Promise.all([
-                R.getAttempt(target.id, dayKey),
-                R.getParticipant(target.id),
-            ]);
-
-            await R.redis.del(reattemptKey, `${reattemptKey}:bonus`);
-            if (!attempt) {
-                attemptCache.delete(cacheKey);
-                return interaction.editReply(`ℹ️ <@${target.id}> has no saved attempt for **${requestedDate} UTC**. Reattempt restrictions for that date were cleared.`);
-            }
-
-            if (participant) {
-                const attemptPoints = Number(attempt.points) || 0;
-                const streakBonus = Math.max(0, Number(attempt.streakBonus) || 0);
-
-                participant.points = (Number(participant.points) || 0) - attemptPoints;
-                participant.correct = Math.max(0, (Number(participant.correct) || 0) - (Number(attempt.correct) || 0));
-                participant.incorrect = Math.max(0, (Number(participant.incorrect) || 0) - (Number(attempt.incorrect) || 0));
-                participant.answered = Math.max(0, (Number(participant.answered) || 0) - (Number(attempt.answered) || 0));
-                if (attempt.status === 'completed') {
-                    participant.challengesCompleted = Math.max(0, (Number(participant.challengesCompleted) || 0) - 1);
-                }
-                participant.streakBonusTotal = Math.max(0, (Number(participant.streakBonusTotal) || 0) - streakBonus);
-
-                // Recompute current streak from consecutive completed daily attempts ending today.
-                const currentDate = utcDateKey();
-                let streak = 0;
-                let cursor = new Date(`${currentDate}T00:00:00.000Z`);
-                for (let i = 0; i < 7; i++) {
-                    const date = cursor.toISOString().slice(0, 10);
-                    if (date === requestedDate) {
-                        cursor.setUTCDate(cursor.getUTCDate() - 1);
-                        continue;
-                    }
-                    const prior = await R.getAttempt(target.id, `${state.competitionId}:date-${date}`);
-                    if (prior?.status !== 'completed') break;
-                    streak++;
-                    cursor.setUTCDate(cursor.getUTCDate() - 1);
-                }
-                participant.currentStreak = streak;
-                participantCache.set(target.id, participant);
-                await R.saveParticipant(participant);
-
-            }
-
-            await R.deleteAttempt(target.id, dayKey);
-            await R.deleteAttemptDayHistory(target.id, dayKey);
-            attemptCache.delete(cacheKey);
-            if (attempt.attemptId) liveResponses.delete(attempt.attemptId);
-
-            return interaction.editReply(`♻️ Reset <@${target.id}>’s entire attempt data for **${requestedDate} UTC**. The attempt, reattempt status, attempt history, and associated counters/points were cleared for that day.`);
+            const { attempt } = await resetAttemptDay(target.id, state, requestedDate);
+            const detail = attempt
+                ? 'The attempt, daily record, attempt history, and associated counters/points were cleared.'
+                : 'No attempt was saved; the daily record and history were cleared.';
+            return interaction.editReply(`♻️ Reset <@${target.id}>’s entire attempt data for **${requestedDate} UTC**. ${detail}`);
         } finally {
             await R.releaseLock(lockKey, lock).catch(() => { });
         }
+    }
+
+    if (action === 'setscore') {
+        if (!await isAdmin(interaction.user.id)) {
+            weeklyLogs.blocked(interaction.user, `not authorized for /competition ${action}`);
+            return interaction.editReply({ content: '❌ This command is restricted to event admins.', embeds: [], components: [] });
+        }
+        const target = interaction.options.getUser('user');
+        const newScore = interaction.options.getInteger('score');
+        if (!target || newScore === null) {
+            return interaction.editReply('❌ For **setscore**, provide both **user** and **score**.');
+        }
+        const dateInput = interaction.options.getString('date')?.trim() || utcDateKey();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+            return interaction.editReply('❌ Invalid **date** format. Use `YYYY-MM-DD` (UTC).');
+        }
+        const state = await R.getState();
+        if (!state) {
+            return interaction.editReply('ℹ️ No saved competition was found.');
+        }
+
+        const dayKey = `${state.competitionId}:date-${dateInput}`;
+        const attempt = await R.getAttempt(target.id, dayKey);
+        const oldScore = Number(attempt?.score ?? attempt?.points) || 0;
+        const delta = newScore - oldScore;
+
+        if (attempt) {
+            // Preserve streak & streakBonus completely untouched.
+            attempt.score = newScore;
+            attempt.points = newScore;
+            attempt.manualScore = true;
+            attempt.updatedAt = Date.now();
+            await R.setAttempt(target.id, dayKey, attempt);
+        }
+
+        const participant = (await R.getParticipant(target.id)) || {
+            userId: String(target.id),
+            username: target.username,
+            points: 0,
+            attempts: 0,
+            currentStreak: 0,
+            streakBonusTotal: 0,
+        };
+        participant.points = (Number(participant.points) || 0) + delta;
+        participant.updatedAt = Date.now();
+        await R.saveParticipant(participant);
+
+        await R.appendPointsHistory(target.id, {
+            delta,
+            balance: participant.points,
+            type: 'admin-set-score',
+            note: `Score set for ${dateInput} (${oldScore} → ${newScore})`,
+            at: Date.now(),
+        });
+
+        weeklyLogs.action(
+            '🛠️ Admin setscore',
+            `👤 ${target.username} │ 🆔 ${target.id} │ 📅 ${dateInput} │ ${oldScore} → ${newScore} (${delta >= 0 ? '+' : ''}${delta}) │ Total: ${participant.points} │ 🔥 Streak preserved: ${Number(participant.currentStreak) || 0}`
+        );
+
+        const sign = delta >= 0 ? '+' : '';
+        return interaction.editReply({
+            content:
+                `✅ Updated **${dateInput}** score for <@${target.id}>.\n` +
+                `• Day score: **${oldScore}** → **${newScore}** (${sign}${delta} pts)\n` +
+                `• New total points: **${participant.points} pts**\n` +
+                `• Streak preserved: **Day ${Number(participant.currentStreak) || 0}**` +
+                (attempt ? '' : '\n*(No saved attempt for that date; adjusted total points only.)*'),
+            allowedMentions: { parse: [] },
+        });
     }
 
     if (action === 'deleteuser') {
@@ -2349,7 +2169,7 @@ async function handleWeeklyCommand(interaction) {
             if (key.startsWith(`${target.id}:`)) attemptWriteChains.delete(key);
         }
 
-        return interaction.editReply(`🗑️ Deleted <@${target.id}>’s profile, leaderboard entry, all attempts, attempt/points history, reattempt flags, and personal used-question history (${removedAttempts} attempt records removed).`);
+        return interaction.editReply(`🗑️ Deleted <@${target.id}>’s profile, leaderboard entry, all attempts, attempt/points history, and personal used-question history (${removedAttempts} attempt records removed).`);
     }
 
     if (action === 'end') {
@@ -2705,6 +2525,7 @@ async function processWebAnswer(body, isTimeout = false) {
             balance: participant.points - streakBonus,
             type: timedOut ? 'timeout' : correct ? 'correct-answer' : 'wrong-answer',
             difficulty,
+            dayKey,
             at: now,
         });
     }
@@ -2715,6 +2536,7 @@ async function processWebAnswer(body, isTimeout = false) {
             balance: participant.points,
             type: 'streak-bonus',
             note: `Day ${attempt.streak} streak`,
+            dayKey,
             at: now,
         });
     }
