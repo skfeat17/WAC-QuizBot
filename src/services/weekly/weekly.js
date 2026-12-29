@@ -2099,6 +2099,7 @@ async function handleWeeklyCommand(interaction) {
             attempt.points = newScore;
             attempt.manualScore = true;
             attempt.updatedAt = Date.now();
+            attemptCache.set(attemptCacheKey(target.id, dayKey), attempt);
             await R.setAttempt(target.id, dayKey, attempt);
         }
 
@@ -2112,6 +2113,7 @@ async function handleWeeklyCommand(interaction) {
         };
         participant.points = (Number(participant.points) || 0) + delta;
         participant.updatedAt = Date.now();
+        participantCache.set(target.id, participant);
         await R.saveParticipant(participant);
 
         await R.appendPointsHistory(target.id, {
