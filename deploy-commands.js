@@ -1,4 +1,4 @@
-// deploy-commands.js
+﻿// deploy-commands.js
 require("dotenv").config();
 const { banCommand } = require("./src/services/Utils/quizBan");
 const {
@@ -377,7 +377,7 @@ const commands = [
 
     weeklyCommand().toJSON(),
     bossCommand().toJSON(),
-    // ticketGiveawayCommand.toJSON(),
+    ticketGiveawayCommand.toJSON(),
     ticketCooldownCommand.toJSON(),
     ticketManagerCommand.toJSON(),
     participationReward.command.toJSON(),

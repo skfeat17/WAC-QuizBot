@@ -1,4 +1,4 @@
-﻿const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } = require('discord.js');
 
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const { readFileSync } = require('node:fs');
@@ -15,24 +15,21 @@ function announcement(g, stats = {}) {
         .setColor(GOLD)
         .setTitle(`${TICKET} GOLDEN TICKET GIVEAWAY`)
         .setDescription(
-            'The Golden Ticket gives the winner **10% off on their next store purchase**. It can be used once and expires at the start of the next week.(Sunday UTC)\n\n' +
-            'Join and get **1 Entry**.\n' +
-            'Earn **+1 entry** for every **WAC Daily World Event** you complete after joining!'
+            'The Golden Ticket gives the winner **10% off on their next store purchase**. It can be used once and expires at the start of the next week (Sunday UTC).\n\n' +
+            'Press **Join** below to participate!'
         )
         .addFields(
             { name: `${PEOPLE} Participants`, value: String(stats.participants ?? 0), inline: true },
-            { name: '⌛Ends', value: `<t:${Math.floor(g.joinEndsAt / 1000)}:F> (<t:${Math.floor(g.joinEndsAt / 1000)}:R>)`, inline: true },
+            { name: '⌛ Ends', value: `<t:${Math.floor(g.joinEndsAt / 1000)}:F> (<t:${Math.floor(g.joinEndsAt / 1000)}:R>)`, inline: true },
         )
-        .setFooter({ text: 'No daily entry cap \u2022 More entries = better odds' })
+        .setFooter({ text: 'World Adventure Club • Golden Ticket Giveaway' })
         .setTimestamp(new Date(g.createdAt));
 }
 
 function challengeButtons(id, disabled = false) {
     return [new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId(`goldenticket:join:${id}`).setLabel(`${TICKET} Participate`).setStyle(ButtonStyle.Success).setDisabled(disabled),
-        new ButtonBuilder().setCustomId(`goldenticket:entries:${id}`).setLabel(`${TROPHY} View Entries`).setStyle(ButtonStyle.Secondary),
-            new ButtonBuilder().setCustomId(`goldenticket:profile:${id}`).setLabel('My Entries').setEmoji('🎟️').setStyle(ButtonStyle.Secondary),
-        new ButtonBuilder().setCustomId(`goldenticket:guide:${id}`).setLabel('Guide').setEmoji('📘').setStyle(ButtonStyle.Secondary),
+        new ButtonBuilder().setCustomId(`goldenticket:join:${id}`).setLabel('Join').setEmoji('🎉').setStyle(ButtonStyle.Success).setDisabled(disabled),
+        new ButtonBuilder().setCustomId(`goldenticket:entries:${id}`).setLabel('Participants').setEmoji('👥').setStyle(ButtonStyle.Secondary),
     )];
 }
 
@@ -151,11 +148,11 @@ function drawCard(ctx, x, y, width, height, label, value, valueColor, subtitle) 
 function leaderboardEmbed(g, rows, page, pageCount, viewer) {
     const startRank = page * 10;
     const body = rows.length
-        ? rows.map((record, index) => `**${startRank + index + 1}.** <@${record.userId}> \u2014 ${TICKET} **${record.entries}**`).join('\n')
+        ? rows.map((record, index) => `**${startRank + index + 1}.** <@${record.userId}>`).join('\n')
         : 'No participants have joined yet.';
-    return new EmbedBuilder().setColor(GOLD).setTitle(`${TROPHY} Golden Ticket Entries`)
+    return new EmbedBuilder().setColor(GOLD).setTitle(`${PEOPLE} Participants`)
         .setDescription(body)
-        .setFooter({ text: `👥 Joins: ${viewer.participants} • 🎟️ Entries: ${viewer.totalEntries} • 📄 Page ${page + 1}/${Math.max(1, pageCount)}` });
+        .setFooter({ text: `👥 Participants: ${viewer.participants} • 📄 Page ${page + 1}/${Math.max(1, pageCount)}` });
 }
 
 function leaderboardButtons(id, page, pageCount) {
@@ -167,13 +164,12 @@ function leaderboardButtons(id, page, pageCount) {
 
 function winnersEmbed(g, winners, participantCount, totalEntries, completedAt) {
     const results = winners.length
-        ? winners.map((winner, index) => `🏆 <@${winner.userId}> \u2014 **${winner.entries} entries**`).join('\n')
+        ? winners.map((winner) => `🏆 <@${winner.userId}>`).join('\n')
         : 'No participants were eligible for the draw.';
     return new EmbedBuilder().setColor(GOLD).setTitle(`${PARTY} GOLDEN TICKET WINNER`)
         .setDescription(results)
         .addFields(
             { name: '👥 Participants', value: String(participantCount), inline: true },
-            { name: '🎟️ Total entries', value: String(totalEntries), inline: true },
         )
         .setFooter({ text: 'World Adventure Club \u2022 Golden Ticket Giveaway' })
         .setTimestamp(new Date(completedAt));

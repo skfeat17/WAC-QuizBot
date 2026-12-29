@@ -746,38 +746,48 @@ client.on(Events.InteractionCreate, async (interaction) => {
         // ==========================================
 
         if (interaction.isChatInputCommand() && interaction.commandName === "ping") {
-            const start = Date.now();
+            try {
+                const start = Date.now();
 
-            await interaction.deferReply();
+                await interaction.deferReply();
 
-            const responseTime = Date.now() - start;
-            const apiLatency = Math.round(client.ws.ping);
+                const responseTime = Date.now() - start;
+                const apiLatency = Math.round(client.ws.ping);
 
-            const { EmbedBuilder } = require("discord.js");
+                const { EmbedBuilder } = require("discord.js");
 
-            const embed = new EmbedBuilder()
-                .setColor(0x5865F2)
-                .setTitle("🏓 Pong!")
-                .addFields(
-                    {
-                        name: "⚡ Response Time",
-                        value: `\`${responseTime}ms\``,
-                        inline: true
-                    },
-                    {
-                        name: "📡 Gateway Latency",
-                        value: `\`${apiLatency}ms\``,
-                        inline: true
-                    }
-                )
-                .setFooter({
-                    text: "World Adventure Club"
-                })
-                .setTimestamp();
+                const embed = new EmbedBuilder()
+                    .setColor(0x5865F2)
+                    .setTitle("🏓 Pong!")
+                    .addFields(
+                        {
+                            name: "⚡ Response Time",
+                            value: `\`${responseTime}ms\``,
+                            inline: true
+                        },
+                        {
+                            name: "📡 Gateway Latency",
+                            value: `\`${apiLatency}ms\``,
+                            inline: true
+                        }
+                    )
+                    .setFooter({
+                        text: "World Adventure Club"
+                    })
+                    .setTimestamp();
 
-            await interaction.editReply({
-                embeds: [embed]
-            });
+                await interaction.editReply({
+                    embeds: [embed]
+                });
+            } catch (error) {
+                console.error("[PING] Error:", error);
+                const msg = `❌ Error in \`/ping\`: \`${error?.message || error}\``;
+                if (interaction.deferred || interaction.replied) {
+                    await interaction.editReply({ content: msg, embeds: [] }).catch(() => {});
+                } else {
+                    await interaction.reply({ content: msg, flags: MessageFlags.Ephemeral }).catch(() => {});
+                }
+            }
 
             return;
         }

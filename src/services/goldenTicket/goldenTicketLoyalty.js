@@ -99,29 +99,18 @@ async function priorWinnerCounts() {
 }
 
 async function drawWithPastWinnerPenalty(participants, winnerCount, excluded = []) {
-    const wins = await priorWinnerCounts();
-    const originalEntries = new Map(participants.map((person) => [String(person.userId), Math.max(0, Math.floor(Number(person.entries) || 0))]));
-    const adjusted = participants.map((person) => {
-        const userId = String(person.userId);
-        const entries = originalEntries.get(userId) || 0;
-        const pastWins = wins.get(userId) || 0;
-        const penalty = Math.pow(0.95, pastWins);
-        // Square-root weighting keeps entries valuable while reducing their advantage.
-        const weight = entries > 0 ? Math.max(1, Math.round(Math.sqrt(entries) * penalty * 10_000)) : 0;
-        return { ...person, entries, weight };
-    });
+    const adjusted = participants.map((person) => ({
+        ...person,
+        entries: 1,
+        weight: 1,
+    }));
     const result = weightedDraw(adjusted, winnerCount, excluded);
-    const restoreActualEntries = (winner) => {
+    const normalizeWinner = (winner) => {
         const { weight, ...record } = winner;
-        return {
-            ...record,
-            weightedEntries: (Number(weight) || 0) / 10_000,
-            entries: originalEntries.get(String(winner.userId)) || 0,
-            pastWins: wins.get(String(winner.userId)) || 0,
-        };
+        return { ...record, weightedEntries: 1, entries: 1, pastWins: 0 };
     };
-    result.winners = result.winners.map(restoreActualEntries);
-    result.drawDetails = result.drawDetails.map(restoreActualEntries);
+    result.winners = result.winners.map(normalizeWinner);
+    result.drawDetails = result.drawDetails.map(normalizeWinner);
     return result;
 }
 
@@ -146,16 +135,17 @@ function scheduleAnnouncementRefresh(id) {
 }
 
 async function handleJoin(interaction, id) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const g = await getGiveaway(id);
     if (!g || g.guildId !== interaction.guildId || g.announcementChannelId !== interaction.channelId) {
         logActivity('JOIN REJECTED', interaction.user, `giveaway=${id} reason=unavailable-channel`);
-        return interaction.reply({ content: 'This challenge is not available in this server or thread.', flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ content: 'This challenge is not available in this server or thread.' });
     }
     const userId = String(interaction.user.id);
     const ban = await isQuizBanned(redis, userId);
     if (ban.banned) {
         logActivity('JOIN BLOCKED BY EVENT BAN', interaction.user, `giveaway=${id} reason=${ban.reason}`);
-        return interaction.reply({ embeds: [createBanNoticeEmbed(ban, 'Golden Ticket Giveaway')], flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ embeds: [createBanNoticeEmbed(ban, 'Golden Ticket Giveaway')] });
     }
     const now = Date.now();
     const result = Number(await redis.eval(
@@ -165,16 +155,22 @@ async function handleJoin(interaction, id) {
     ));
     if (result === -1) {
         logActivity('JOIN REJECTED', interaction.user, `giveaway=${id} reason=entries-closed`);
-        return interaction.reply({ content: 'The Golden Ticket Giveaway has ended and is no longer accepting participants', flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ content: 'The Golden Ticket Giveaway has ended and is no longer accepting participants.' });
     }
     if (result === 0) {
         logActivity('ALREADY JOINED', interaction.user, `giveaway=${id}`);
-        return interaction.reply({ content: 'You have already joined the Golden Ticket Giveaway', flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ content: 'You have already joined the Golden Ticket Giveaway.' });
     }
     logActivity('PARTICIPANT JOINED', interaction.user, `giveaway=${id}`);
     const stats = await challengeStats(id);
-    await interaction.update({ embeds: [announcement(g, stats)], components: challengeButtons(id, false) });
-    await interaction.followUp({ content: 'You have joined the Golden Ticket GIveaway boost your chances to win by earning enteries through daily world event participation', flags: MessageFlags.Ephemeral });
+    try {
+        const ch = await interaction.client.channels.fetch(interaction.channelId);
+        const msg = ch?.isTextBased?.() ? await ch.messages.fetch(interaction.message.id) : null;
+        if (msg) await msg.edit({ embeds: [announcement(g, stats)], components: challengeButtons(id, false) });
+    } catch (error) {
+        console.warn('[Golden Ticket] announcement update failed:', error.message);
+    }
+    return interaction.editReply({ content: '🎉 You have joined the **Golden Ticket Giveaway**! Good luck!' });
 }
 
 async function showProfile(interaction, id) {
@@ -194,9 +190,12 @@ async function showProfile(interaction, id) {
 }
 
 async function showLeaderboard(interaction, id, page = 0, update = false) {
+    if (update) await interaction.deferUpdate();
+    else await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
     const g = await getGiveaway(id);
     if (!g || g.guildId !== interaction.guildId || g.announcementChannelId !== interaction.channelId && interaction.message?.channelId !== g.announcementChannelId) {
-        return interaction.reply({ content: 'This challenge is not available in this server or thread.', flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ content: 'This challenge is not available in this server or thread.', embeds: [], components: [] });
     }
     const totalParticipants = Number(await redis.scard(keys.participants(id))) || 0;
     const pageCount = Math.max(1, Math.ceil(totalParticipants / 10));
@@ -214,13 +213,8 @@ async function showLeaderboard(interaction, id, page = 0, update = false) {
             eventEntries: ownRecord?.eventEntries || {},
         })],
         components: leaderboardButtons(id, safePage, pageCount),
-        flags: MessageFlags.Ephemeral,
     };
-    if (update) {
-        delete payload.flags;
-        return interaction.update(payload);
-    }
-    return interaction.reply(payload);
+    return interaction.editReply(payload);
 }
 
 async function handleButton(interaction) {
