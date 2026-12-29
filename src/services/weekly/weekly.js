@@ -2091,7 +2091,6 @@ async function handleWeeklyCommand(interaction) {
         const dayKey = `${state.competitionId}:date-${dateInput}`;
         const attempt = await R.getAttempt(target.id, dayKey);
         const oldScore = Number(attempt?.score ?? attempt?.points) || 0;
-        const delta = newScore - oldScore;
 
         if (attempt) {
             // Preserve streak & streakBonus completely untouched.
@@ -2101,6 +2100,27 @@ async function handleWeeklyCommand(interaction) {
             attempt.updatedAt = Date.now();
             attemptCache.set(attemptCacheKey(target.id, dayKey), attempt);
             await R.setAttempt(target.id, dayKey, attempt);
+        } else {
+            const manualAttempt = {
+                attemptId: crypto.randomUUID(),
+                competitionId: state.competitionId,
+                userId: String(target.id),
+                username: target.username,
+                dayKey,
+                status: 'completed',
+                score: newScore,
+                points: newScore,
+                manualScore: true,
+                streak: 0,
+                streakBonus: 0,
+                answers: [],
+                questions: [],
+                startedAt: Date.now(),
+                completedAt: Date.now(),
+                updatedAt: Date.now(),
+            };
+            attemptCache.set(attemptCacheKey(target.id, dayKey), manualAttempt);
+            await R.setAttempt(target.id, dayKey, manualAttempt);
         }
 
         const participant = (await R.getParticipant(target.id)) || {
@@ -2111,7 +2131,25 @@ async function handleWeeklyCommand(interaction) {
             currentStreak: 0,
             streakBonusTotal: 0,
         };
-        participant.points = (Number(participant.points) || 0) + delta;
+        const oldTotal = Number(participant.points) || 0;
+
+        // Recalculate total across all saved attempts for this user in this competition,
+        // replacing any duplicate/reattempt points for dateInput with newScore.
+        const allAttempts = await R.getTrackedAttempts();
+        let otherDaysTotal = 0;
+        for (const row of allAttempts) {
+            if (!row || String(row.userId) !== String(target.id)) continue;
+            if (String(row.competitionId) !== String(state.competitionId)) continue;
+            if (row.dayKey === dayKey) continue;
+            const rowTotal = Number(row.points ?? row.score);
+            if (Number.isFinite(rowTotal)) {
+                otherDaysTotal += rowTotal;
+            }
+        }
+        const newTotal = otherDaysTotal + newScore;
+        const delta = newTotal - oldTotal;
+
+        participant.points = newTotal;
         participant.updatedAt = Date.now();
         participantCache.set(target.id, participant);
         await R.saveParticipant(participant);
@@ -2120,23 +2158,22 @@ async function handleWeeklyCommand(interaction) {
             delta,
             balance: participant.points,
             type: 'admin-set-score',
-            note: `Score set for ${dateInput} (${oldScore} → ${newScore})`,
+            note: `Score set for ${dateInput} (${oldScore} → ${newScore}; total ${oldTotal} → ${newTotal})`,
             at: Date.now(),
         });
 
         weeklyLogs.action(
             '🛠️ Admin setscore',
-            `👤 ${target.username} │ 🆔 ${target.id} │ 📅 ${dateInput} │ ${oldScore} → ${newScore} (${delta >= 0 ? '+' : ''}${delta}) │ Total: ${participant.points} │ 🔥 Streak preserved: ${Number(participant.currentStreak) || 0}`
+            `👤 ${target.username} │ 🆔 ${target.id} │ 📅 ${dateInput} │ ${oldScore} → ${newScore} │ Total: ${oldTotal} → ${newTotal} (${delta >= 0 ? '+' : ''}${delta}) │ 🔥 Streak preserved: ${Number(participant.currentStreak) || 0}`
         );
 
         const sign = delta >= 0 ? '+' : '';
         return interaction.editReply({
             content:
                 `✅ Updated **${dateInput}** score for <@${target.id}>.\n` +
-                `• Day score: **${oldScore}** → **${newScore}** (${sign}${delta} pts)\n` +
-                `• New total points: **${participant.points} pts**\n` +
-                `• Streak preserved: **Day ${Number(participant.currentStreak) || 0}**` +
-                (attempt ? '' : '\n*(No saved attempt for that date; adjusted total points only.)*'),
+                `• Day score: **${oldScore}** → **${newScore}**\n` +
+                `• New total points: **${oldTotal} → ${newTotal} pts** (${sign}${delta} pts)\n` +
+                `• Streak preserved: **Day ${Number(participant.currentStreak) || 0}**`,
             allowedMentions: { parse: [] },
         });
     }
