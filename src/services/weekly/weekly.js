@@ -1584,6 +1584,8 @@ async function handleWeeklyButton(interaction, client) {
                     username: interaction.member?.displayName || interaction.user.globalName || interaction.user.username,
                     dayKey,
                     competitionId: state.competitionId,
+                    applicationId: interaction.applicationId,
+                    interactionToken: interaction.token,
                     createdAt: Date.now(),
                 },
                 { ex: WEB_SESSION_TTL_SECONDS },
@@ -1634,7 +1636,7 @@ async function handleWeeklyButton(interaction, client) {
                 ? Number(rows[rankIndex - 1].points) || 0
                 : null;
 
-            const participantCount = Number(await R.redis.scard(R.keys.participants())) || 0;
+            const participantCount = rows.length;
             const rankingsHidden = await areRankingsHidden();
 
             const profileImage = await profileCardBuffer({
@@ -2057,7 +2059,7 @@ async function handleWeeklyButton(interaction, client) {
             }
 
             const rows = await R.getLeaderboard(10000);
-            const participantCount = Number(await R.redis.scard(R.keys.participants())) || 0;
+            const participantCount = rows.length;
             if (customId === 'weekly:leaderboard') {
                 // A player counts as participated today as soon as their daily
                 // attempt record exists (registered, active, or completed).
@@ -2732,10 +2734,28 @@ async function processWebAnswer(body, isTimeout = false) {
             completedAt: now,
             updatedAt: now,
         });
+        const lbRows = await R.getLeaderboard(10000);
+        const rankIdx = lbRows.findIndex((row) => String(row.userId) === String(userId));
+        const rankStr = rankIdx >= 0 ? `#${rankIdx + 1}` : 'Unranked';
         weeklyLogs.action(
             '🏁 Web quiz completed',
-            `👤 ${username || userId} │ 🆔 ${userId} │ 🏆 ${attempt.score} pts │ 🔥 Day ${attempt.streak || 0} (+${streakBonus} pts)`
+            `👤 ${username || userId} │ 🆔 ${userId} │ 🏆 ${attempt.score} pts │ 🏅 Rank ${rankStr} │ 🔥 Day ${attempt.streak || 0} (+${streakBonus} pts)`
         );
+
+        if (session.applicationId && session.interactionToken) {
+            const totalTimeSeconds = Number(
+                (attempt.answers || []).reduce((sum, a) => sum + (Number(a.timeTakenSeconds) || 0), 0).toFixed(1)
+            );
+            try {
+                const webhook = new WebhookClient({ id: session.applicationId, token: session.interactionToken });
+                await webhook.send({
+                    content: `🎉 <@${userId}> completed the World Quiz Challenge in ⌛ **${totalTimeSeconds}s** 🏆 New Rank: **${rankStr}**`,
+                    allowedMentions: { users: [String(userId)] },
+                });
+            } catch (err) {
+                console.warn('[competition] Web completion follow-up failed:', err?.message || err);
+            }
+        }
     }
 
     return {

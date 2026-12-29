@@ -125,6 +125,7 @@ async function join(userId, displayName) {
 async function saveParticipant(participant) {
     await Promise.all([
         redis.set(keys.participant(participant.userId), participant),
+        redis.sadd(keys.participants(), String(participant.userId)),
         redis.zadd(keys.leaderboard(), { score: Number(participant.points) || 0, member: participant.userId }),
     ]);
 }
