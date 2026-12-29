@@ -3,7 +3,7 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const emergencyData = require('./weekly-questions-v4.json');
+const emergencyData = require('./weekly-quiz.json');
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, WebhookClient, AttachmentBuilder } = require('discord.js');
 const R = require('./weeklyRedis');
 const weeklyLogs = require('./weeklyLogs');
