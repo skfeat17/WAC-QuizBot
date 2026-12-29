@@ -547,7 +547,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         // ==========================================
         if (interaction.commandName === "competition") {
             const action = interaction.options.getString("action", true);
-            const isAuthorizedStart = action === "start" &&
+            const isAuthorizedStart = (action === "start" || action === "panel") &&
                 await hasCommandAccess("weekly", interaction.user.id);
 
             try {
