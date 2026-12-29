@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a24">
+<title>WAC | World Quiz Champion</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0d141c;
+  --panel: #17222e;
+  --panel2: #202e3b;
+  --line: #354657;
+  --text: #f5f0e6;
+  --muted: #aab6c3;
+  --gold: #e8bf78;
+  --green: #8cdbb5;
+  --red: #f28b82;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% -18%, #34485a 0, #111a24 48%, #0b1118 100%);
+  color: var(--text);
+  font: 15px/1.5 Inter, system-ui, "Segoe UI", sans-serif;
+}
+button { font: inherit; cursor: pointer; }
+header {
+  max-width: 1160px;
+  margin: auto;
+  padding: 20px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ffffff12;
+}
+.brand { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 850; letter-spacing: .09em; }
+.logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #f4dba8, #b47d39);
+  color: #1b232b;
+  font-size: 22px;
+  box-shadow: 0 5px 22px #d5a35a30;
+}
+.tag { display: block; color: var(--gold); font-size: 10px; letter-spacing: .2em; }
+.topnote { color: var(--muted); font-size: 11px; letter-spacing: .1em; }
+main { max-width: 1160px; margin: auto; padding: 30px 24px 54px; }
+.hero { margin: 7px 0 27px; text-align: center; }
+.eyebrow { color: var(--gold); font-size: 10px; font-weight: 850; letter-spacing: .18em; }
+.hero h1 { margin: 8px 0 10px; font: 500 clamp(30px, 5vw, 48px)/1.08 Georgia, serif; }
+.hero h1 em { color: var(--gold); font-style: italic; }
+.hero p { margin: 0; color: var(--muted); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; max-width: 760px; margin: 0 auto; gap: 19px; align-items: start; }
+.card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: linear-gradient(155deg, #1b2835, #141e28);
+  box-shadow: 0 18px 55px #0003;
+}
+.cardhead {
+  padding: 18px 21px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff12;
+  flex-wrap: wrap;
+}
+.cardhead h2 { margin: 3px 0 0; font-size: 17px; }
+.pill {
+  padding: 5px 11px;
+  border: 1px solid #536477;
+  border-radius: 30px;
+  color: #dce4eb;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.pill.gold { border-color: #e8bf7866; color: var(--gold); background: #e8bf7814; }
+.playarea { padding: 22px; }
+.meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.category { color: var(--gold); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.stats { display: flex; gap: 8px; }
+.stat {
+  min-width: 74px;
+  padding: 7px 11px;
+  border: 1px solid #2e3e4d;
+  border-radius: 10px;
+  background: #101923;
+  text-align: center;
+}
+.stat span { display: block; font-size: 10px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.stat b { display: block; font-size: 16px; margin-top: 2px; }
+#timerBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid #2e3e4d;
+  border-radius: 30px;
+  background: #101923;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+#timerBox span { color: var(--muted); text-transform: uppercase; }
+#timerBox b { font-size: 12px; }
+#timer.timer-green { color: #68d391; }
+#timer.timer-yellow { color: #e8bf78; }
+#timer.timer-red { color: #f28b82; }
+
+.question-text {
+  font: 500 clamp(20px, 2.8vw, 25px)/1.35 Georgia, serif;
+  margin: 0 0 20px;
+  color: var(--text);
+}
+.options {
+  display: grid;
+  gap: 11px;
+}
+.option-btn {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel2);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: transform .12s ease, border-color .15s ease, background .15s ease;
+}
+.option-btn:hover:not(:disabled) {
+  border-color: var(--gold);
+  background: #263747;
+  transform: translateY(-1px);
+}
+.option-btn:disabled { cursor: default; opacity: 0.92; }
+.option-btn.correct {
+  border-color: #68d391;
+  background: #183529;
+  color: #dff8eb;
+}
+.option-btn.wrong {
+  border-color: #f28b82;
+  background: #3a1f24;
+  color: #fde2e0;
+}
+.option-key {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: #101923;
+  border: 1px solid #3c4f62;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.feedback {
+  margin-top: 18px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #101923;
+}
+.feedback.ok { border-color: #68d39166; background: #132820; }
+.feedback.bad { border-color: #f28b8266; background: #2b181c; }
+.feedback-title { font-weight: 800; margin-bottom: 5px; font-size: 15px; }
+.feedback-exp { color: var(--muted); font-size: 14px; margin: 0; }
+.actions { margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; }
+.primary-btn {
+  padding: 11px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f4dba8, #c48c44);
+  color: #19212a;
+  font-weight: 800;
+  letter-spacing: .03em;
+}
+.primary-btn:hover { filter: brightness(1.06); }
+.summary-list { display: grid; gap: 10px; margin-top: 16px; }
+.summary-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #2e3e4d;
+  background: #101923;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.summary-q { font-size: 14px; color: var(--text); }
+.summary-delta { font-weight: 800; white-space: nowrap; }
+.summary-delta.pos { color: var(--green); }
+.summary-delta.neg { color: var(--red); }
+.summary-delta.zero { color: var(--muted); }
+.summary-hero {
+  text-align: center;
+  padding: 8px 0 18px;
+  border-bottom: 1px solid #ffffff12;
+  margin-bottom: 18px;
+}
+.summary-hero h3 {
+  margin: 10px 0 6px;
+  font: 500 24px/1.2 Georgia, serif;
+  color: var(--text);
+}
+.summary-hero p { margin: 0; color: var(--muted); font-size: 13px; }
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.summary-stat {
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 1px solid #2e3e4d;
+  background: #101923;
+  text-align: center;
+}
+.summary-stat svg { display: block; margin: 0 auto 6px; }
+.summary-stat span { display: block; font-size: 10px; color: var(--muted); letter-spacing: .1em; text-transform: uppercase; }
+.summary-stat b { display: block; font-size: 18px; margin-top: 3px; color: var(--text); }
+.summary-left { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.summary-left svg { flex-shrink: 0; margin-top: 2px; }
+.summary-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+@media (max-width: 520px) {
+  .summary-grid { grid-template-columns: 1fr; }
+}
+.error-box {
+  padding: 28px;
+  text-align: center;
+  color: var(--muted);
+}
+.error-box h2 { color: var(--text); margin-top: 0; }
+.modal-card {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 40px);
+  max-width: 440px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: linear-gradient(155deg, #1b2835, #141e28);
+  box-shadow: 0 24px 70px #0008, 0 0 0 100vmax rgba(7, 12, 18, 0.78);
+  padding: 24px;
+  text-align: center;
+  z-index: 50;
+}
+.modal-card h3 {
+  margin: 0 0 10px;
+  font: 500 24px/1.2 Georgia, serif;
+  color: var(--text);
+}
+.modal-card p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 14px;
+  border: 3px solid #354657;
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) {
+  header { padding: 14px 16px; }
+  main { padding: 18px 14px 36px; }
+  .hero { margin: 4px 0 18px; }
+  .hero h1 { font-size: 26px; }
+  .hero p { font-size: 13px; }
+  .cardhead { padding: 14px 16px; }
+  .cardhead h2 { font-size: 15px; }
+  .playarea { padding: 16px; }
+  .question-text { font-size: 17px; margin-bottom: 14px; }
+  .option-btn { padding: 11px 12px; font-size: 14px; }
+  .modal-card { padding: 18px; }
+  .modal-card h3 { font-size: 20px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">🌍</div>
+    <div>
+      WORLD ADVENTURE CLUB
+      <span class="tag">WORLD QUIZ CHAMPION</span>
+    </div>
+  </div>
+  <div class="topnote" id="playerNote"></div>
+</header>
+
+<main>
+  <section class="layout">
+    <div class="card">
+      <div class="cardhead">
+        <div>
+          <div class="eyebrow" id="progressLabel">LOADING</div>
+          <h2 id="cardTitle">Preparing your challenge...</h2>
+          <div class="category" id="categoryLabel" style="margin-top:4px;" hidden>CATEGORY</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="pill gold" id="difficultyPill">—</div>
+          <div id="timerBox" hidden><span>Time</span><b id="timer" class="timer-green">--s</b></div>
+        </div>
+      </div>
+
+      <div class="playarea" id="loadingView">
+        <div class="error-box">Loading questions...</div>
+      </div>
+
+      <div class="playarea" id="errorView" hidden>
+        <div class="error-box">
+          <h2 id="errorTitle">Session Unavailable</h2>
+          <p id="errorMessage">Please return to Discord and click Participate again.</p>
+        </div>
+      </div>
+
+      <div class="playarea" id="quizView" hidden>
+        <h3 class="question-text" id="questionText"></h3>
+        <div class="options" id="optionsBox"></div>
+      </div>
+
+      <div class="playarea" id="summaryView" hidden>
+        <div class="summary-hero">
+          <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#e8bf78" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/></svg>
+          <h3>Challenge Complete!</h3>
+          <p id="summarySubtitle">Your score has been saved to the Discord leaderboard. You can close this tab.</p>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-stat">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e8bf78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <span>Final Score</span>
+            <b id="finalScore">0</b>
+          </div>
+          <div class="summary-stat">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#8cdbb5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+            <span>Accuracy</span>
+            <b id="finalAccuracy">0/5 (0%)</b>
+          </div>
+          <div class="summary-stat">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#aab6c3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span>Total Time</span>
+            <b id="finalTime">0.0s</b>
+          </div>
+        </div>
+        <div class="summary-list" id="summaryList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-card" id="startModal">
+  <div class="spinner" id="startSpinner"></div>
+  <div class="eyebrow" style="margin-bottom:8px;">WORLD QUIZ CHALLENGE</div>
+  <h3 id="startModalTitle">Loading questions...</h3>
+  <p id="startModalDesc">Please wait while we prepare your challenge.</p>
+  <button class="primary-btn" id="startQuizBtn" type="button" style="width:100%;" hidden>Start Quiz Now</button>
+</div>
+
+<div class="modal-card" id="savingModal" hidden>
+  <div class="spinner" id="savingSpinner"></div>
+  <div id="savingIcon" style="margin:0 auto 12px;width:44px;height:44px;" hidden></div>
+  <h3 id="savingTitle">Verifying &amp; Saving...</h3>
+  <p id="savingDesc" style="margin-bottom:0;">Recording your answer and updating your score.</p>
+</div>
+
+<script>
+const params = new URLSearchParams(window.location.search);
+const session = params.get("session") || "";
+const KEYS = ["A", "B", "C", "D"];
+
+let state = null;
+let timerId = null;
+let submitting = false;
+let timedOutSent = false;
+
+const el = (id) => document.getElementById(id);
+
+async function fetchWithRetry(url, options = {}, retries = 2) {
+  let lastErr;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      return await fetch(url, options);
+    } catch (err) {
+      lastErr = err;
+      if (i < retries) await new Promise(r => setTimeout(r, 400));
+    }
+  }
+  throw lastErr;
+}
+
+function showView(name) {
+  el("loadingView").hidden = name !== "loading";
+  el("errorView").hidden = name !== "error";
+  el("quizView").hidden = name !== "quiz";
+  el("summaryView").hidden = name !== "summary";
+}
+
+function showStartDialog() {
+  clearInterval(timerId);
+  el("progressLabel").textContent = "READY";
+  el("cardTitle").textContent = "World Quiz Champion";
+  el("difficultyPill").textContent = `${state.totalQuestions || 5} QUESTIONS`;
+  const secs = state.answerTimeSeconds || 15;
+  el("startSpinner").hidden = true;
+  el("startModalTitle").textContent = "Questions Loaded!";
+  el("startModalDesc").textContent = `You will answer ${state.totalQuestions || 5} questions (${secs}s per question). Your timer starts as soon as you press Start Quiz Now.`;
+  el("startQuizBtn").hidden = false;
+  el("startModal").hidden = false;
+  showView("loading");
+}
+
+el("startQuizBtn").addEventListener("click", async () => {
+  el("startSpinner").hidden = false;
+  el("startModalTitle").textContent = "Starting Quiz...";
+  el("startModalDesc").textContent = "Loading your first question...";
+  el("startQuizBtn").hidden = true;
+  await loadState(true);
+});
+
+function showError(title, message) {
+  el("startModal").hidden = true;
+  el("savingModal").hidden = true;
+  clearInterval(timerId);
+  el("errorTitle").textContent = title || "Session Unavailable";
+  el("errorMessage").textContent = message || "Please return to Discord and click Participate again.";
+  el("progressLabel").textContent = "UNAVAILABLE";
+  el("cardTitle").textContent = "World Quiz Champion";
+  el("difficultyPill").textContent = "—";
+  showView("error");
+}
+
+function updateTimer() {
+  if (!state || !state.question || state.finished) return;
+  const remainingMs = Math.max(0, state.question.deadlineMs - Date.now());
+  const secs = Math.ceil(remainingMs / 1000);
+  const timerEl = el("timer");
+  timerEl.textContent = `${secs}s`;
+  timerEl.className = secs > 8 ? "timer-green" : secs > 3 ? "timer-yellow" : "timer-red";
+
+  if (remainingMs <= 0 && !submitting && !timedOutSent) {
+    timedOutSent = true;
+    clearInterval(timerId);
+    handleTimeout();
+  }
+}
+
+function renderQuestion() {
+  el("startModal").hidden = true;
+  el("savingModal").hidden = true;
+  const q = state.question;
+  timedOutSent = false;
+  submitting = false;
+
+  el("progressLabel").textContent = `QUESTION ${q.index + 1} OF ${state.totalQuestions}`;
+  el("cardTitle").textContent = q.category || "WORLD";
+  el("difficultyPill").textContent = `${String(q.difficulty || "easy").toUpperCase()} (${q.multiplierLabel})`;
+  el("categoryLabel").hidden = true;
+  el("timerBox").hidden = false;
+  el("questionText").textContent = q.question;
+
+  const box = el("optionsBox");
+  box.innerHTML = "";
+  (q.options || []).forEach((opt, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option-btn";
+    btn.innerHTML = `<span class="option-key">${KEYS[idx] || idx + 1}</span><span></span>`;
+    btn.querySelector("span:last-child").textContent = opt;
+    btn.addEventListener("click", () => submitAnswer(idx));
+    box.appendChild(btn);
+  });
+
+  showView("quiz");
+  clearInterval(timerId);
+  updateTimer();
+  timerId = setInterval(updateTimer, 200);
+}
+
+const RESULT_ICONS = {
+  correct: `<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#68d391" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>`,
+  wrong: `<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#f28b82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>`,
+  timeout: `<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#e8bf78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`,
+};
+
+function renderFeedback(res, selectedIndex) {
+  clearInterval(timerId);
+  const buttons = el("optionsBox").querySelectorAll("button");
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (idx === res.correctIndex) btn.classList.add("correct");
+    else if (selectedIndex !== null && idx === selectedIndex && !res.correct) btn.classList.add("wrong");
+  });
+
+  const sign = res.delta > 0 ? "+" : "";
+  const timeStr = res.timeTakenSeconds !== undefined ? `${res.timeTakenSeconds}s` : "--";
+  el("savingSpinner").hidden = true;
+  el("savingIcon").hidden = false;
+  if (res.timedOut) {
+    el("savingIcon").innerHTML = RESULT_ICONS.timeout;
+    el("savingTitle").textContent = "Time's Up!";
+  } else if (res.correct) {
+    el("savingIcon").innerHTML = RESULT_ICONS.correct;
+    el("savingTitle").textContent = "Correct!";
+  } else {
+    el("savingIcon").innerHTML = RESULT_ICONS.wrong;
+    el("savingTitle").textContent = "Incorrect";
+  }
+  const correctText = state?.question?.options?.[res.correctIndex];
+  const answerLine = (!res.correct && correctText)
+    ? `<div style="margin-top:8px;color:var(--text);font-size:13px;">Correct answer: <b id="correctAnsText" style="color:#8cdbb5;"></b></div>`
+    : "";
+  el("savingDesc").innerHTML = `<div>Time taken: <b>${timeStr}</b></div><div style="margin-top:4px;">Points earned: <b>${sign}${res.delta} pts</b></div>${answerLine}`;
+  if (answerLine) {
+    el("correctAnsText").textContent = correctText;
+  }
+  el("savingModal").hidden = false;
+
+  setTimeout(() => {
+    if (res.finished) {
+      el("savingModal").hidden = true;
+      state.finished = true;
+      state.summary = res.summary;
+      renderSummary();
+    } else {
+      el("savingIcon").hidden = true;
+      el("savingSpinner").hidden = false;
+      el("savingTitle").textContent = "Loading next question...";
+      el("savingDesc").textContent = "Please wait.";
+      loadState(true);
+    }
+  }, 2500);
+}
+
+function renderSummary() {
+  el("startModal").hidden = true;
+  el("categoryLabel").hidden = true;
+  el("timerBox").hidden = true;
+  clearInterval(timerId);
+  const s = state.summary || {};
+  const total = s.totalQuestions ?? 5;
+  const correct = s.correctCount ?? 0;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  el("progressLabel").textContent = "COMPLETED";
+  el("cardTitle").textContent = "Challenge Summary";
+  el("difficultyPill").textContent = "SAVED";
+  el("finalScore").textContent = `${s.score ?? 0} pts`;
+  el("finalAccuracy").textContent = `${correct}/${total} (${pct}%)`;
+  el("finalTime").textContent = `${Number(s.totalTimeSeconds || 0).toFixed(1)}s`;
+  el("summarySubtitle").textContent = s.streakBonus > 0
+    ? `Includes +${s.streakBonus} pts Day ${s.streak} streak bonus! Saved to the Discord leaderboard.`
+    : "Your score has been saved to the Discord leaderboard. You can close this tab.";
+
+  const list = el("summaryList");
+  list.innerHTML = "";
+  (s.answers || []).forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "summary-item";
+    const delta = Number(item.delta) || 0;
+    const cls = delta > 0 ? "pos" : delta < 0 ? "neg" : "zero";
+    const sign = delta > 0 ? "+" : "";
+    const icon = item.timedOut
+      ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e8bf78" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`
+      : item.correct
+        ? `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#68d391" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>`
+        : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#f28b82" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M15 9l-6 6M9 9l6 6"/></svg>`;
+    const timeTxt = item.timeTakenSeconds ? `${Number(item.timeTakenSeconds).toFixed(1)}s` : "--";
+    row.innerHTML = `<div class="summary-left">${icon}<div><div class="summary-q"><b>Q${idx + 1}:</b> <span></span></div><div class="summary-sub">Time: ${timeTxt}</div></div></div><div class="summary-delta ${cls}">${sign}${delta} pts</div>`;
+    row.querySelector("span").textContent = item.question || "";
+    list.appendChild(row);
+  });
+
+  showView("summary");
+}
+
+async function submitAnswer(answerIndex) {
+  if (submitting) return;
+  submitting = true;
+  clearInterval(timerId);
+  el("optionsBox").querySelectorAll("button").forEach(b => b.disabled = true);
+  el("savingSpinner").hidden = false;
+  el("savingIcon").hidden = true;
+  el("savingTitle").textContent = "Verifying & Saving...";
+  el("savingDesc").textContent = "Recording your answer and updating your score.";
+  el("savingModal").hidden = false;
+
+  try {
+    const resp = await fetchWithRetry("/api/weekly/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        session,
+        questionIndex: state.question.index,
+        answerIndex,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      el("savingModal").hidden = true;
+      showError("Could not submit answer", data.error);
+      return;
+    }
+    renderFeedback(data, answerIndex);
+  } catch (err) {
+    console.error("[WEEKLY] answer error:", err);
+    el("savingModal").hidden = true;
+    showError("Network Error", `Could not reach the quiz server (${err?.message || "unknown error"}).`);
+  }
+}
+
+async function handleTimeout() {
+  if (submitting) return;
+  submitting = true;
+  el("optionsBox").querySelectorAll("button").forEach(b => b.disabled = true);
+  el("savingSpinner").hidden = false;
+  el("savingIcon").hidden = true;
+  el("savingTitle").textContent = "Verifying & Saving...";
+  el("savingDesc").textContent = "Recording your answer and updating your score.";
+  el("savingModal").hidden = false;
+
+  try {
+    const resp = await fetchWithRetry("/api/weekly/timeout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        session,
+        questionIndex: state.question.index,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      el("savingModal").hidden = true;
+      showError("Session Expired", data.error);
+      return;
+    }
+    renderFeedback(data, null);
+  } catch (err) {
+    console.error("[WEEKLY] timeout error:", err);
+    el("savingModal").hidden = true;
+    showError("Network Error", `Could not reach the quiz server (${err?.message || "unknown error"}).`);
+  }
+}
+
+async function loadState(start = false) {
+  if (!session) {
+    showError("Missing Session", "Open this quiz from the Open Browser button in Discord.");
+    return;
+  }
+  try {
+    const url = `/api/weekly/state?session=${encodeURIComponent(session)}${start ? "&start=1" : ""}`;
+    const resp = await fetchWithRetry(url);
+    const data = await resp.json();
+    if (!resp.ok) {
+      showError("Session Unavailable", data.error);
+      return;
+    }
+    state = data;
+    if (data.finished) renderSummary();
+    else if (data.readyToStart) showStartDialog();
+    else renderQuestion();
+  } catch (err) {
+    console.error("[WEEKLY] loadState error:", err);
+    showError("Network Error", `Could not load your quiz session (${err?.message || "unknown error"}).`);
+  }
+}
+
+loadState();
+</script>
+</body>
+</html>

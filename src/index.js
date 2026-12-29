@@ -102,6 +102,7 @@ const eventRotation = require("./services/Utils/eventRotation");
 const crossword = require("./services/crossword/crossword");
 const concentration = require("./services/concentration/concentration");
 const flipAndMatch = require("./services/flipAndMatch/flipAndMatch");
+const weekly = require("./services/weekly/weekly");
 
 const PORT = process.env.PORT || 3000;
 
@@ -116,6 +117,42 @@ http.createServer(async (req, res) => {
     }
     if (req.method === "OPTIONS" && url.pathname.startsWith("/api/concentration/")) {
         res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "OPTIONS" && url.pathname.startsWith("/api/weekly/")) {
+        res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type" }); res.end(); return;
+    }
+    if (req.method === "GET" && url.pathname === "/weekly") {
+        const html = weekly.page();
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); res.end(html); return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/weekly/state") {
+        try {
+            const result = await weekly.getWebState(
+                url.searchParams.get("session") || "",
+                url.searchParams.get("start") === "1"
+            );
+            sendJson(result.status, result.body);
+        } catch (error) {
+            console.error("[WEEKLY] State request failed:", error);
+            sendJson(500, { error: "World Quiz service is temporarily unavailable." });
+        }
+        return;
+    }
+    if (req.method === "POST" && ["/api/weekly/answer", "/api/weekly/timeout"].includes(url.pathname)) {
+        let raw = ""; req.on("data", chunk => { raw += chunk; if (raw.length > 10000) req.destroy(); });
+        req.on("end", async () => {
+            try {
+                const body = JSON.parse(raw || "{}");
+                const result = url.pathname.endsWith("/timeout")
+                    ? await weekly.submitWebTimeout(body)
+                    : await weekly.submitWebAnswer(body);
+                sendJson(result.status, result.body);
+            } catch (error) {
+                console.error("[WEEKLY] HTTP request failed:", error);
+                sendJson(500, { error: "World Quiz service is temporarily unavailable." });
+            }
+        });
+        return;
     }
     if (req.method === "GET" && url.pathname === "/concentration") {
         const html = await concentration.page(url.searchParams.get("session") || "");

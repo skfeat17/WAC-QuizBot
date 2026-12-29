@@ -1,6 +1,8 @@
 // Command handlers and quiz state machine for WAC World Quiz Champion.
 //weekly.js
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 const emergencyData = require('./weekly-questions-v4.json');
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, WebhookClient, AttachmentBuilder } = require('discord.js');
 const R = require('./weeklyRedis');
@@ -26,6 +28,9 @@ const DIFFICULTY_MULTIPLIERS = { easy: 1, medium: 1.5, hard: 2 };
 const BASE_INCORRECT_PENALTY = 15;
 const MEDALS = ['🥇', '🥈', '🥉', '🏅', '🎖️', '🏅', '🎖️', '🏅', '🎖️', '🏅'];
 const WEEKLY_CONFIG = require('./weeklyConfig.json');
+const WEEKLY_HTML_PATH = path.join(__dirname, 'weekly.html');
+const WEB_SESSION_TTL_SECONDS = 60 * 60;
+const BASE_URL = () => (process.env.WORLD_PUZZLE_URL || process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
 
 function currentCompetitionSettings(interaction) {
     const durationDays = interaction.options.getInteger('duration_days') ?? WEEKLY_CONFIG.durationDays;
@@ -228,6 +233,7 @@ function weeklyCommand() {
             .setRequired(true)
             .addChoices(
                 { name: 'Start', value: 'start' },
+                { name: 'Post Panel', value: 'panel' },
                 { name: 'End', value: 'end' },
                 { name: 'Participants List', value: 'leader' },
                 { name: 'Reset user attempt (one day)', value: 'resetday' },
@@ -1560,16 +1566,47 @@ async function handleWeeklyButton(interaction, client) {
     if (customId === 'weekly:ready') {
         await interaction.deferUpdate();
         try {
+            const state = stateCache || await R.getState();
+            if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
+                await interaction.editReply({
+                    content: '❌ There is no active World Quiz competition right now.',
+                    embeds: [],
+                    components: [],
+                });
+                return true;
+            }
+            const dayKey = getDayKey(state);
+            const token = crypto.randomBytes(24).toString('hex');
+            await R.redis.set(
+                `weekly:web-session:${token}`,
+                {
+                    userId: String(interaction.user.id),
+                    username: interaction.member?.displayName || interaction.user.globalName || interaction.user.username,
+                    dayKey,
+                    competitionId: state.competitionId,
+                    createdAt: Date.now(),
+                },
+                { ex: WEB_SESSION_TTL_SECONDS },
+            );
+            const row = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setLabel('Open Browser')
+                    .setStyle(ButtonStyle.Link)
+                    .setURL(`${BASE_URL()}/weekly?session=${encodeURIComponent(token)}`),
+            );
+            weeklyLogs.action(
+                '🌐 Web quiz link created',
+                `👤 ${interaction.user.username} │ 🆔 ${interaction.user.id} │ 📅 ${dayKey}`
+            );
             await interaction.editReply({
-                content: '⏳ **Preparing your first question…** Your configured timer starts when the question appears.',
+                content: '🌐 Your World Quiz is ready! Click **Open Browser** to start.',
                 embeds: [],
-                components: [],
+                components: [row],
             });
-            await beginAttempt(interaction);
         } catch (error) {
             console.error('[competition] ready challenge start failed:', error.message || error);
             await interaction.editReply({
-                content: '❌ Could not start the challenge. Please try again shortly.',
+                content: '❌ Could not prepare your browser quiz link. Please try again shortly.',
                 embeds: [],
                 components: [],
             }).catch(() => { });
@@ -2140,6 +2177,23 @@ async function handleWeeklyCommand(interaction) {
     }
     if (action === 'start') return startWeekly(interaction);
 
+    if (action === 'panel') {
+        if (!await isAdmin(interaction.user.id)) {
+            weeklyLogs.blocked(interaction.user, `not authorized for /competition ${action}`);
+            return interaction.editReply({ content: '❌ This command is restricted to event admins.', embeds: [], components: [] });
+        }
+        const state = await R.getState();
+        stateCache = state;
+        if (!state || state.status !== 'active') {
+            return interaction.editReply({ content: 'ℹ️ There is no active World Quiz competition right now.' });
+        }
+        await interaction.channel.send({
+            embeds: [participationEmbed(state)],
+            components: participationComponents(false),
+        });
+        return interaction.editReply({ content: '✅ Competition panel posted.' });
+    }
+
     if (action === 'leader') {
         if (!await isAdmin(interaction.user.id)) {
             weeklyLogs.blocked(interaction.user, `not authorized for /competition ${action}`);
@@ -2372,6 +2426,343 @@ async function handleWeeklyCommand(interaction) {
     }
 }
 
+function page() {
+    return fs.readFileSync(WEEKLY_HTML_PATH, 'utf8');
+}
+
+async function getOrCreateWebAttempt(session) {
+    const state = stateCache || await R.getState();
+    if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
+        return { error: 'There is no active World Quiz competition right now.', status: 410 };
+    }
+    const { userId, username, dayKey } = session;
+    let attempt = await R.getAttempt(userId, dayKey);
+
+    if (attempt && attempt.status === 'completed') {
+        return { state, attempt, finished: true };
+    }
+
+    if (!attempt) {
+        attempt = {
+            attemptId: crypto.randomUUID(),
+            competitionId: state.competitionId,
+            userId: String(userId),
+            username: username || 'Player',
+            dayKey,
+            status: 'in_progress',
+            currentIndex: 0,
+            score: 0,
+            questions: [],
+            answers: [],
+            answerTimeSeconds: Number(state.answerTimeSeconds) || Number(WEEKLY_CONFIG.answerTimeSeconds) || 15,
+            startedAt: Date.now(),
+            updatedAt: Date.now(),
+        };
+    }
+
+    const idx = Number(attempt.currentIndex) || 0;
+    if (!attempt.questions[idx]) {
+        const usedCategories = getAttemptCategories(attempt);
+        const difficulty = DIFFICULTY_SEQUENCE[idx] || 'easy';
+        const q = await takeReadyQuestion(userId, usedCategories, difficulty);
+        const allowedMs = questionTimeMs(attempt);
+        attempt.questions[idx] = {
+            id: String(q.id),
+            category: q.category,
+            difficulty,
+            question: q.question,
+            options: q.options,
+            correctIndex: Number(q.correctAnswer ?? q.correctIndex),
+            explanation: q.explanation || '',
+            startedAt: Date.now(),
+            deadlineMs: Date.now() + allowedMs,
+        };
+        attempt.updatedAt = Date.now();
+        await R.setAttempt(userId, dayKey, attempt);
+        weeklyLogs.question(
+            { id: userId, username: username || userId },
+            idx + 1,
+            QUESTIONS_PER_ATTEMPT,
+            q.question,
+            attempt.attemptId
+        );
+    }
+
+    return { state, attempt, finished: false };
+}
+
+function buildWebSummary(attempt) {
+    const answers = attempt.answers || [];
+    const correctCount = answers.filter(a => a.correct).length;
+    const totalTimeSeconds = Number(
+        answers.reduce((sum, a) => sum + (Number(a.timeTakenSeconds) || 0), 0).toFixed(1)
+    );
+    return {
+        score: Number(attempt.score) || 0,
+        correctCount,
+        totalQuestions: QUESTIONS_PER_ATTEMPT,
+        totalTimeSeconds,
+        streak: Number(attempt.streak) || 0,
+        streakBonus: Number(attempt.streakBonus) || 0,
+        answers: answers.map((a, i) => ({
+            question: attempt.questions?.[i]?.question || '',
+            correct: Boolean(a.correct),
+            timedOut: Boolean(a.timedOut),
+            delta: Number(a.delta) || 0,
+            timeTakenSeconds: Number(a.timeTakenSeconds) || 0,
+        })),
+    };
+}
+
+async function getWebState(sessionToken, shouldStart = false) {
+    if (!sessionToken) return { status: 401, body: { error: 'Missing session token.' } };
+    const session = await R.redis.get(`weekly:web-session:${sessionToken}`);
+    if (!session) return { status: 401, body: { error: 'Your quiz session expired. Return to Discord and click Participate again.' } };
+
+    const state = stateCache || await R.getState();
+    if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
+        return { status: 410, body: { error: 'There is no active World Quiz competition right now.' } };
+    }
+
+    const existingAttempt = await R.getAttempt(session.userId, session.dayKey);
+    if (existingAttempt && existingAttempt.status === 'completed') {
+        return {
+            status: 200,
+            body: {
+                username: session.username,
+                readyToStart: false,
+                finished: true,
+                totalQuestions: QUESTIONS_PER_ATTEMPT,
+                score: Number(existingAttempt.score) || 0,
+                summary: buildWebSummary(existingAttempt),
+            },
+        };
+    }
+
+    if (!shouldStart) {
+        return {
+            status: 200,
+            body: {
+                username: session.username,
+                readyToStart: true,
+                finished: false,
+                totalQuestions: QUESTIONS_PER_ATTEMPT,
+                answerTimeSeconds: Number(state.answerTimeSeconds) || Number(WEEKLY_CONFIG.answerTimeSeconds) || 15,
+                score: Number(existingAttempt?.score) || 0,
+            },
+        };
+    }
+
+    const res = await getOrCreateWebAttempt(session);
+    if (res.error) return { status: res.status || 400, body: { error: res.error } };
+
+    const { attempt, finished } = res;
+    if (finished) {
+        return {
+            status: 200,
+            body: {
+                username: session.username,
+                readyToStart: false,
+                finished: true,
+                totalQuestions: QUESTIONS_PER_ATTEMPT,
+                score: Number(attempt.score) || 0,
+                summary: buildWebSummary(attempt),
+            },
+        };
+    }
+
+    const idx = Number(attempt.currentIndex) || 0;
+    const q = attempt.questions[idx];
+    const mult = DIFFICULTY_MULTIPLIERS[q.difficulty] || 1;
+    return {
+        status: 200,
+        body: {
+            username: session.username,
+            readyToStart: false,
+            finished: false,
+            totalQuestions: QUESTIONS_PER_ATTEMPT,
+            score: Number(attempt.score) || 0,
+            question: {
+                index: idx,
+                category: q.category,
+                difficulty: q.difficulty,
+                multiplierLabel: `×${mult}`,
+                question: q.question,
+                options: q.options,
+                deadlineMs: q.deadlineMs,
+            },
+        },
+    };
+}
+
+async function processWebAnswer(body, isTimeout = false) {
+    const sessionToken = String(body?.session || '');
+    if (!sessionToken) return { status: 401, body: { error: 'Missing session token.' } };
+    const session = await R.redis.get(`weekly:web-session:${sessionToken}`);
+    if (!session) return { status: 401, body: { error: 'Your quiz session expired. Return to Discord and click Participate again.' } };
+
+    const { userId, username, dayKey } = session;
+    const state = stateCache || await R.getState();
+    if (!state || state.status !== 'active' || Date.now() >= state.endsAt) {
+        return { status: 410, body: { error: 'The competition has ended.' } };
+    }
+
+    const attempt = await R.getAttempt(userId, dayKey);
+    if (!attempt || attempt.status === 'completed') {
+        return { status: 400, body: { error: 'This attempt is already completed.' } };
+    }
+
+    const idx = Number(attempt.currentIndex) || 0;
+    const qIndex = Number(body?.questionIndex);
+    if (qIndex !== idx) {
+        return { status: 409, body: { error: 'Question already answered. Refreshing state.' } };
+    }
+
+    const q = attempt.questions?.[idx];
+    if (!q) return { status: 400, body: { error: 'Question not found.' } };
+
+    const now = Date.now();
+    const timedOut = isTimeout || now > q.deadlineMs + 1500;
+    const selectedIndex = timedOut ? null : Number(body?.answerIndex);
+    const correct = !timedOut && selectedIndex === q.correctIndex;
+    const difficulty = String(q.difficulty || 'easy').toLowerCase();
+    const mult = DIFFICULTY_MULTIPLIERS[difficulty] || 1;
+    const allowedMs = questionTimeMs(attempt);
+    const elapsedMs = Math.max(0, Math.min(allowedMs, now - (q.startedAt || now)));
+
+    let delta = 0;
+    if (timedOut) {
+        delta = 0;
+    } else if (correct) {
+        const basePoints = scoreForAnswer(elapsedMs, allowedMs);
+        delta = Math.round(basePoints * mult);
+    } else {
+        delta = -Math.round(BASE_INCORRECT_PENALTY * mult);
+    }
+
+    const timeTakenSeconds = Number((elapsedMs / 1000).toFixed(1));
+    attempt.score = (Number(attempt.score) || 0) + delta;
+    attempt.answers[idx] = {
+        questionId: q.id,
+        selectedIndex,
+        correctIndex: q.correctIndex,
+        correct,
+        timedOut,
+        delta,
+        timeTakenSeconds,
+        answeredAt: now,
+    };
+    attempt.currentIndex = idx + 1;
+    attempt.updatedAt = now;
+
+    const finished = attempt.currentIndex >= QUESTIONS_PER_ATTEMPT;
+    if (finished) {
+        attempt.status = 'completed';
+        attempt.completedAt = now;
+    }
+
+    await R.setAttempt(userId, dayKey, attempt);
+
+    const outcome = timedOut ? '⏰ TIMEOUT' : correct ? '✅ CORRECT' : '❌ INCORRECT';
+    const sign = delta > 0 ? '+' : '';
+    weeklyLogs.action(
+        `Web Q${idx + 1}/${QUESTIONS_PER_ATTEMPT} ${outcome}`,
+        `👤 ${username || userId} │ 🆔 ${userId} │ ⏱️ ${timeTakenSeconds}s │ 🏆 ${sign}${delta} pts`
+    );
+
+    const participant = (await R.getParticipant(userId)) || {
+        userId: String(userId),
+        username: username || 'Player',
+        points: 0,
+        attempts: 0,
+        currentStreak: 0,
+        streakBonusTotal: 0,
+    };
+    participant.username = username || participant.username;
+    participant.points = (Number(participant.points) || 0) + delta;
+
+    let streakBonus = 0;
+    if (finished) {
+        const nextStreak = (Number(participant.currentStreak) || 0) + 1;
+        streakBonus = attempt.isMissedAttempt ? 0 : 25 * nextStreak;
+        attempt.streak = attempt.isMissedAttempt ? 0 : nextStreak;
+        attempt.streakBonus = streakBonus;
+        attempt.score = (Number(attempt.score) || 0) + streakBonus;
+        participant.points += streakBonus;
+        participant.currentStreak = attempt.streak;
+        participant.streakBonusTotal = (Number(participant.streakBonusTotal) || 0) + streakBonus;
+        participant.attempts = (Number(participant.attempts) || 0) + 1;
+        await R.setAttempt(userId, dayKey, attempt);
+    }
+
+    participant.updatedAt = now;
+    await R.saveParticipant(participant);
+
+    if (delta !== 0) {
+        await R.appendPointsHistory(userId, {
+            delta,
+            balance: participant.points - streakBonus,
+            type: timedOut ? 'timeout' : correct ? 'correct-answer' : 'wrong-answer',
+            difficulty,
+            at: now,
+        });
+    }
+
+    if (finished && streakBonus > 0) {
+        await R.appendPointsHistory(userId, {
+            delta: streakBonus,
+            balance: participant.points,
+            type: 'streak-bonus',
+            note: `Day ${attempt.streak} streak`,
+            at: now,
+        });
+    }
+
+    if (finished) {
+        await R.appendAttemptHistory(userId, {
+            attemptId: attempt.attemptId,
+            dayKey,
+            score: attempt.score,
+            correctCount: attempt.answers.filter(a => a.correct).length,
+            totalQuestions: QUESTIONS_PER_ATTEMPT,
+            completedAt: now,
+        });
+        await R.setDailyRecord(userId, state.competitionId, utcDateKey(), {
+            status: 'completed',
+            participatedAt: attempt.startedAt || now,
+            completedAt: now,
+            updatedAt: now,
+        });
+        weeklyLogs.action(
+            '🏁 Web quiz completed',
+            `👤 ${username || userId} │ 🆔 ${userId} │ 🏆 ${attempt.score} pts │ 🔥 Day ${attempt.streak || 0} (+${streakBonus} pts)`
+        );
+    }
+
+    return {
+        status: 200,
+        body: {
+            correct,
+            timedOut,
+            correctIndex: q.correctIndex,
+            explanation: q.explanation || '',
+            delta,
+            timeTakenSeconds: Number((elapsedMs / 1000).toFixed(1)),
+            score: attempt.score,
+            finished,
+            summary: finished ? buildWebSummary(attempt) : null,
+        },
+    };
+}
+
+async function submitWebAnswer(body) {
+    return processWebAnswer(body, false);
+}
+
+async function submitWebTimeout(body) {
+    return processWebAnswer(body, true);
+}
+
 // Keep the final-winner summary consistent with the public leaderboard prizes.
 module.exports = {
     weeklyCommand,
@@ -2381,4 +2772,8 @@ module.exports = {
     hideRankCommand,
     unhideRankCommand,
     handleRankPrivacyCommand,
+    page,
+    getWebState,
+    submitWebAnswer,
+    submitWebTimeout,
 };
