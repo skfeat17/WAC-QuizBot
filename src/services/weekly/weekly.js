@@ -2167,7 +2167,7 @@ async function handleWeeklyCommand(interaction) {
     // index.js normally acknowledges /competition before any other command routing.
     // Keep this fallback for direct calls, without acknowledging twice.
     if (!interaction.deferred && !interaction.replied) {
-        const isAuthorizedStart = action === 'start' && await isAdmin(interaction.user.id);
+        const isAuthorizedStart = (action === 'start' || action === 'panel') && await isAdmin(interaction.user.id);
         await interaction.deferReply(isAuthorizedStart ? {} : { flags: MessageFlags.Ephemeral });
     }
 
@@ -2187,11 +2187,10 @@ async function handleWeeklyCommand(interaction) {
         if (!state || state.status !== 'active') {
             return interaction.editReply({ content: 'ℹ️ There is no active World Quiz competition right now.' });
         }
-        await interaction.channel.send({
+        return interaction.editReply({
             embeds: [participationEmbed(state)],
             components: participationComponents(false),
         });
-        return interaction.editReply({ content: '✅ Competition panel posted.' });
     }
 
     if (action === 'leader') {
