@@ -1570,6 +1570,29 @@ async function handleWeeklyButton(interaction, client) {
         return true;
     }
 
+    if (customId === 'weekly:end-cancel') {
+        await interaction.deferUpdate();
+        await interaction.editReply({
+            content: '❎ Cancelled — the competition was **not** ended.',
+            embeds: [],
+            components: [],
+        });
+        return true;
+    }
+
+    if (customId === 'weekly:end-confirm') {
+        await interaction.deferUpdate();
+        if (!await isAdmin(interaction.user.id)) {
+            await interaction.followUp({
+                content: '❌ You are not authorized to end the competition.',
+                flags: MessageFlags.Ephemeral,
+            }).catch(() => { });
+            return true;
+        }
+        await executeEndCompetition(interaction);
+        return true;
+    }
+
     if (customId === 'weekly:ready') {
         await interaction.deferUpdate();
         try {
@@ -2013,14 +2036,23 @@ async function handleWeeklyCommand(interaction) {
 
         // Admin-only view: admins can still inspect participants and scores while public rankings are sealed.
 
-        const [rows, participantCount] = await Promise.all([
+        const [rows, participantCount, handicaps] = await Promise.all([
             R.getLeaderboard(10000),
             R.redis.scard(R.keys.participants()),
+            R.getWinnerHandicaps(),
         ]);
         const allScores = rows.length
             ? rows.map((player, index) => `${index + 1}. <@${player.userId}> — ${player.points} points (Correct: ${player.correct || 0}, Incorrect: ${player.incorrect || 0})`).join('\n')
             : 'No scores yet.';
-        const message = `🏆 **PARTICIPANTS LIST**\n👥 **Players:** ${Number(participantCount) || 0}\n\n${allScores}`;
+        const activeHandicaps = Object.entries(handicaps || {})
+            .map(([uid, pct]) => ({ userId: String(uid), pct: Number(pct) || 0 }))
+            .filter((entry) => entry.pct > 0)
+            .sort((a, b) => b.pct - a.pct);
+        const handicapSection = activeHandicaps.length
+            ? `\n\n⚖️ **Active Fair Play Balance (Top 3 Handicaps)**\n` +
+              activeHandicaps.map((entry) => `• <@${entry.userId}> — **−${entry.pct}%** points earned`).join('\n')
+            : '';
+        const message = `🏆 **PARTICIPANTS LIST**\n👥 **Players:** ${Number(participantCount) || 0}\n\n${allScores}${handicapSection}`;
         // Send plain message content (not an embed). Split safely at Discord's 2,000-char limit.
         const chunks = [];
         let remaining = message;
@@ -2220,69 +2252,100 @@ async function handleWeeklyCommand(interaction) {
             });
         }
 
-        try {
-            const state = await R.getState();
-            const finalPrizes = Array.isArray(state?.prizes)
-                ? state.prizes
-                : WEEKLY_CONFIG.fixedPayoutsMora;
-            const winners = await R.getLeaderboard(state?.winnerCount || WEEKLY_CONFIG.winnerCount);
+        const row = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setCustomId('weekly:end-confirm')
+                .setLabel('Confirm End & Reset')
+                .setEmoji('🛑')
+                .setStyle(ButtonStyle.Danger),
+            new ButtonBuilder()
+                .setCustomId('weekly:end-cancel')
+                .setLabel('Cancel')
+                .setStyle(ButtonStyle.Secondary),
+        );
 
-            const summary = winners.length
-                ? winners.map((player, index) =>
-                    `${MEDALS[index] || '🏅'} <@${player.userId}> — **${finalPrizes[index] ?? 0} Mora** (${player.points} points)`
-                ).join('\n')
-                : 'No participants scored points.';
+        return interaction.editReply({
+            content:
+                '⚠️ **Are you sure you want to end the current World Quiz competition?**\n' +
+                'This will permanently clear all competition scores and attempts, and rotate Top 3 winner handicaps.',
+            embeds: [],
+            components: [row],
+        });
+    }
+}
 
-            weeklyLogs.action(
-                'Final rewards calculated',
-                winners.map((player, index) =>
-                    `place=${index + 1} user=${player.userId} reward=${finalPrizes[index] ?? 0} Mora points=${player.points}`
-                ).join(' | ') || 'no scored participants'
-            );
+async function executeEndCompetition(interaction) {
+    try {
+        const state = await R.getState();
+        const finalPrizes = Array.isArray(state?.prizes)
+            ? state.prizes
+            : WEEKLY_CONFIG.fixedPayoutsMora;
+        const winners = await R.getLeaderboard(state?.winnerCount || WEEKLY_CONFIG.winnerCount);
 
-            // Stop the current competition before clearing its records.
-            if (state) {
-                await R.setState({ ...state, status: 'ended' });
-            }
+        const summary = winners.length
+            ? winners.map((player, index) =>
+                `${MEDALS[index] || '🏅'} <@${player.userId}> — **${finalPrizes[index] ?? 0} Mora** (${player.points} points)`
+            ).join('\n')
+            : 'No participants scored points.';
 
-            // Wait for pending participant and attempt saves.
-            await Promise.all([
-                ...participantWriteChains.values(),
-                ...attemptWriteChains.values(),
-            ].map(promise => promise.catch(() => { })));
+        weeklyLogs.action(
+            'Final rewards calculated',
+            winners.map((player, index) =>
+                `place=${index + 1} user=${player.userId} reward=${finalPrizes[index] ?? 0} Mora points=${player.points}`
+            ).join(' | ') || 'no scored participants'
+        );
 
-            // Completely delete all competition Redis data.
-            const deletedKeys = await R.clearWeeklyData();
-
-            // Clear process-local data.
-            stateCache = null;
-            liveResponses.clear();
-            attemptCache.clear();
-            participantCache.clear();
-            participantWriteChains.clear();
-            attemptWriteChains.clear();
-
-            weeklyLogs.action(
-                'Competition data completely cleared',
-                `Redis keys deleted=${deletedKeys}`
-            );
-
-            return interaction.editReply({
-                content:
-                    `🧹 **WORLD QUIZ COMPLETELY RESET!**\n\n` +
-                    `All competition data has been permanently cleared.\n\n` +
-                    `**Final Winners:**\n${summary}\n\n` +
-                    `You can now start a fresh competition.`,
-                allowedMentions: { parse: [] },
-            });
-
-        } catch (error) {
-            console.error('[competition] complete reset failed:', error);
-
-            return interaction.editReply(
-                '❌ Failed to completely clear competition data. Check the bot logs.'
-            );
+        // Stop the current competition before clearing its records.
+        if (state) {
+            await R.setState({ ...state, status: 'ended' });
         }
+
+        // Wait for pending participant and attempt saves.
+        await Promise.all([
+            ...participantWriteChains.values(),
+            ...attemptWriteChains.values(),
+        ].map(promise => promise.catch(() => { })));
+
+        // Rotate top-3 winner handicaps before clearing competition data:
+        // existing handicaps decay by 10% (30→20→10→0), new top 3 start at 30%.
+        const top3Ids = (await R.getLeaderboard(3)).map((row) => String(row.userId));
+        await R.rotateWinnerHandicaps(top3Ids);
+
+        // Completely delete all competition Redis data.
+        const deletedKeys = await R.clearWeeklyData();
+
+        // Clear process-local data.
+        stateCache = null;
+        liveResponses.clear();
+        attemptCache.clear();
+        participantCache.clear();
+        participantWriteChains.clear();
+        attemptWriteChains.clear();
+
+        weeklyLogs.action(
+            'Competition data completely cleared',
+            `Redis keys deleted=${deletedKeys}`
+        );
+
+        return interaction.editReply({
+            content:
+                `🧹 **WORLD QUIZ COMPLETELY RESET!**\n\n` +
+                `All competition data has been permanently cleared.\n\n` +
+                `**Final Winners:**\n${summary}\n\n` +
+                `You can now start a fresh competition.`,
+            embeds: [],
+            components: [],
+            allowedMentions: { parse: [] },
+        });
+
+    } catch (error) {
+        console.error('[competition] complete reset failed:', error);
+
+        return interaction.editReply({
+            content: '❌ Failed to completely clear competition data. Check the bot logs.',
+            embeds: [],
+            components: [],
+        });
     }
 }
 
@@ -2491,11 +2554,15 @@ async function processWebAnswer(body, isTimeout = false) {
     const elapsedMs = Math.max(0, Math.min(allowedMs, now - (q.startedAt || now)));
 
     let delta = 0;
+    const handicapPercent = await R.getWinnerHandicap(userId);
     if (timedOut) {
         delta = 0;
     } else if (correct) {
         const basePoints = scoreForAnswer(elapsedMs, allowedMs);
         delta = Math.round(basePoints * mult);
+        if (handicapPercent > 0) {
+            delta = Math.round(delta * (1 - handicapPercent / 100));
+        }
     } else {
         delta = -Math.round(BASE_INCORRECT_PENALTY * mult);
     }
@@ -2544,7 +2611,10 @@ async function processWebAnswer(body, isTimeout = false) {
     let streakBonus = 0;
     if (finished) {
         const nextStreak = (Number(participant.currentStreak) || 0) + 1;
-        streakBonus = attempt.isMissedAttempt ? 0 : 25 * nextStreak;
+        const rawStreakBonus = attempt.isMissedAttempt ? 0 : 25 * nextStreak;
+        streakBonus = handicapPercent > 0
+            ? Math.round(rawStreakBonus * (1 - handicapPercent / 100))
+            : rawStreakBonus;
         attempt.streak = attempt.isMissedAttempt ? 0 : nextStreak;
         attempt.streakBonus = streakBonus;
         attempt.score = (Number(attempt.score) || 0) + streakBonus;

@@ -344,6 +344,56 @@ async function clearWeeklyData() {
     return keysToDelete.length;
 }
 
+const HANDICAP_KEY = 'wac:weekly-winner-handicaps:v1';
+const HANDICAP_SCHEDULES = [
+    [30, 15], // #1: 30% -> 15% -> 0%
+    [25, 15], // #2: 25% -> 15% -> 0%
+    [20, 10], // #3: 20% -> 10% -> 0%
+];
+
+function extractCurrentHandicap(entry) {
+    if (Array.isArray(entry)) return Math.max(0, Math.min(30, Number(entry[0]) || 0));
+    return Math.max(0, Math.min(30, Number(entry) || 0));
+}
+
+async function getWinnerHandicaps() {
+    const raw = await redis.get(HANDICAP_KEY);
+    if (!raw || typeof raw !== 'object') return {};
+    const out = {};
+    for (const [uid, entry] of Object.entries(raw)) {
+        const pct = extractCurrentHandicap(entry);
+        if (pct > 0) out[String(uid)] = pct;
+    }
+    return out;
+}
+
+async function getWinnerHandicap(userId) {
+    const map = await getWinnerHandicaps();
+    return Number(map[String(userId)]) || 0;
+}
+
+async function rotateWinnerHandicaps(top3UserIds = []) {
+    const raw = await redis.get(HANDICAP_KEY);
+    const current = (raw && typeof raw === 'object') ? raw : {};
+    const next = {};
+    for (const [uid, entry] of Object.entries(current)) {
+        if (Array.isArray(entry)) {
+            const remaining = entry.slice(1).map(Number).filter((v) => v > 0);
+            if (remaining.length) next[String(uid)] = remaining;
+        } else {
+            const decayed = (Number(entry) || 0) - 10;
+            if (decayed > 0) next[String(uid)] = [decayed];
+        }
+    }
+    top3UserIds.slice(0, 3).forEach((uid, idx) => {
+        if (uid && HANDICAP_SCHEDULES[idx]) {
+            next[String(uid)] = [...HANDICAP_SCHEDULES[idx]];
+        }
+    });
+    await redis.set(HANDICAP_KEY, next);
+    return next;
+}
+
 module.exports = {
     redis, keys, getState, setState, getPool, setPool, getQuestionPoolSize,
     addQuestionsToPool, takeQuestionFromPool, nextEmergencyQuestionIndex, join,
@@ -353,5 +403,5 @@ module.exports = {
     hasQuestionBeenUsed, hasSubjectBeenUsed, getUsedSubjectNames, getUsedQuestionTexts,
     markQuestionsAndSubjectsUsed, getUsedQuestionIds, hasPlayerUsedQuestion,
     markQuestionUsed, clearWeeklyData, appendAttemptHistory, getAttemptHistory, appendPointsHistory, getPointsHistory,
-
+    getWinnerHandicaps, getWinnerHandicap, rotateWinnerHandicaps,
 };

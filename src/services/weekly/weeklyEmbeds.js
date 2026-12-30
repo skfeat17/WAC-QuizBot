@@ -82,6 +82,14 @@ function rulesGuideEmbed() {
                     'Prize places and fixed Mora payouts are configured for each competition.\n' +
                     '• Play fairly; do not exploit bugs or interfere with other players.',
             },
+            {
+                name: '⚖️ Fair Play Balance (Top 3 Winners)',
+                value: 'To give everyone a fair chance to compete, **Top 3 winners** receive a temporary reduction on points earned (correct answers & streak bonus) in the next two competitions:\n' +
+                    '• 🥇 **#1:** `−30%` → `−15%` → `0%`\n' +
+                    '• 🥈 **#2:** `−25%` → `−15%` → `0%`\n' +
+                    '• 🥉 **#3:** `−20%` → `−10%` → `0%`\n' +
+                    '*(Incorrect-answer penalties are not reduced.)*',
+            },
         )
         .setFooter({ text: 'Daily reset follows UTC. Good luck, and have fun exploring the world!' });
 }
