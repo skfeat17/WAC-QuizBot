@@ -135,17 +135,29 @@ function scheduleAnnouncementRefresh(id) {
 }
 
 async function handleJoin(interaction, id) {
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    try {
+        await interaction.deferUpdate();
+    } catch (error) {
+        console.error('[Golden Ticket] Failed to acknowledge join button:', error);
+        return;
+    }
+
+    const replyPrivately = (payload) =>
+        interaction.followUp({
+            ...(typeof payload === 'string' ? { content: payload } : payload),
+            flags: MessageFlags.Ephemeral,
+        }).catch((error) => console.error('[Golden Ticket] Failed to send join response:', error));
+
     const g = await getGiveaway(id);
     if (!g || g.guildId !== interaction.guildId || g.announcementChannelId !== interaction.channelId) {
         logActivity('JOIN REJECTED', interaction.user, `giveaway=${id} reason=unavailable-channel`);
-        return interaction.editReply({ content: 'This challenge is not available in this server or thread.' });
+        return replyPrivately('This challenge is not available in this server or thread.');
     }
     const userId = String(interaction.user.id);
     const ban = await isQuizBanned(redis, userId);
     if (ban.banned) {
         logActivity('JOIN BLOCKED BY EVENT BAN', interaction.user, `giveaway=${id} reason=${ban.reason}`);
-        return interaction.editReply({ embeds: [createBanNoticeEmbed(ban, 'Golden Ticket Giveaway')] });
+        return replyPrivately({ embeds: [createBanNoticeEmbed(ban, 'Golden Ticket Giveaway')] });
     }
     const now = Date.now();
     const result = Number(await redis.eval(
@@ -155,30 +167,24 @@ async function handleJoin(interaction, id) {
     ));
     if (result === -1) {
         logActivity('JOIN REJECTED', interaction.user, `giveaway=${id} reason=entries-closed`);
-        return interaction.editReply({ content: 'The Golden Ticket Giveaway has ended and is no longer accepting participants.' });
+        return replyPrivately('The Golden Ticket Giveaway has ended and is no longer accepting participants.');
     }
     if (result === 0) {
         logActivity('ALREADY JOINED', interaction.user, `giveaway=${id}`);
-        return interaction.editReply({ content: 'You have already joined the Golden Ticket Giveaway.' });
+        return replyPrivately('You have already joined the Golden Ticket Giveaway.');
     }
     logActivity('PARTICIPANT JOINED', interaction.user, `giveaway=${id}`);
     const participantsCount = Number(await redis.scard(keys.participants(id))) || 0;
     const stats = { participants: participantsCount, entries: participantsCount };
-    const channelId = g.announcementChannelId || interaction.channelId;
-    const messageId = g.announcementMessageId || interaction.message?.id;
     try {
-        const ch = await interaction.client.channels.fetch(channelId);
-        if (ch?.isTextBased?.() && messageId) {
-            await ch.messages.edit(messageId, {
-                embeds: [announcement(g, stats)],
-                components: challengeButtons(id, false),
-            });
-        }
+        await interaction.editReply({
+            embeds: [announcement(g, stats)],
+            components: challengeButtons(id, false),
+        });
     } catch (error) {
         console.warn('[Golden Ticket] announcement update failed:', error.message);
-        scheduleAnnouncementRefresh(id);
     }
-    return interaction.editReply({ content: '🎉 You have joined the **Golden Ticket Giveaway**! Good luck!' });
+    return replyPrivately('🎉 You have joined the **Golden Ticket Giveaway**! Good luck!');
 }
 
 async function showProfile(interaction, id) {
