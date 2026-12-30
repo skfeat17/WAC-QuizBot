@@ -162,13 +162,21 @@ async function handleJoin(interaction, id) {
         return interaction.editReply({ content: 'You have already joined the Golden Ticket Giveaway.' });
     }
     logActivity('PARTICIPANT JOINED', interaction.user, `giveaway=${id}`);
-    const stats = await challengeStats(id);
+    const participantsCount = Number(await redis.scard(keys.participants(id))) || 0;
+    const stats = { participants: participantsCount, entries: participantsCount };
+    const channelId = g.announcementChannelId || interaction.channelId;
+    const messageId = g.announcementMessageId || interaction.message?.id;
     try {
-        const ch = await interaction.client.channels.fetch(interaction.channelId);
-        const msg = ch?.isTextBased?.() ? await ch.messages.fetch(interaction.message.id) : null;
-        if (msg) await msg.edit({ embeds: [announcement(g, stats)], components: challengeButtons(id, false) });
+        const ch = await interaction.client.channels.fetch(channelId);
+        if (ch?.isTextBased?.() && messageId) {
+            await ch.messages.edit(messageId, {
+                embeds: [announcement(g, stats)],
+                components: challengeButtons(id, false),
+            });
+        }
     } catch (error) {
         console.warn('[Golden Ticket] announcement update failed:', error.message);
+        scheduleAnnouncementRefresh(id);
     }
     return interaction.editReply({ content: '🎉 You have joined the **Golden Ticket Giveaway**! Good luck!' });
 }
