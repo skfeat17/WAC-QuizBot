@@ -157,18 +157,22 @@ async function rememberUserWords(userId, words) {
   await redis.set(key(`used-words:${userId}`), all.slice(-USER_WORD_HISTORY_LIMIT));
 }
 async function getLearntWord(session) {
-  for (const entry of shuffle(getMainWordPool())) {
+  const pool = shuffle(getMainWordPool());
+  if (!pool.length) return null;
+  for (const entry of pool) {
     const learned = { word: entry.word, clue: learnedWordDefinition(entry.clue) };
     try {
       const reservation = await redis.set(key(`learnt-word:${entry.word}`), session.userId, { nx: true });
       if (reservation === "OK") return learned;
     } catch (error) {
       console.warn("[CROSSWORD] Could not reserve a unique learned word:", error.message);
-      return null;
+      return learned;
     }
   }
-  // Keep the reward globally unique; once the finite main pool is exhausted, do not repeat.
-  return null;
+  // Fallback when all words in the global pool have already been reserved:
+  // still pick a random word from the global pool so the completion screen always shows one.
+  const fallback = pool[0];
+  return { word: fallback.word, clue: learnedWordDefinition(fallback.clue) };
 }
 function learnedWordDefinition(clue) {
   let text = String(clue).replace(/\s+/g, " ").trim().replace(/^(?:geography|history|landmarks?|food):\s*/i, "");
