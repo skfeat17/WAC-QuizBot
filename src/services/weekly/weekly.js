@@ -2678,9 +2678,11 @@ async function processWebAnswer(body, isTimeout = false) {
                 (attempt.answers || []).reduce((sum, a) => sum + (Number(a.timeTakenSeconds) || 0), 0).toFixed(1)
             );
             try {
+                const rankingsHidden = await areRankingsHidden();
+                const rankText = rankingsHidden ? '' : ` 🏆 New Rank: **${rankStr}**`;
                 const webhook = new WebhookClient({ id: session.applicationId, token: session.interactionToken });
                 await webhook.send({
-                    content: `🎉 <@${userId}> completed the World Quiz Challenge in ⌛ **${totalTimeSeconds}s** 🏆 New Rank: **${rankStr}**`,
+                    content: `🎉 <@${userId}> completed the World Quiz Challenge in ⌛ **${totalTimeSeconds}s**${rankText}`,
                     allowedMentions: { users: [String(userId)] },
                 });
             } catch (err) {
