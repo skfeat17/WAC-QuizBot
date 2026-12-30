@@ -347,7 +347,7 @@ async function clearWeeklyData() {
 const HANDICAP_KEY = 'wac:weekly-winner-handicaps:v1';
 const HANDICAP_SCHEDULES = [
     [30, 15], // #1: 30% -> 15% -> 0%
-    [25, 15], // #2: 25% -> 15% -> 0%
+    [25, 12.5], // #2: 25% -> 12.5% -> 0%
     [20, 10], // #3: 20% -> 10% -> 0%
 ];
 
