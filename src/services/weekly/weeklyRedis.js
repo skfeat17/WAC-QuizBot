@@ -344,12 +344,15 @@ async function clearWeeklyData() {
     return keysToDelete.length;
 }
 
+const WEEKLY_CONFIG = require('./weeklyConfig.json');
 const HANDICAP_KEY = 'wac:weekly-winner-handicaps:v1';
-const HANDICAP_SCHEDULES = [
-    [30, 15], // #1: 30% -> 15% -> 0%
-    [25, 12.5], // #2: 25% -> 12.5% -> 0%
-    [20, 10], // #3: 20% -> 10% -> 0%
-];
+const HANDICAP_SCHEDULES = Array.isArray(WEEKLY_CONFIG.fairPlayReductions)
+    ? WEEKLY_CONFIG.fairPlayReductions
+    : [
+        [30, 15], // #1: 30% -> 15% -> 0%
+        [25, 12.5], // #2: 25% -> 12.5% -> 0%
+        [20, 10], // #3: 20% -> 10% -> 0%
+    ];
 
 function extractCurrentHandicap(entry) {
     if (Array.isArray(entry)) return Math.max(0, Math.min(30, Number(entry[0]) || 0));

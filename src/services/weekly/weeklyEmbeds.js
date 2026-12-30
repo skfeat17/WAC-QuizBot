@@ -84,11 +84,20 @@ function rulesGuideEmbed() {
             },
             {
                 name: '⚖️ Fair Play Balance (Top 3 Winners)',
-                value: 'To give everyone a fair chance to compete, **Top 3 winners** receive a temporary reduction on points earned (correct answers & streak bonus) in the next two competitions:\n' +
-                    '• 🥇 **#1:** `−30%` → `−15%` → `0%`\n' +
-                    '• 🥈 **#2:** `−25%` → `−12.5%` → `0%`\n' +
-                    '• 🥉 **#3:** `−20%` → `−10%` → `0%`\n' +
-                    '*(Incorrect-answer penalties are not reduced.)*',
+                value: (() => {
+                    const cfg = require('./weeklyConfig.json');
+                    const schedules = Array.isArray(cfg.fairPlayReductions)
+                        ? cfg.fairPlayReductions
+                        : [[30, 15], [25, 12.5], [20, 10]];
+                    const medals = ['🥇', '🥈', '🥉'];
+                    const lines = schedules.map((steps, i) => {
+                        const trail = [...steps.map((v) => `\`−${v}%\``), '`0%`'].join(' → ');
+                        return `• ${medals[i] || '🏅'} **#${i + 1}:** ${trail}`;
+                    });
+                    return 'To give everyone a fair chance to compete, **Top 3 winners** receive a temporary reduction on points earned (correct answers & streak bonus) in the following competitions:\n' +
+                        lines.join('\n') +
+                        '\n*(Incorrect-answer penalties are not reduced.)*';
+                })(),
             },
         )
         .setFooter({ text: 'Daily reset follows UTC. Good luck, and have fun exploring the world!' });
