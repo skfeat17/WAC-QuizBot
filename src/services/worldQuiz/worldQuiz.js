@@ -192,9 +192,9 @@ function formatDuration(seconds) {
 
 function generateReward() {
     const DROP_RATES = {
-        common: 70,
-        uncommon: 20,
-        rare: 9,
+        common: 85,
+        uncommon: 10,
+        rare: 4,
         jackpot: 1,
     };
 
@@ -1177,7 +1177,7 @@ async function handleMysteryAnswer(interaction) {
         : 0;
     const { getWorldQuizEventBuffPercent } = require("../weekly/weekly");
     const buffPercent = baseReward > 0 ? await getWorldQuizEventBuffPercent(interaction.user.id) : 0;
-    const reward = baseReward > 0 ? Math.round(baseReward * (1 + buffPercent / 100)) : 0;
+    const reward = baseReward > 0 ? Math.floor(baseReward * (1 + buffPercent / 100)) : 0;
 
     const cooldownWork = (async () => {
         if (isCorrect) {
@@ -1387,9 +1387,13 @@ async function processMysteryAnswerAfterResponse({
         // ----------------------------------------------------
         if (isCorrect && reward > 0) {
             try {
+                const extraMora = Math.max(0, reward - baseReward);
+                const rewardDisplay = extraMora > 0
+                    ? `${MORA_EMOJI} **\`${baseReward} Mora\`** + ${MORA_EMOJI} **\`${extraMora} Mora\`** [Quiz Challenge Perk]`
+                    : `${MORA_EMOJI} **\`${reward} Mora\`**`;
                 await interaction.followUp({
                     content:
-                        `🎉 <@${interaction.user.id}> answered correctly and earned ${MORA_EMOJI} **\`${reward} Mora\`**.`,
+                        `🎉 <@${interaction.user.id}> answered correctly and earned ${rewardDisplay}.`,
                     allowedMentions: { users: [interaction.user.id], parse: [] },
                 });
             } catch (error) {

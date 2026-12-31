@@ -489,7 +489,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     await interaction.editReply({ content: `Starting payment DMs: 0/${ranking.length} processed (0 created, 0 delivered, 0 transaction failures).` });
                     for (const entry of ranking) {
                         const buffPercent = await weekly.getWorldQuizEventBuffPercent(entry.userId);
-                        const reward = Math.round(entry.wins * multiplier * (1 + buffPercent / 100));
+                        const reward = Math.floor(entry.wins * multiplier * (1 + buffPercent / 100));
                         const transactionId = `WQE-${date.replace(/-/g, "")}-${entry.userId}-${payoutRunId}`;
                         try {
                             const transaction = await createPaymentTransaction({
