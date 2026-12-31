@@ -276,7 +276,9 @@ async function profileCardBuffer({
     const p = participant || {};
     const today = todayAttempt || {};
     const answers = Array.isArray(today.answers) ? today.answers : [];
-    const todayPoints = answers.reduce((sum, answer) => sum + (Number(answer.pointsDelta) || 0), 0);
+    const todayPoints = answers.length
+        ? answers.reduce((sum, answer) => sum + (Number(answer.pointsDelta ?? answer.delta) || 0), 0)
+        : (Number(today.points ?? today.score) || 0);
     const todayBonus = Number(today.streakBonus) || 0;
     const totalBonus = Number(p.streakBonusTotal) || 0;
     const points = Number(p.points) || 0;
