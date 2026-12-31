@@ -1,15 +1,21 @@
 {
   "durationDays": 3,
-  "answerTimeSeconds": 15,
+  "answerTimeSeconds": 10,
   "winnerCount": 3,
+  "championRoleId": "1583398435669672127",
+  "buffs": {
+    "championPercent": 50,
+    "top10Percent": 30,
+    "participantPercent": 15
+  },
   "fixedPayoutsMora": [
     250,
     150,
     100
   ],
   "fairPlayReductions": [
+    [20, 10],
     [15, 7.5],
-    [12.5, 6.25],
     [10, 5]
   ]
 }

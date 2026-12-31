@@ -597,6 +597,7 @@ function renderSummary() {
 
 async function submitAnswer(answerIndex) {
   if (submitting) return;
+  const answeredAt = Date.now();
   submitting = true;
   clearInterval(timerId);
   el("optionsBox").querySelectorAll("button").forEach(b => b.disabled = true);
@@ -614,6 +615,7 @@ async function submitAnswer(answerIndex) {
         session,
         questionIndex: state.question.index,
         answerIndex,
+        answeredAt,
       }),
     });
     const data = await resp.json();

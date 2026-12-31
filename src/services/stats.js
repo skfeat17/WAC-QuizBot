@@ -531,9 +531,9 @@ async function handleStatsCommand(
                     content: "⚠️ I couldn't load World Quiz statistics right now.",
                     embeds: [],
                     components: [],
-                });
+                }).catch(() => {});
             } else {
-                await interaction.reply({ content: "⚠️ I couldn't load World Quiz statistics right now.", flags: MessageFlags.Ephemeral });
+                await interaction.reply({ content: "⚠️ I couldn't load World Quiz statistics right now.", flags: MessageFlags.Ephemeral }).catch(() => {});
             }
         }
         return;

@@ -249,33 +249,8 @@ async function handleButton(interaction) {
     return true;
 }
 
-async function recordCompletion({ event, mode, reward, transactionId, userId, completionId, completedAt = Date.now() }) {
-    if (String(mode || '').toLowerCase() === 'practice') return 0;
-    const eventName = String(event || '').toLowerCase();
-    const normalizedUserId = String(userId || '');
-    const identity = String(completionId || '');
-    const timestamp = Number(completedAt);
-    if (!EVENTS.includes(eventName) || !normalizedUserId || !identity || !Number.isFinite(timestamp)) return 0;
-    if (mode === 'practice' || !(Number(reward) > 0) || !transactionId) return 0;
-    const ban = await isQuizBanned(redis, normalizedUserId);
-    if (ban.banned) {
-        logActivityById('EVENT ENTRY BLOCKED BY EVENT BAN', normalizedUserId, `event=${eventName} reason=${ban.reason}`);
-        return 0;
-    }
-    let awards = 0;
-    for (const id of await activeIds()) {
-        const result = Number(await redis.eval(
-            "local raw=redis.call('GET',KEYS[1]); if not raw then return 0 end; local g=cjson.decode(raw); if g.status~='active' then return 0 end; local pRaw=redis.call('GET',KEYS[2]); if not pRaw then return 0 end; local p=cjson.decode(pRaw); local ts=tonumber(ARGV[2]); if ts<=tonumber(p.joinedAt) or ts>tonumber(g.endsAt) then return 0 end; local field=ARGV[1]..':'..ARGV[3]..':'..ARGV[4]; if redis.call('HSETNX',KEYS[3],field,ARGV[5])==0 then return 0 end; p.entries=(tonumber(p.entries) or 1)+1; p.participations=(tonumber(p.participations) or 0)+1; p.eventEntries=p.eventEntries or {}; p.eventEntries[ARGV[3]]=(tonumber(p.eventEntries[ARGV[3]]) or 0)+1; p.lastParticipationAt=ts; redis.call('SET',KEYS[2],cjson.encode(p)); redis.call('ZINCRBY',KEYS[4],1,ARGV[1]); return 1",
-            [keys.giveaway(id), keys.participant(id, normalizedUserId), keys.completions(id), keys.entries(id)],
-            [normalizedUserId, String(timestamp), eventName, identity, JSON.stringify({ event: eventName, userId: normalizedUserId, completionId: identity, completedAt: timestamp })],
-        ));
-        awards += result;
-        if (result === 1) {
-            logActivityById('EVENT ENTRY AWARDED', normalizedUserId, `giveaway=${id} event=${eventName} completion=${identity}`);
-            scheduleAnnouncementRefresh(id);
-        }
-    }
-    return awards;
+async function recordCompletion() {
+    return 0;
 }
 
 function scheduleEnd(g, deadline = Number(g.joinEndsAt || g.endsAt)) {

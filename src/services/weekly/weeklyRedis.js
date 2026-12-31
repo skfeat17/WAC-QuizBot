@@ -397,6 +397,49 @@ async function rotateWinnerHandicaps(top3UserIds = []) {
     return next;
 }
 
+const AWARD_WINNERS_KEY = 'wac:weekly:award_winners';
+const AWARD_WINNER_TTL_SECONDS = 7 * 24 * 60 * 60;
+const awardWinnerKey = (userId) => `wac:weekly:award_winner:${String(userId)}`;
+
+async function getAwardWinners() {
+    const members = await redis.smembers(AWARD_WINNERS_KEY);
+    if (!Array.isArray(members) || !members.length) return [];
+    const active = [];
+    for (const uid of members.map(String)) {
+        const exists = await redis.get(awardWinnerKey(uid));
+        if (exists) {
+            active.push(uid);
+        } else {
+            await redis.srem(AWARD_WINNERS_KEY, uid).catch(() => {});
+        }
+    }
+    return active;
+}
+
+async function isAwardWinner(userId) {
+    if (!userId) return false;
+    const exists = await redis.get(awardWinnerKey(userId));
+    if (!exists) {
+        await redis.srem(AWARD_WINNERS_KEY, String(userId)).catch(() => {});
+        return false;
+    }
+    return true;
+}
+
+async function addAwardWinner(userId) {
+    if (!userId) return 0;
+    const uid = String(userId);
+    await redis.set(awardWinnerKey(uid), { userId: uid, addedAt: Date.now() }, { ex: AWARD_WINNER_TTL_SECONDS });
+    return redis.sadd(AWARD_WINNERS_KEY, uid);
+}
+
+async function removeAwardWinner(userId) {
+    if (!userId) return 0;
+    const uid = String(userId);
+    await redis.del(awardWinnerKey(uid)).catch(() => {});
+    return redis.srem(AWARD_WINNERS_KEY, uid);
+}
+
 module.exports = {
     redis, keys, getState, setState, getPool, setPool, getQuestionPoolSize,
     addQuestionsToPool, takeQuestionFromPool, nextEmergencyQuestionIndex, join,
@@ -407,4 +450,5 @@ module.exports = {
     markQuestionsAndSubjectsUsed, getUsedQuestionIds, hasPlayerUsedQuestion,
     markQuestionUsed, clearWeeklyData, appendAttemptHistory, getAttemptHistory, appendPointsHistory, getPointsHistory,
     getWinnerHandicaps, getWinnerHandicap, rotateWinnerHandicaps,
+    getAwardWinners, isAwardWinner, addAwardWinner, removeAwardWinner,
 };

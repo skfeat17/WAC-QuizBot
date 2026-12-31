@@ -241,6 +241,7 @@ function weeklyCommand() {
                 { name: 'Delete all user data', value: 'deleteuser' },
                 { name: 'Hide Rankings', value: 'hide' },
                 { name: 'Unhide Rankings', value: 'unhide' },
+                { name: 'Award Winner', value: 'awardwinner' },
             ))
         .addIntegerOption(option => option.setName('duration_days').setDescription('Competition duration (1–90 days; defaults to config file)').setMinValue(1).setMaxValue(90))
         .addIntegerOption(option => option.setName('answer_time_seconds').setDescription('Seconds per answer (5–300; defaults to config file)').setMinValue(5).setMaxValue(300))
@@ -1504,7 +1505,6 @@ async function handleWeeklyButton(interaction, client) {
                 await interaction.editReply({
                     content: 'You have already completed today’s challenge. Come back tomorrow.',
                     embeds: [],
-                    embeds: [],
                     components: [],
                 });
                 return true;
@@ -2018,6 +2018,39 @@ async function handleWeeklyCommand(interaction) {
         return interaction.editReply({
             embeds: [participationEmbed(state)],
             components: participationComponents(false),
+        });
+    }
+
+    if (action === 'awardwinner') {
+        if (!await isAdmin(interaction.user.id)) {
+            return interaction.editReply({ content: '❌ This command is restricted to event admins.', embeds: [], components: [] });
+        }
+        const target = interaction.options.getUser('user');
+        if (target) {
+            const already = await R.isAwardWinner(target.id);
+            if (already) {
+                await R.removeAwardWinner(target.id);
+                weeklyLogs.action('Award Winner removed', `by=${weeklyLogs.formatUser(interaction.user)} | target=${weeklyLogs.formatUser(target)}`);
+            } else {
+                await R.addAwardWinner(target.id);
+                weeklyLogs.action('Award Winner added', `by=${weeklyLogs.formatUser(interaction.user)} | target=${weeklyLogs.formatUser(target)}`);
+            }
+        }
+        const winners = await R.getAwardWinners();
+        const champPct = WEEKLY_CONFIG.buffs?.championPercent ?? 75;
+        const listText = winners.length
+            ? winners.map((id, i) => `${i + 1}. <@${id}>`).join('\n')
+            : 'No Award Winners added yet.';
+        const statusLine = target
+            ? (await R.isAwardWinner(target.id)
+                ? `✅ Added <@${target.id}> to **Award Winners** (+${champPct}% World Quiz Event Mora buff).`
+                : `🗑️ Removed <@${target.id}> from **Award Winners**.`)
+            : `🏆 **Award Winners (+${champPct}% World Quiz Event Mora buff)**`;
+        return interaction.editReply({
+            content: `${statusLine}\n\n**Current Award Winners:**\n${listText}\n\n*Use \`/competition action:Award Winner user:@user\` to add or remove a player.*`,
+            embeds: [],
+            components: [],
+            allowedMentions: { parse: [] },
         });
     }
 
@@ -2545,13 +2578,17 @@ async function processWebAnswer(body, isTimeout = false) {
     if (!q) return { status: 400, body: { error: 'Question not found.' } };
 
     const now = Date.now();
-    const timedOut = isTimeout || now > q.deadlineMs + 1500;
+    const rawAnsweredAt = Number(body?.answeredAt);
+    const pressedAt = Number.isFinite(rawAnsweredAt)
+        ? Math.min(now, Math.max(q.startedAt || now, rawAnsweredAt))
+        : now;
+    const timedOut = isTimeout || pressedAt > q.deadlineMs + 1500;
     const selectedIndex = timedOut ? null : Number(body?.answerIndex);
     const correct = !timedOut && selectedIndex === q.correctIndex;
     const difficulty = String(q.difficulty || 'easy').toLowerCase();
     const mult = DIFFICULTY_MULTIPLIERS[difficulty] || 1;
     const allowedMs = questionTimeMs(attempt);
-    const elapsedMs = Math.max(0, Math.min(allowedMs, now - (q.startedAt || now)));
+    const elapsedMs = Math.max(0, Math.min(allowedMs, pressedAt - (q.startedAt || pressedAt)));
 
     let delta = 0;
     const handicapPercent = await R.getWinnerHandicap(userId);
@@ -2715,6 +2752,27 @@ async function submitWebTimeout(body) {
     return processWebAnswer(body, true);
 }
 
+async function getWorldQuizEventBuffPercent(userId) {
+    const uid = String(userId || '');
+    if (!uid) return 0;
+    const buffs = WEEKLY_CONFIG.buffs || {};
+    if (await R.isAwardWinner(uid)) {
+        return Number(buffs.championPercent) || 75;
+    }
+    const state = await R.getState();
+    if (state?.status === 'active') {
+        const top10 = await R.getLeaderboard(10);
+        if (top10.some((row) => String(row.userId) === uid)) {
+            return Number(buffs.top10Percent) || 50;
+        }
+        const isParticipant = Number(await R.redis.sismember(R.keys.participants(), uid)) === 1;
+        if (isParticipant) {
+            return Number(buffs.participantPercent) || 30;
+        }
+    }
+    return 0;
+}
+
 // Keep the final-winner summary consistent with the public leaderboard prizes.
 module.exports = {
     weeklyCommand,
@@ -2728,4 +2786,5 @@ module.exports = {
     getWebState,
     submitWebAnswer,
     submitWebTimeout,
+    getWorldQuizEventBuffPercent,
 };

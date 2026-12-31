@@ -714,9 +714,14 @@ async function handleMysteryReveal(interaction) {
     );
     console.log("========================================");
 
-    await interaction.deferReply({
-        flags: MessageFlags.Ephemeral,
-    });
+    try {
+        await interaction.deferReply({
+            flags: MessageFlags.Ephemeral,
+        });
+    } catch (error) {
+        console.warn("[MYSTERY] deferReply failed:", error?.message || error);
+        return true;
+    }
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
         const unlock = eventRotation.windowAt().end;
@@ -1165,11 +1170,14 @@ async function handleMysteryAnswer(interaction) {
 
     const rewardActive = await eventRotation.isRewardActive("mystery");
     const rewardSettings = await getRewardSettings();
-    const reward = isCorrect && rewardActive
+    const baseReward = isCorrect && rewardActive
         ? (rewardSettings.mode === "custom"
             ? Number(rewardSettings.value)
             : generateReward())
         : 0;
+    const { getWorldQuizEventBuffPercent } = require("../weekly/weekly");
+    const buffPercent = baseReward > 0 ? await getWorldQuizEventBuffPercent(interaction.user.id) : 0;
+    const reward = baseReward > 0 ? Math.round(baseReward * (1 + buffPercent / 100)) : 0;
 
     const cooldownWork = (async () => {
         if (isCorrect) {
@@ -1288,6 +1296,8 @@ async function handleMysteryAnswer(interaction) {
         selectedAnswer,
         isCorrect,
         reward,
+        baseReward,
+        buffPercent,
         rewardSettings,
         cooldownWork,
     }).catch(error => {
@@ -1315,6 +1325,8 @@ async function processMysteryAnswerAfterResponse({
     selectedAnswer,
     isCorrect,
     reward,
+    baseReward = 0,
+    buffPercent = 0,
     rewardSettings,
     cooldownWork,
 }) {
@@ -1366,7 +1378,7 @@ async function processMysteryAnswerAfterResponse({
             `📊 Result: ${isCorrect ? "CORRECT" : "INCORRECT"}`
         );
 
-        console.log(`🎁 Reward: ${reward} Mora`);
+        console.log(`🎁 Reward: ${reward} Mora (base: ${baseReward} Mora, buff: +${buffPercent}%)`);
 
         console.log(
             `⏱️ Cooldown: ${formatDuration(attempt.cooldownSeconds)}`

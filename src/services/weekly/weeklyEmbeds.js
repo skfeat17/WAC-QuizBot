@@ -15,6 +15,20 @@ function prizeLines(state) {
     return prizes.map((amount, index) => `${MEDALS[index] || '🏅'} ${index + 1}${index === 0 ? 'st' : index === 1 ? 'nd' : index === 2 ? 'rd' : 'th'} — **${amount} <:mora:1503931162525962333>**`).join('\n');
 }
 
+function buffLines() {
+    const roleId = DEFAULT_CONFIG.championRoleId || '1588163375945355336';
+    const buffs = DEFAULT_CONFIG.buffs || {};
+    const champ = Number(buffs.championPercent) || 75;
+    const top10 = Number(buffs.top10Percent) || 50;
+    const part = Number(buffs.participantPercent) || 30;
+    return [
+        `• 🥇 **1st Winner**\n Gets <@&${roleId}> : **+${champ}% Mora** *(permanent club role and buff lasts a week after u win)*`,
+        `• 🏅 **Top 10 Leaderboard:** **+${top10}% Mora** *(while in Top 10 of active competition)*`,
+        `• 👥 **All Participants:** **+${part}% Mora** *(during active competition)*`,
+        `*(Applies to **World Quiz Event** only · Buffs do not stack, highest tier applies.)*`,
+    ].join('\n');
+}
+
 function participationEmbed(state, participantCount = 0) {
     const end = Math.floor(state.endsAt / 1000);
     const now = new Date();
@@ -28,7 +42,7 @@ function participationEmbed(state, participantCount = 0) {
         .setDescription(
             'Think you know the world? Take the challenge and compete for Mora!\n\n' +
             '**Click 🌎 Challenge to compete.**\n\n' +
-            '📖 Need help? Click **Guide** below to learn how the quiz works.',
+            '📖 **Exclusive Perks** — Read **Guide** below to learn how the quiz & buffs work.',
         )
         .addFields(
             { name: `🏆 Prizes · ${state.winnerCount || DEFAULT_CONFIG.winnerCount} winners`, value: prizeLines(state), inline: true },
@@ -98,6 +112,10 @@ function rulesGuideEmbed() {
                         lines.join('\n') +
                         '\n*(Incorrect-answer penalties are not reduced.)*';
                 })(),
+            },
+            {
+                name: '🎁 Exclusive Perks (World Quiz Event Buffs)',
+                value: buffLines(),
             },
         )
         .setFooter({ text: 'Daily reset follows UTC. Good luck, and have fun exploring the world!' });

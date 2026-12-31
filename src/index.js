@@ -488,7 +488,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                     let created = 0, failed = 0, processed = 0, dmSent = 0;
                     await interaction.editReply({ content: `Starting payment DMs: 0/${ranking.length} processed (0 created, 0 delivered, 0 transaction failures).` });
                     for (const entry of ranking) {
-                        const reward = entry.wins * multiplier;
+                        const buffPercent = await weekly.getWorldQuizEventBuffPercent(entry.userId);
+                        const reward = Math.round(entry.wins * multiplier * (1 + buffPercent / 100));
                         const transactionId = `WQE-${date.replace(/-/g, "")}-${entry.userId}-${payoutRunId}`;
                         try {
                             const transaction = await createPaymentTransaction({
@@ -511,7 +512,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                             const deliveryNote = transaction.notificationFailures?.length
                                 ? `; DM failed: ${transaction.notificationFailures.join("; ")}`
                                 : delivered ? `; ${delivered} staff DM(s) delivered` : "; no staff DM delivered";
-                            payoutResults.push(`${entry.username}: ${transaction.reward} Mora recorded${deliveryNote}`);
+                            const buffNote = buffPercent > 0 ? ` (+${buffPercent}% buff)` : "";
+                            payoutResults.push(`${entry.username}: ${transaction.reward} Mora recorded${buffNote}${deliveryNote}`);
                         } catch (error) {
                             console.error(`[record] Payment transaction failed for ${entry.userId}:`, error);
                             failed++;
