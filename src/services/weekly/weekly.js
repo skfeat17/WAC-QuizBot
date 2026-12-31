@@ -7,6 +7,7 @@ const emergencyData = require('./weekly-quiz.json');
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, WebhookClient, AttachmentBuilder } = require('discord.js');
 const R = require('./weeklyRedis');
 const weeklyLogs = require('./weeklyLogs');
+const { parseEndTime } = require('../goldenTicket/goldenTicketUtils');
 const {
     participationEmbed,
     participationComponents,
@@ -47,7 +48,13 @@ function currentCompetitionSettings(interaction) {
         throw new Error(`Set exactly ${winnerCount} fixed whole-Mora payouts (0 or more), with a maximum total pool of 100,000,000 Mora.`);
     }
     const prizePoolMora = prizes.reduce((sum, value) => sum + value, 0);
-    return { durationDays, answerTimeSeconds, winnerCount, prizePoolMora, prizes };
+    const endDate = interaction.options.getString('end_date');
+    const endTime = interaction.options.getString('end_time');
+    if ((endDate && !endTime) || (!endDate && endTime)) {
+        throw new Error('Set both end_date (DD-MM-YYYY) and end_time (HH:mm in IST), or leave both empty.');
+    }
+    const endsAt = endDate && endTime ? parseEndTime(endDate, endTime) : null;
+    return { durationDays, answerTimeSeconds, winnerCount, prizePoolMora, prizes, endsAt };
 }
 
 function questionTimeSeconds(attempt) {
@@ -244,6 +251,8 @@ function weeklyCommand() {
                 { name: 'Award Winner', value: 'awardwinner' },
             ))
         .addIntegerOption(option => option.setName('duration_days').setDescription('Competition duration (1–90 days; defaults to config file)').setMinValue(1).setMaxValue(90))
+        .addStringOption(option => option.setName('end_date').setDescription('Optional end date in India, DD-MM-YYYY (e.g. 25-05-2026)'))
+        .addStringOption(option => option.setName('end_time').setDescription('Optional end time in India, 24-hour HH:mm (e.g. 21:30)'))
         .addIntegerOption(option => option.setName('answer_time_seconds').setDescription('Seconds per answer (5–300; defaults to config file)').setMinValue(5).setMaxValue(300))
         .addIntegerOption(option => option.setName('winner_count').setDescription('Number of prize places (1–25; defaults to config file)').setMinValue(1).setMaxValue(25))
         .addStringOption(option => option.setName('prize_payouts').setDescription('Exact Mora payouts by place, comma-separated (e.g. 700,500,300)').setMaxLength(500))
@@ -429,7 +438,7 @@ async function startWeekly(interaction) {
             competitionId: crypto.randomUUID(),
             status: 'active',
             startedAt,
-            endsAt: startedAt + settings.durationDays * 24 * 60 * 60 * 1000,
+            endsAt: settings.endsAt ?? (startedAt + settings.durationDays * 24 * 60 * 60 * 1000),
             startedBy: interaction.user.id,
             questionsPerParticipant: QUESTIONS_PER_ATTEMPT,
             ...settings,
