@@ -440,6 +440,19 @@ async function removeAwardWinner(userId) {
     return redis.srem(AWARD_WINNERS_KEY, uid);
 }
 
+const BUFF_MORA_KEY = (userId) => `wac:weekly:buff_mora:${String(userId)}`;
+
+async function addBuffMora(userId, amount) {
+    const val = Math.floor(Number(amount) || 0);
+    if (!userId || val <= 0) return 0;
+    return redis.incrby(BUFF_MORA_KEY(userId), val);
+}
+
+async function getBuffMora(userId) {
+    if (!userId) return 0;
+    return Number(await redis.get(BUFF_MORA_KEY(userId))) || 0;
+}
+
 module.exports = {
     redis, keys, getState, setState, getPool, setPool, getQuestionPoolSize,
     addQuestionsToPool, takeQuestionFromPool, nextEmergencyQuestionIndex, join,
@@ -451,4 +464,5 @@ module.exports = {
     markQuestionUsed, clearWeeklyData, appendAttemptHistory, getAttemptHistory, appendPointsHistory, getPointsHistory,
     getWinnerHandicaps, getWinnerHandicap, rotateWinnerHandicaps,
     getAwardWinners, isAwardWinner, addAwardWinner, removeAwardWinner,
+    addBuffMora, getBuffMora,
 };

@@ -1677,6 +1677,12 @@ async function handleWeeklyButton(interaction, client) {
 
             const participantCount = rows.length;
             const rankingsHidden = await areRankingsHidden();
+            const [isWinnerBadge, activeBuffPercent, handicapPercent, buffMoraEarned] = await Promise.all([
+                R.isAwardWinner(interaction.user.id),
+                getWorldQuizEventBuffPercent(interaction.user.id),
+                R.getWinnerHandicap(interaction.user.id),
+                R.getBuffMora(interaction.user.id),
+            ]);
 
             const profileImage = await profileCardBuffer({
                 user: interaction.user,
@@ -1687,6 +1693,10 @@ async function handleWeeklyButton(interaction, client) {
                 attempts,
                 rankingsHidden,
                 nextRankPoints,
+                isWinnerBadge,
+                activeBuffPercent,
+                handicapPercent,
+                buffMoraEarned,
             });
             const attachment = new AttachmentBuilder(profileImage, { name: 'world-quiz-profile.jpg' });
 

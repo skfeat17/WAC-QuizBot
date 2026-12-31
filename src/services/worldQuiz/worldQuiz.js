@@ -1388,6 +1388,10 @@ async function processMysteryAnswerAfterResponse({
         if (isCorrect && reward > 0) {
             try {
                 const extraMora = Math.max(0, reward - baseReward);
+                if (extraMora > 0) {
+                    const { addBuffMora } = require("../weekly/weeklyRedis");
+                    addBuffMora(interaction.user.id, extraMora).catch(() => {});
+                }
                 const rewardDisplay = extraMora > 0
                     ? `${MORA_EMOJI} **\`${baseReward} Mora\`** + ${MORA_EMOJI} **\`${extraMora} Mora\`** [Quiz Challenge Perk]`
                     : `${MORA_EMOJI} **\`${reward} Mora\`**`;

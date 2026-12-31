@@ -163,7 +163,111 @@ async function getCachedAvatar(user) {
     }
 }
 
-async function profileCardBuffer({ user, participant, rank, participantCount, todayAttempt, attempts = [], rankingsHidden = false, nextRankPoints = null }) {
+function drawVectorIcon(ctx, type, cx, cy, size = 16, color = '#efc65e') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const s = size / 16;
+    ctx.scale(s, s);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (type === 'crown') {
+        ctx.beginPath();
+        ctx.moveTo(-8, 5);
+        ctx.lineTo(-9, -4);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(0, -6);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(9, -4);
+        ctx.lineTo(8, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-8, 6.5, 16, 2);
+    } else if (type === 'trophy') {
+        ctx.beginPath();
+        ctx.moveTo(-5, -6);
+        ctx.lineTo(5, -6);
+        ctx.lineTo(4, 1);
+        ctx.quadraticCurveTo(0, 4, 0, 4);
+        ctx.quadraticCurveTo(0, 4, -4, 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-1.5, 3.5, 3, 3.5);
+        ctx.fillRect(-4.5, 6.5, 9, 2);
+    } else if (type === 'sparkle') {
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.quadraticCurveTo(1.5, -1.5, 8, 0);
+        ctx.quadraticCurveTo(1.5, 1.5, 0, 8);
+        ctx.quadraticCurveTo(-1.5, 1.5, -8, 0);
+        ctx.quadraticCurveTo(-1.5, -1.5, 0, -8);
+        ctx.fill();
+    } else if (type === 'flame') {
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.bezierCurveTo(6, -3, 7, 3, 3, 7);
+        ctx.bezierCurveTo(1, 8.5, -1, 8.5, -3, 7);
+        ctx.bezierCurveTo(-7, 3, -5, -2, -1, -4);
+        ctx.bezierCurveTo(-1, -6, 0, -8, 0, -8);
+        ctx.fill();
+    } else if (type === 'bolt') {
+        ctx.beginPath();
+        ctx.moveTo(1, -8);
+        ctx.lineTo(-5, 1);
+        ctx.lineTo(0, 1);
+        ctx.lineTo(-2, 8);
+        ctx.lineTo(6, -1);
+        ctx.lineTo(1, -1);
+        ctx.closePath();
+        ctx.fill();
+    } else if (type === 'shield') {
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(7, -5);
+        ctx.lineTo(6, 2);
+        ctx.quadraticCurveTo(0, 8, 0, 8);
+        ctx.quadraticCurveTo(0, 8, -6, 2);
+        ctx.lineTo(-7, -5);
+        ctx.closePath();
+        ctx.stroke();
+    } else if (type === 'coin') {
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+    } else if (type === 'star') {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+            const a1 = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+            const a2 = a1 + Math.PI / 5;
+            ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(a1) * 7.5, Math.sin(a1) * 7.5);
+            ctx.lineTo(Math.cos(a2) * 3.5, Math.sin(a2) * 3.5);
+        }
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+async function profileCardBuffer({
+    user,
+    participant,
+    rank,
+    participantCount,
+    todayAttempt,
+    attempts = [],
+    rankingsHidden = false,
+    nextRankPoints = null,
+    isWinnerBadge = false,
+    activeBuffPercent = 0,
+    handicapPercent = 0,
+    buffMoraEarned = 0,
+}) {
     // Roomier 1100x760 layout: clear hierarchy, generous gutters, readable stats.
     const width = 1100;
     const height = 760;
@@ -175,13 +279,9 @@ async function profileCardBuffer({ user, participant, rank, participantCount, to
     const todayPoints = answers.reduce((sum, answer) => sum + (Number(answer.pointsDelta) || 0), 0);
     const todayBonus = Number(today.streakBonus) || 0;
     const totalBonus = Number(p.streakBonusTotal) || 0;
-    const correct = Number(p.correct) || 0;
-    const incorrect = Number(p.incorrect) || 0;
-    const timedOut = attempts.reduce((sum, attempt) => sum + (Number(attempt.timedOut) || 0), 0);
     const points = Number(p.points) || 0;
     const streak = Number(p.currentStreak) || 0;
-    const completed = Number(p.challengesCompleted) || 0;
-    const name = String(user.globalName || user.username || 'Player').slice(0, 26);
+    const name = String(user.username || user.globalName || 'Player').slice(0, 26);
     const rankText = rankingsHidden ? 'SEALED' : rank ? `#${rank}` : 'UNRANKED';
     const rankSub = rankingsHidden ? 'Rankings are hidden' : rank ? `of ${participantCount} players` : 'Play to enter the rankings';
     const nextText = rankingsHidden ? 'Rank currently hidden' : rank === 1 ? 'You are leading the leaderboard!' : nextRankPoints !== null && Number.isFinite(Number(nextRankPoints)) ? `${Math.max(0, Number(nextRankPoints) - points + 1).toLocaleString()} pts to next rank` : 'Keep playing to climb';
@@ -211,29 +311,67 @@ async function profileCardBuffer({ user, participant, rank, participantCount, to
     ctx.restore();
 
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = '#f2f3f6'; ctx.font = 'bold 42px Sans'; ctx.fillText(name, 218, 112);
-    ctx.fillStyle = '#aeb5c1'; ctx.font = 'bold 18px Sans'; ctx.fillText('🌍 WORLD QUIZ  •  PLAYER PROFILE', 220, 150);
+    ctx.fillStyle = '#f2f3f6'; ctx.font = 'bold 40px Sans'; ctx.fillText(name, 218, 104);
+
+    if (isWinnerBadge) {
+        const bx = 218, by = 118, bw = 240, bh = 36;
+        ctx.fillStyle = '#2a3342';
+        roundedRect(ctx, bx, by, bw, bh, 18, true);
+        const badgeBorder = ctx.createLinearGradient(bx, by, bx + bw, by);
+        badgeBorder.addColorStop(0, '#f7e49c');
+        badgeBorder.addColorStop(0.5, '#efc65e');
+        badgeBorder.addColorStop(1, '#c9932c');
+        ctx.strokeStyle = badgeBorder;
+        ctx.lineWidth = 1.5;
+        roundedRect(ctx, bx, by, bw, bh, 18, false);
+        ctx.stroke();
+
+        const dotGrad = ctx.createLinearGradient(bx + 12, by + 8, bx + 28, by + 28);
+        dotGrad.addColorStop(0, '#fff7cc');
+        dotGrad.addColorStop(0.5, '#f5d26b');
+        dotGrad.addColorStop(1, '#d49e2a');
+        ctx.fillStyle = dotGrad;
+        ctx.beginPath();
+        ctx.arc(bx + 20, by + 18, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f4f6fa';
+        ctx.font = 'bold 15px Sans';
+        ctx.fillText('World Quiz Winner', bx + 38, by + 23);
+        drawVectorIcon(ctx, 'crown', bx + 214, by + 18, 16, '#f5c842');
+    } else {
+        ctx.fillStyle = '#aeb5c1';
+        ctx.font = 'bold 17px Sans';
+        ctx.fillText('WORLD QUIZ  •  PLAYER PROFILE', 220, 142);
+    }
+
     ctx.textAlign = 'right'; ctx.fillStyle = '#efc65e'; ctx.font = 'bold 16px Sans'; ctx.fillText('PLAYER OVERVIEW', 1028, 91);
     ctx.fillStyle = '#a3aab6'; ctx.font = '16px Sans'; ctx.fillText('Your progress at a glance', 1028, 119);
 
     // Three prominent headline metrics.
-    drawCard(ctx, 68, 218, 300, 156, '🏆 RANK', rankText, '#efc65e', rankSub);
-    drawCard(ctx, 400, 218, 300, 156, '✨ TOTAL POINTS', points.toLocaleString(), '#f1f2f5', 'Your accumulated score');
-    drawCard(ctx, 732, 218, 300, 156, '🔥 CURRENT STREAK', `${streak} ${streak === 1 ? 'DAY' : 'DAYS'}`, '#efc65e', 'Consecutive challenge days');
+    drawCard(ctx, 68, 218, 300, 156, 'RANK', rankText, '#efc65e', rankSub, 'trophy');
+    drawCard(ctx, 400, 218, 300, 156, 'TOTAL POINTS', points.toLocaleString(), '#f1f2f5', 'Your accumulated score', 'sparkle');
+    drawCard(ctx, 732, 218, 300, 156, 'CURRENT STREAK', `${streak} ${streak === 1 ? 'DAY' : 'DAYS'}`, '#efc65e', 'Consecutive challenge days', 'flame');
 
-    // Performance panel — left; daily progress panel — right.
-    panel(ctx, 68, 410, 464, 270, '📊 PERFORMANCE');
-    panel(ctx, 556, 410, 476, 270, '🌟 TODAY & PROGRESS');
-    drawMetric(ctx, 98, 482, '✅ Correct answers', correct, '#59c99a');
-    drawMetric(ctx, 302, 482, '❌ Incorrect answers', incorrect, '#f07883');
-    drawMetric(ctx, 98, 568, '⏰ Timed out', timedOut, '#e8b85b');
-    drawMetric(ctx, 302, 568, '🎯 Challenges done', completed, '#f1f2f5');
+    // Perks & Debuffs panel — left; daily progress panel — right.
+    panel(ctx, 68, 410, 464, 270, 'PERKS & DEBUFFS', 'bolt');
+    panel(ctx, 556, 410, 476, 270, 'TODAY & PROGRESS', 'star');
 
-    drawMetric(ctx, 586, 482, '⭐ Today’s points', `${todayPoints >= 0 ? '+' : ''}${todayPoints}`, '#59c99a');
-    drawMetric(ctx, 814, 482, '🔥 Streak bonus', `+${todayBonus}`, '#efc65e');
+    const perkText = activeBuffPercent > 0 ? `+${activeBuffPercent}%` : 'None';
+    const perkColor = activeBuffPercent > 0 ? '#59c99a' : '#929aa7';
+    const debuffText = handicapPercent > 0 ? `-${handicapPercent}% Pts` : 'None';
+    const debuffColor = handicapPercent > 0 ? '#f07883' : '#929aa7';
+    const buffMoraText = `+${Number(buffMoraEarned || 0).toLocaleString()}`;
+
+    drawMetric(ctx, 98, 482, 'Active Perk', perkText, perkColor, 'bolt');
+    drawMetric(ctx, 302, 482, 'Fair Play Debuff', debuffText, debuffColor, 'shield');
+    drawMetric(ctx, 98, 568, 'Mora from Buffs', buffMoraText, '#efc65e', 'coin');
+
+    drawMetric(ctx, 586, 482, 'Today’s points', `${todayPoints >= 0 ? '+' : ''}${todayPoints}`, '#59c99a', 'star');
+    drawMetric(ctx, 814, 482, 'Streak bonus', `+${todayBonus}`, '#efc65e', 'flame');
     ctx.textAlign = 'left'; ctx.fillStyle = '#a5adba'; ctx.font = '16px Sans'; ctx.fillText('NEXT ASCENSION', 586, 572);
     ctx.fillStyle = '#f1f2f5'; ctx.font = 'bold 21px Sans'; ctx.fillText(nextText, 586, 606, 410);
-    ctx.fillStyle = '#a5adba'; ctx.font = '15px Sans'; ctx.fillText(`🏅 Lifetime streak bonuses: +${totalBonus.toLocaleString()}`, 586, 645);
+    ctx.fillStyle = '#a5adba'; ctx.font = '15px Sans'; ctx.fillText(`Lifetime streak bonuses: +${totalBonus.toLocaleString()}`, 586, 645);
 
     // Footer note separated from content, not squeezed into the panels.
     ctx.textAlign = 'center'; ctx.fillStyle = '#929aa7'; ctx.font = '14px Sans';
@@ -254,22 +392,37 @@ function roundedRect(ctx, x, y, width, height, radius, fill = false) {
     if (fill) ctx.fill();
 }
 
-function panel(ctx, x, y, width, height, title) {
+function panel(ctx, x, y, width, height, title, iconType = null) {
     ctx.fillStyle = 'rgba(30,35,44,0.98)'; roundedRect(ctx, x, y, width, height, 20, true);
     ctx.strokeStyle = 'rgba(164,174,191,0.20)'; ctx.lineWidth = 1.5; roundedRect(ctx, x, y, width, height, 20, false); ctx.stroke();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#dfe3ea'; ctx.font = 'bold 17px Sans'; ctx.fillText(title, x + 28, y + 38);
+    let tx = x + 28;
+    if (iconType) {
+        drawVectorIcon(ctx, iconType, x + 36, y + 32, 16, '#efc65e');
+        tx += 24;
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#dfe3ea'; ctx.font = 'bold 17px Sans'; ctx.fillText(title, tx, y + 38);
 }
 
-function drawCard(ctx, x, y, width, height, label, value, valueColor, subtitle = '') {
+function drawCard(ctx, x, y, width, height, label, value, valueColor, subtitle = '', iconType = null) {
     ctx.fillStyle = 'rgba(34,40,51,0.99)'; roundedRect(ctx, x, y, width, height, 20, true);
     ctx.strokeStyle = 'rgba(164,174,191,0.22)'; ctx.lineWidth = 1.5; roundedRect(ctx, x, y, width, height, 20, false); ctx.stroke();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#dfe3ea'; ctx.font = 'bold 16px Sans'; ctx.fillText(label, x + 26, y + 38);
+    let lx = x + 26;
+    if (iconType) {
+        drawVectorIcon(ctx, iconType, x + 34, y + 32, 15, '#efc65e');
+        lx += 22;
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#dfe3ea'; ctx.font = 'bold 16px Sans'; ctx.fillText(label, lx, y + 38);
     ctx.fillStyle = valueColor; ctx.font = 'bold 38px Sans'; ctx.fillText(String(value), x + 26, y + 91, width - 52);
     ctx.fillStyle = '#a5adba'; ctx.font = '15px Sans'; ctx.fillText(subtitle, x + 26, y + 126, width - 52);
 }
 
-function drawMetric(ctx, x, y, label, value, valueColor) {
-    ctx.textAlign = 'left'; ctx.fillStyle = '#b7bec9'; ctx.font = '16px Sans'; ctx.fillText(label, x, y);
+function drawMetric(ctx, x, y, label, value, valueColor, iconType = null) {
+    let lx = x;
+    if (iconType) {
+        drawVectorIcon(ctx, iconType, x + 7, y - 5, 13, valueColor);
+        lx += 20;
+    }
+    ctx.textAlign = 'left'; ctx.fillStyle = '#b7bec9'; ctx.font = '16px Sans'; ctx.fillText(label, lx, y);
     ctx.fillStyle = valueColor; ctx.font = 'bold 29px Sans'; ctx.fillText(String(value), x, y + 38);
 }
 
