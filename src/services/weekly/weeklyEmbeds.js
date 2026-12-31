@@ -359,13 +359,29 @@ async function profileCardBuffer({
 
     const perkText = activeBuffPercent > 0 ? `+${activeBuffPercent}%` : 'None';
     const perkColor = activeBuffPercent > 0 ? '#59c99a' : '#929aa7';
+    const perkActivatedText = isWinnerBadge
+        ? 'Winner'
+        : activeBuffPercent >= (DEFAULT_CONFIG.buffs?.top10Percent ?? 30) && activeBuffPercent > 0
+            ? 'Top 10'
+            : activeBuffPercent > 0
+                ? 'Participant'
+                : 'None';
     const debuffText = handicapPercent > 0 ? `-${handicapPercent}% Pts` : 'None';
     const debuffColor = handicapPercent > 0 ? '#f07883' : '#929aa7';
     const buffMoraText = `+${Number(buffMoraEarned || 0).toLocaleString()}`;
 
     drawMetric(ctx, 98, 482, 'Active Perk', perkText, perkColor, 'bolt');
-    drawMetric(ctx, 302, 482, 'Fair Play Debuff', debuffText, debuffColor, 'shield');
+    drawMetric(ctx, 302, 482, 'Perk Activated', perkActivatedText, perkColor, 'crown');
     drawMetric(ctx, 98, 568, 'Mora from Buffs', buffMoraText, '#efc65e', 'coin');
+    drawMetric(ctx, 302, 568, 'Fair Play Debuff', debuffText, debuffColor, 'shield');
+    const buffsCfg = DEFAULT_CONFIG.buffs || {};
+    ctx.textAlign = 'left'; ctx.fillStyle = '#929aa7'; ctx.font = '13px Sans';
+    ctx.fillText(
+        `Winner: +${buffsCfg.championPercent ?? 50}% Mora • Top 10: +${buffsCfg.top10Percent ?? 30}% Mora • Participants: +${buffsCfg.participantPercent ?? 15}% Mora`,
+        98,
+        645,
+        404,
+    );
 
     drawMetric(ctx, 586, 482, 'Today’s points', `${todayPoints >= 0 ? '+' : ''}${todayPoints}`, '#59c99a', 'star');
     drawMetric(ctx, 814, 482, 'Streak bonus', `+${todayBonus}`, '#efc65e', 'flame');
@@ -422,8 +438,8 @@ function drawMetric(ctx, x, y, label, value, valueColor, iconType = null) {
         drawVectorIcon(ctx, iconType, x + 7, y - 5, 13, valueColor);
         lx += 20;
     }
-    ctx.textAlign = 'left'; ctx.fillStyle = '#b7bec9'; ctx.font = '16px Sans'; ctx.fillText(label, lx, y);
-    ctx.fillStyle = valueColor; ctx.font = 'bold 29px Sans'; ctx.fillText(String(value), x, y + 38);
+    ctx.textAlign = 'left'; ctx.fillStyle = '#b7bec9'; ctx.font = '15px Sans'; ctx.fillText(label, lx, y, 185);
+    ctx.fillStyle = valueColor; ctx.font = 'bold 24px Sans'; ctx.fillText(String(value), x, y + 36, 195);
 }
 
 function profileMenuEmbed() {
