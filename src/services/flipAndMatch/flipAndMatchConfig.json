@@ -8,8 +8,8 @@
     "enabled": true,
     "reward": {
       "easy": { "min": 5, "max": 6 },
-      "medium": { "min": 7, "max": 10 },
-      "hard": { "min": 12, "max": 16 }
+      "medium": { "min": 7, "max": 16 },
+      "hard": { "min": 16, "max": 24 }
     },
     "practice": {
       "easy": { "min": 0, "max": 0 },
