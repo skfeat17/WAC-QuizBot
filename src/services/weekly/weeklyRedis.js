@@ -398,6 +398,7 @@ async function rotateWinnerHandicaps(top3UserIds = []) {
 }
 
 const AWARD_WINNERS_KEY = 'wac:weekly:award_winners';
+const AWARD_WINNER_BADGES_KEY = 'wac:weekly:award_winner_badges';
 const AWARD_WINNER_TTL_SECONDS = 7 * 24 * 60 * 60;
 const awardWinnerKey = (userId) => `wac:weekly:award_winner:${String(userId)}`;
 
@@ -430,7 +431,13 @@ async function addAwardWinner(userId) {
     if (!userId) return 0;
     const uid = String(userId);
     await redis.set(awardWinnerKey(uid), { userId: uid, addedAt: Date.now() }, { ex: AWARD_WINNER_TTL_SECONDS });
+    await redis.sadd(AWARD_WINNER_BADGES_KEY, uid);
     return redis.sadd(AWARD_WINNERS_KEY, uid);
+}
+
+async function hasWinnerBadge(userId) {
+    if (!userId) return false;
+    return Number(await redis.sismember(AWARD_WINNER_BADGES_KEY, String(userId))) === 1;
 }
 
 async function removeAwardWinner(userId) {
@@ -463,6 +470,6 @@ module.exports = {
     markQuestionsAndSubjectsUsed, getUsedQuestionIds, hasPlayerUsedQuestion,
     markQuestionUsed, clearWeeklyData, appendAttemptHistory, getAttemptHistory, appendPointsHistory, getPointsHistory,
     getWinnerHandicaps, getWinnerHandicap, rotateWinnerHandicaps,
-    getAwardWinners, isAwardWinner, addAwardWinner, removeAwardWinner,
+    getAwardWinners, isAwardWinner, addAwardWinner, removeAwardWinner, hasWinnerBadge,
     addBuffMora, getBuffMora,
 };

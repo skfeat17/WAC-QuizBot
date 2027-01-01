@@ -359,11 +359,12 @@ async function profileCardBuffer({
     panel(ctx, 68, 410, 464, 270, 'PERKS & DEBUFFS', 'bolt');
     panel(ctx, 556, 410, 476, 270, 'TODAY & PROGRESS', 'star');
 
+    const buffsCfg = DEFAULT_CONFIG.buffs || {};
     const perkText = activeBuffPercent > 0 ? `+${activeBuffPercent}%` : 'None';
     const perkColor = activeBuffPercent > 0 ? '#59c99a' : '#929aa7';
-    const perkActivatedText = isWinnerBadge
+    const perkActivatedText = activeBuffPercent >= (buffsCfg.championPercent ?? 50)
         ? 'Winner'
-        : activeBuffPercent >= (DEFAULT_CONFIG.buffs?.top10Percent ?? 30) && activeBuffPercent > 0
+        : activeBuffPercent >= (buffsCfg.top10Percent ?? 30)
             ? 'Top 10'
             : activeBuffPercent > 0
                 ? 'Participant'
@@ -376,7 +377,6 @@ async function profileCardBuffer({
     drawMetric(ctx, 302, 482, 'Perk Activated', perkActivatedText, perkColor, 'crown');
     drawMetric(ctx, 98, 568, 'Mora from Buffs', buffMoraText, '#efc65e', 'coin');
     drawMetric(ctx, 302, 568, 'Fair Play Debuff', debuffText, debuffColor, 'shield');
-    const buffsCfg = DEFAULT_CONFIG.buffs || {};
     ctx.textAlign = 'left'; ctx.fillStyle = '#929aa7'; ctx.font = '13px Sans';
     ctx.fillText(
         `Winner: +${buffsCfg.championPercent ?? 50}% Mora • Top 10: +${buffsCfg.top10Percent ?? 30}% Mora • Participants: +${buffsCfg.participantPercent ?? 15}% Mora`,
