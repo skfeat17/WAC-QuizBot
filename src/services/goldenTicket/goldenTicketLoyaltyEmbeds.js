@@ -41,7 +41,7 @@ function guideEmbed() {
     '',
     '**🌍 EARN MORE ENTRIES**',
     'Complete WAC daily events after joining to earn **+1 entry per event**:',
-    '• World Quiz Event',
+    '• World Trivia Event',
     '• World Picture Tile Puzzle',
     '• Country Flip & Match',
     '• World Crossword',

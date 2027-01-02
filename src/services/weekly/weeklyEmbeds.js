@@ -1,4 +1,4 @@
-// Discord embeds and interactive components for the World Quiz event.
+// Discord embeds and interactive components for the World Trivia Event.
 const {
     EmbedBuilder,
     ActionRowBuilder,
@@ -25,7 +25,7 @@ function buffLines() {
         `• 🥇 **1st Winner**\n Gets <@&${roleId}> : **+${champ}% Mora** *(permanent club role and buff lasts a week after u win)*`,
         `• 🏅 **Top 10 Leaderboard:** **+${top10}% Mora** *(while in Top 10 of active competition)*`,
         `• 👥 **All Participants:** **+${part}% Mora** *(during active competition)*`,
-        `*(Applies to **World Quiz Event** only · Buffs do not stack, highest tier applies.)*`,
+        `*(Applies to **World Trivia Event** only · Buffs do not stack, highest tier applies.)*`,
     ].join('\n');
 }
 
@@ -114,7 +114,7 @@ function rulesGuideEmbed() {
                 })(),
             },
             {
-                name: '🎁 Exclusive Perks (World Quiz Event Buffs)',
+                name: '🎁 Exclusive Perks (World Trivia Event Buffs)',
                 value: buffLines(),
             },
         )

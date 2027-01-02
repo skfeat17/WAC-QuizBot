@@ -497,8 +497,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
                                 winnerId: entry.userId,
                                 displayName: entry.username,
                                 username: entry.username,
-                                eventName: "World Quiz Event",
-                                eventType: "World Quiz Event",
+                                eventName: "World Trivia Event",
+                                eventType: "World Trivia Event",
                                 reward,
                                 sourceChannelId: interaction.channelId,
                                 transactionId,
@@ -532,7 +532,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 await interaction.editReply({
                     embeds: [new EmbedBuilder()
                         .setColor(0x5865F2)
-                        .setTitle(`World Quiz Event — ${date}`)
+                        .setTitle(`World Trivia Event — ${date}`)
                         .setDescription(`${description}${payoutSummary}`)
                         .setFooter({ text: `${ranking.length} players · ${list.length} top-five finishes · multiplier ${multiplier}` })],
                 });
@@ -608,7 +608,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             accessKey = `kill:${subcommand}`;
         }
 
-        if (interaction.commandName === "world-quiz") accessKey = "world-quiz";
+        if (interaction.commandName === "trivia") accessKey = "trivia";
 
         if (interaction.commandName === "rotation") accessKey = "rotation";
 
@@ -811,13 +811,13 @@ client.on(Events.InteractionCreate, async (interaction) => {
             return;
         }
         // ==========================================
-        // /world-quiz
+        // /trivia
         // ==========================================
 
-        if (interaction.commandName === "world-quiz") {
+        if (interaction.commandName === "trivia") {
             const action = interaction.options.getString("action", true);
 
-            // /world-quiz action:start
+            // /trivia action:start
             if (action === "start") {
                 try {
                     await interaction.deferReply();
@@ -826,7 +826,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
                     if (!result.success && result.reason === "already_active") {
                         await interaction.editReply({
-                            content: "⚠️ A World Quiz Event is already active.",
+                            content: "⚠️ A World Trivia Event is already active.",
                         });
                     }
                 } catch (error) {
@@ -834,7 +834,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
                     if (interaction.deferred || interaction.replied) {
                         await interaction.editReply({
-                            content: "❌ Failed to start the World Quiz Event.",
+                            content: "❌ Failed to start the World Trivia Event.",
                         });
                     }
                 }
@@ -842,7 +842,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // /world-quiz action:kill
+            // /trivia action:kill
             if (action === "kill") {
                 try {
                     await interaction.deferReply({
@@ -853,14 +853,14 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
                     if (!result.success) {
                         await interaction.editReply({
-                            content: "ℹ️ There is no active World Quiz Event to terminate.",
+                            content: "ℹ️ There is no active World Trivia Event to terminate.",
                         });
                         return;
                     }
 
                     await interaction.editReply({
                         content:
-                            "🛑 **World Quiz Event forcefully terminated.**\n\n" +
+                            "🛑 **World Trivia Event forcefully terminated.**\n\n" +
                             "📦 Question pool and question history were preserved.",
                     });
                 } catch (error) {
@@ -868,7 +868,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
                     if (interaction.deferred || interaction.replied) {
                         await interaction.editReply({
-                            content: "❌ Failed to terminate the World Quiz Event.",
+                            content: "❌ Failed to terminate the World Trivia Event.",
                         });
                     }
                 }
@@ -876,7 +876,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // /world-quiz action:panel
+            // /trivia action:panel
             if (action === "panel") {
                 try {
                     await interaction.deferReply();
@@ -890,7 +890,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
                     if (interaction.deferred || interaction.replied) {
                         await interaction.editReply({
-                            content: "❌ Failed to post the World Quiz Event panel.",
+                            content: "❌ Failed to post the World Trivia Event panel.",
                         });
                     }
                 }
@@ -898,7 +898,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // /world-quiz action:reward
+            // /trivia action:reward
             if (action === "reward") {
                 try {
                     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -936,7 +936,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // /world-quiz action:cooldown
+            // /trivia action:cooldown
             if (action === "answer-cooldown") {
                 try {
                     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
@@ -999,7 +999,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 return;
             }
 
-            // /world-quiz action:cooldown
+            // /trivia action:cooldown
             if (action === "cooldown") {
                 try {
                     await interaction.deferReply({
@@ -1569,7 +1569,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             const ban = await isQuizBanned(redis, interaction.user.id);
             if (ban.banned) {
                 await interaction.reply({
-                    embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
+                    embeds: [createQuizBanNoticeEmbed(ban, "World Trivia Event")],
                     flags: MessageFlags.Ephemeral,
                 });
                 return;
@@ -1585,7 +1585,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             const ban = await isQuizBanned(redis, interaction.user.id);
             if (ban.banned) {
                 await interaction.reply({
-                    embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
+                    embeds: [createQuizBanNoticeEmbed(ban, "World Trivia Event")],
                     flags: MessageFlags.Ephemeral,
                 });
                 return;
@@ -1605,7 +1605,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
                 const ban = await isQuizBanned(redis, interaction.user.id);
                 if (ban.banned) {
                     await interaction.followUp({
-                        embeds: [createQuizBanNoticeEmbed(ban, "World Quiz Event")],
+                        embeds: [createQuizBanNoticeEmbed(ban, "World Trivia Event")],
                         flags: MessageFlags.Ephemeral,
                     });
                     return;

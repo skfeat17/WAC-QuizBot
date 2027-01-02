@@ -1698,7 +1698,7 @@ async function handleWeeklyButton(interaction, client) {
                 handicapPercent,
                 buffMoraEarned,
             });
-            const attachment = new AttachmentBuilder(profileImage, { name: 'world-quiz-profile.jpg' });
+            const attachment = new AttachmentBuilder(profileImage, { name: 'trivia-profile.jpg' });
 
             await interaction.editReply({
                 content: '',
@@ -2062,9 +2062,9 @@ async function handleWeeklyCommand(interaction) {
             : 'No Award Winners added yet.';
         const statusLine = target
             ? (await R.isAwardWinner(target.id)
-                ? `✅ Added <@${target.id}> to **Award Winners** (+${champPct}% World Quiz Event Mora buff).`
+                ? `✅ Added <@${target.id}> to **Award Winners** (+${champPct}% World Trivia Event Mora buff).`
                 : `🗑️ Removed <@${target.id}> from **Award Winners**.`)
-            : `🏆 **Award Winners (+${champPct}% World Quiz Event Mora buff)**`;
+            : `🏆 **Award Winners (+${champPct}% World Trivia Event Mora buff)**`;
         return interaction.editReply({
             content: `${statusLine}\n\n**Current Award Winners:**\n${listText}\n\n*Use \`/competition action:Award Winner user:@user\` to add or remove a player.*`,
             embeds: [],

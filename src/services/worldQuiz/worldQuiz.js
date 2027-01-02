@@ -71,9 +71,9 @@ let formattedTime;
 
 const MYSTERY_EVENT_ID = "daily-world-mystery";
 
-const EVENT_NAME = "🌍 World Quiz Event";
+const EVENT_NAME = "🌍 World Trivia Event";
 
-const EVENT_TYPE = "World Quiz Event";
+const EVENT_TYPE = "World Trivia Event";
 
 const REWARD_MIN = 10;
 const REWARD_MAX = 20;
@@ -283,26 +283,26 @@ function createAttemptId() {
 async function buildMysteryEventEmbed() {
     return new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle("🌍 WORLD QUIZ EVENT!")
+        .setTitle("🌍 World Trivia Event!")
         .setDescription(
             [
                 "━━━━━━━━━━━━━━━━━━━━",
                 "",
-                "🌍 **Random World Question**",
+                "🗺️ **Test Your World Knowledge!**",
                 "",
-                "A question about somewhere around the",
-                "world is waiting to be answered...",
+                "Click **Answer** below to get a random",
+                "geography, history,culture etc.. trivia question.",
                 "",
                 `🎁 **Reward: Up to ${REWARD_MAX} ${MORA_EMOJI}**`,
                 "",
-                "<:paimonThink:1505801467435548752> Think you know the answer?",
+                "<:paimonThink:1505801467435548752> Ready to prove you know the world?",
                 "",
                 "━━━━━━━━━━━━━━━━━━━━",
             ].join("\n")
         )
         .setFooter({
             text:
-                "World Quiz Event • Earn up to 100 Mora",
+                "World Trivia Event • Earn up to 100 Mora",
         });
 }
 
@@ -330,7 +330,7 @@ function buildQuestionEmbed(question, attemptId, newQuestionRequests = 0) {
     const rotationPromise = eventRotation.notice("mystery");
     return new EmbedBuilder()
         .setColor(0x5865f2)
-        .setTitle("🌍 YOUR WORLD QUIZ QUESTION")
+        .setTitle("🌍 YOUR WORLD TRIVIA QUESTION")
         .setDescription(
             [
                 `**${question.question}**`,
@@ -403,7 +403,7 @@ async function handleMysteryNewQuestion(interaction) {
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
         const unlock = eventRotation.windowAt().end;
-        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Quiz Event is Off Rotation").setDescription(`**World Quiz** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Trivia Event is Off Rotation").setDescription(`**World Trivia** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
         return true;
     }
 
@@ -420,7 +420,7 @@ async function handleMysteryNewQuestion(interaction) {
     const startedAt = Number(attempt.questionStartedAt) || Number(attempt.createdAt) || 0;
     if (Date.now() - startedAt >= ACTIVE_QUESTION_TTL_MS) {
         await interaction.editReply({
-            content: "This World Quiz question expired after 5 minutes. Start a new question from the event panel.",
+            content: "This World Trivia question expired after 5 minutes. Start a new question from the event panel.",
             embeds: [],
             components: [],
         });
@@ -429,7 +429,7 @@ async function handleMysteryNewQuestion(interaction) {
     }
     if (!await refreshMysteryUserAttempt(userId, attemptId)) {
         await interaction.editReply({
-            content: "This World Quiz question expired. Start a new question from the event panel.",
+            content: "This World Trivia question expired. Start a new question from the event panel.",
             embeds: [],
             components: [],
         });
@@ -491,9 +491,9 @@ function getNextAttemptText(attempt) {
 function buildCorrectEmbed(attempt) {
     return new EmbedBuilder()
         .setColor(0x57f287)
-        .setTitle("✅ MYSTERY SOLVED!")
+        .setTitle("✅ ANSWERED CORRECTLY")
         .setDescription([
-            "You answered the daily question correctly!",
+            "You answered the trivia question correctly!",
             "",
             `🎁 **Reward:** ${attempt.reward} ${MORA_EMOJI}`,
             "📖 **Did you know?**",
@@ -512,7 +512,7 @@ function buildIncorrectEmbed(attempt) {
         .setDescription([
             "That's not the correct answer.",
             "",
-            `⏳ A **${Incorrect_Answer_Cooldown / 60}-minute cooldown** has been applied for incorrect answers.`,
+            `⏳ A **${Incorrect_Answer_Cooldown} seconds cooldown** has been applied for incorrect answers.`,
             "",
             getNextAttemptText(attempt),
             "",
@@ -525,19 +525,17 @@ function buildCooldownEmbed() {
         .setColor(0xfee75c)
         .setTitle("⏳ NOT YET...")
         .setDescription([
-            "Your next daily question is waiting",
-            "for you.",
             "",
             `⏱️ **Time Remaining:** ${formattedTime}`,
             "",
-            "Come back later for your next daily question! <:waiting:1505801859502178305>",
+            "Come back later for your next world trivia question! <:waiting:1505801859502178305>",
         ].join("\n"));
 }
 
 function buildNoQuestionEmbed() {
     return new EmbedBuilder()
         .setColor(0xfee75c)
-        .setTitle("🌍 DAILY QUESTIONS ARE RESTOCKING...")
+        .setTitle("🌍 WORLD TRIVIA QUESTIONS ARE RESTOCKING...")
         .setDescription([
             "There are no fresh questions",
             "available right now.",
@@ -585,7 +583,7 @@ function buildDisabledAnswerButtons(attempt) {
 
 async function startMysteryEvent(interaction) {
     console.log("\n========================================");
-    console.log("🌍 STARTING DAILY WORLD EVENT");
+    console.log("🌍 STARTING WORLD TRIVIA EVENT");
 
     const existing = await getActiveMysteryEventId();
 
@@ -725,7 +723,7 @@ async function handleMysteryReveal(interaction) {
 
     if (!(await eventRotation.isRewardActive("mystery"))) {
         const unlock = eventRotation.windowAt().end;
-        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Quiz Event Off Rotation").setDescription(`**World Quiz** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
+        await interaction.editReply({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 Quiz Event Off Rotation").setDescription(`**World Trivia** rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], components: [] });
         return true;
     }
 
@@ -838,7 +836,7 @@ async function handleMysteryReveal(interaction) {
     const attemptReserved = await reserveMysteryUserAttempt(userId, attemptId);
     if (!attemptReserved) {
         await interaction.editReply({
-            content: "You already have a World Quiz question open. Answer that question before starting another.",
+            content: "You already have a World Trivia question open. Answer that question before starting another.",
             embeds: [],
             components: [],
         });
@@ -1047,7 +1045,7 @@ async function handleMysteryAnswer(interaction) {
     if (!(await eventRotation.isRewardActive("mystery"))) {
         releaseMysteryAnswerInProcess(localClaimId);
         const unlock = eventRotation.windowAt().end;
-        await interaction.followUp({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Quiz Event Off Rotation").setDescription(`World Quiz rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], flags: MessageFlags.Ephemeral });
+        await interaction.followUp({ embeds: [new EmbedBuilder().setColor(0x5865f2).setTitle("🌍 World Trivia Event Off Rotation").setDescription(`World Trivia rewards are currently off rotation. They unlock <t:${Math.floor(unlock / 1000)}:F> (<t:${Math.floor(unlock / 1000)}:R>).`) ], flags: MessageFlags.Ephemeral });
         return true;
     }
 
@@ -1080,7 +1078,7 @@ async function handleMysteryAnswer(interaction) {
     if (Date.now() - questionStartedAt >= ACTIVE_QUESTION_TTL_MS) {
         releaseMysteryAnswerInProcess(localClaimId);
         await interaction.editReply({
-            content: "This World Quiz question expired after 5 minutes. Start a new question from the event panel.",
+            content: "This World Trivia question expired after 5 minutes. Start a new question from the event panel.",
             embeds: [],
             components: [],
         }).catch(() => {});
@@ -1090,7 +1088,7 @@ async function handleMysteryAnswer(interaction) {
     if (String(await getMysteryUserAttempt(userId) || "") !== String(attemptId)) {
         releaseMysteryAnswerInProcess(localClaimId);
         await interaction.editReply({
-            content: "This World Quiz question is no longer active. Start a new question from the event panel.",
+            content: "This World Trivia question is no longer active. Start a new question from the event panel.",
             embeds: [],
             components: [],
         }).catch(() => {});
@@ -1595,12 +1593,12 @@ function formatDurationSeconds(seconds) {
 
 function worldQuizCommand() {
     return new SlashCommandBuilder()
-        .setName("world-quiz")
-        .setDescription("Manage the 24/7 World Quiz Event")
+        .setName("world-trivia")
+        .setDescription("Manage the 24/7 World Trivia Event")
         .addStringOption(option =>
             option
                 .setName("action")
-                .setDescription("Choose what to do with the World Quiz Event")
+                .setDescription("Choose what to do with the World Trivia Event")
                 .setRequired(true)
                 .addChoices(
                     { name: "Start", value: "start" },

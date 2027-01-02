@@ -16,7 +16,7 @@ const PAYMENT_STAFF_KEY = `${PREFIX}staff-dm-ids`;
 const PAYMENT_WINDOW_KEY = `${PREFIX}group-window-ms`;
 const ECONOMY_ENTRY_INDEX_KEY = `${PREFIX}economy-entry-ids`;
 const MANUAL_ECONOMY_SOURCES = {
-    "world-quiz": "World Quiz Event",
+    "trivia": "World Trivia Event",
     "world-puzzle": "World Puzzle Event",
     crossword: "World Crossword Event",
     "flip-match": "World Flip & Match Event",
@@ -35,7 +35,7 @@ function economySourceFor(transaction) {
     if (Object.hasOwn(MANUAL_ECONOMY_SOURCES, transaction.economySource)) return transaction.economySource;
     const text = `${transaction.eventType || ""} ${transaction.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";
-    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
+    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "trivia";
     if (text.includes("crossword")) return "crossword";
     if (text.includes("flip & match") || text.includes("flip and match") || text.includes("flipandmatch")) return "flip-match";
     if (text.includes("puzzle")) return "world-puzzle";

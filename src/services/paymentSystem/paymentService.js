@@ -258,7 +258,7 @@ function schedulePaymentNotification(client, transaction) {
 function cleanEventName(name) {
     const original = String(name || "Unknown Event").trim();
     const normalized = original.toLowerCase().replace(/\s+/g, " ");
-    if (normalized === "world quiz event") return "Quiz";
+    if (normalized === "World Trivia Event") return "Quiz";
     if (normalized === "world picture tile puzzle") return "Puzzle";
     if (normalized === "world crossword challenge") return "Crossword";
     if (normalized === "country flip & match" || normalized === "country flip and match") return "Flip&Match";

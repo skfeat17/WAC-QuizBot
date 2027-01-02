@@ -5,7 +5,7 @@ const { setEconomyEntry, getEconomyEntries, getPaymentTransactions } = require("
 
 const TIME_ZONE = "Asia/Kolkata";
 const SOURCES = [
-    { id: "world-quiz", label: "World Quiz Event" },
+    { id: "trivia", label: "World Trivia Event" },
     { id: "world-puzzle", label: "World Puzzle Event" },
     { id: "crossword", label: "World Crossword Event" },
     { id: "flip-match", label: "World Flip & Match Event" },
@@ -88,7 +88,7 @@ function sourceFor(entry) {
     const text = `${entry.eventType || ""} ${entry.eventName || ""}`.toLowerCase();
     if (text.includes("salary")) return "salary";
     // Quiz markers take precedence over generic live-event wording in combined event names.
-    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "world-quiz";
+    if (text.includes("world quiz") || text.includes("quiz event") || text.includes("daily event") || text.includes("mystery event")) return "trivia";
     if (text.includes("crossword")) return "crossword";
     if (text.includes("flip & match") || text.includes("flip and match") || text.includes("flipandmatch")) return "flip-match";
     if (text.includes("puzzle")) return "world-puzzle";
