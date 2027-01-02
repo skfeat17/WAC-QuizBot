@@ -608,7 +608,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
             accessKey = `kill:${subcommand}`;
         }
 
-        if (interaction.commandName === "trivia") accessKey = "trivia";
+        if (interaction.commandName === "world-trivia") accessKey = "world-trivia";
 
         if (interaction.commandName === "rotation") accessKey = "rotation";
 
@@ -814,7 +814,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
         // /trivia
         // ==========================================
 
-        if (interaction.commandName === "trivia") {
+        if (interaction.commandName === "world-trivia") {
             const action = interaction.options.getString("action", true);
 
             // /trivia action:start

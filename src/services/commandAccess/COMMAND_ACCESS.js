@@ -15,7 +15,7 @@ const COMMAND_ACCESS = {
     // World Trivia Event
     // ==========================================
 
-    "trivia": [
+    "world-trivia": [
         "1242132608574292118", // me
         "1295671787375296542", // ani
     ],
