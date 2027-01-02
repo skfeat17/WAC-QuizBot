@@ -1392,8 +1392,14 @@ async function processMysteryAnswerAfterResponse({
                     const { addBuffMora } = require("../weekly/weeklyRedis");
                     addBuffMora(interaction.user.id, extraMora).catch(() => {});
                 }
+                const buffsCfg = require("../weekly/weeklyConfig.json").buffs || {};
+                const perkTier = buffPercent >= (buffsCfg.championPercent ?? 50)
+                    ? "Winner"
+                    : buffPercent >= (buffsCfg.top10Percent ?? 30)
+                        ? "Top 10"
+                        : "Participant";
                 const rewardDisplay = extraMora > 0
-                    ? `${MORA_EMOJI} **\`${baseReward} Mora\`** + ${MORA_EMOJI} **\`${extraMora} Mora\`** [Quiz Challenge Perk]`
+                    ? `${MORA_EMOJI} **\`${baseReward} Mora\`** + ${MORA_EMOJI} **\`${extraMora} Mora\`** [Quiz Challenge **${perkTier}** Perk]`
                     : `${MORA_EMOJI} **\`${reward} Mora\`**`;
                 await interaction.followUp({
                     content:
